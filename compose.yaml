@@ -1,0 +1,57 @@
+name: ticketflow
+x-app: &app
+  image: ticketflow:local
+  build: .
+  env_file: .env
+  init: true
+services:
+  db:
+    image: postgres:18-bookworm
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes: ['postgres_data:/var/lib/postgresql']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  migrate:
+    <<: *app
+    command: ['npm', 'run', 'db:migrate']
+    depends_on:
+      db: { condition: service_healthy }
+  seed:
+    <<: *app
+    command: ['npm', 'run', 'db:seed']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  api:
+    <<: *app
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3001/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  worker:
+    <<: *app
+    command: ['npm', 'run', 'worker:production', '-w', '@ticketflow/api']
+    depends_on:
+      seed: { condition: service_completed_successfully }
+  web:
+    <<: *app
+    command: ['npm', 'run', 'start', '-w', '@ticketflow/web']
+    ports: ['127.0.0.1:3000:3000']
+    depends_on:
+      api: { condition: service_healthy }
+volumes:
+  postgres_data:

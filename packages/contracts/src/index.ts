@@ -1,0 +1,223 @@
+import { z } from 'zod';
+export const uuid = z.string().uuid();
+export const quantity = z.number().int().min(1).max(6);
+export const money = z.number().int().min(0).max(6_000_000_000);
+export const price = money.max(1_000_000_000);
+const label = (max: number) => z.string().trim().min(1).max(max);
+export const profileInput = z
+  .object({
+    expected_profile_version: z.number().int().positive(),
+    full_name: label(120),
+    phone_e164: z.string().max(64).nullable(),
+  })
+  .strict();
+export const loginInput = z
+  .object({
+    email: z.string().trim().toLowerCase().email().max(254),
+    password: z.string().min(1).max(256),
+  })
+  .strict();
+export const selectionInput = z
+  .discriminatedUnion('mode', [
+    z
+      .object({ mode: z.literal('SEATED'), quantity, seat_ids: z.array(uuid).min(1).max(6) })
+      .strict(),
+    z.object({ mode: z.literal('STANDING'), quantity }).strict(),
+  ])
+  .superRefine((s, ctx) => {
+    if (
+      s.mode === 'SEATED' &&
+      (new Set(s.seat_ids).size !== s.seat_ids.length || s.quantity !== s.seat_ids.length)
+    )
+      ctx.addIssue({ code: 'custom', message: 'Choose distinct seats matching quantity.' });
+  });
+export const holdInput = z
+  .object({
+    performance_id: uuid,
+    pool_id: uuid,
+    selection: selectionInput,
+    expected_unit_price_minor: price,
+    currency: z.literal('INR'),
+  })
+  .strict();
+export const checkoutInput = z
+  .object({
+    expected_total_minor: money,
+    currency: z.literal('INR'),
+    expected_profile_version: z.number().int().positive(),
+  })
+  .strict();
+export const versionInput = z
+  .object({ expected_configuration_version: z.number().int().positive() })
+  .strict();
+export const eventInput = z
+  .object({
+    title: label(200),
+    description: z.string().trim().min(1).max(10000),
+    category: label(60).nullable().optional(),
+    language: label(60).nullable().optional(),
+    cover_image_url: z.string().url().max(2048).nullable().optional(),
+  })
+  .strict();
+export const geometryInput = z
+  .object({
+    x: z.number().min(0),
+    y: z.number().min(0),
+    width: z.number().positive(),
+    height: z.number().positive(),
+  })
+  .strict();
+const seat = z
+  .object({
+    id: uuid,
+    row_label: label(20),
+    seat_label: label(20),
+    x: z.number().min(0),
+    y: z.number().min(0),
+  })
+  .strict();
+const tier = z
+  .object({
+    id: uuid,
+    label: label(80),
+    description: z.string().max(400).nullable().optional(),
+    color_hex: z.string().regex(/^#[\da-fA-F]{6}$/),
+  })
+  .strict();
+const section = z
+  .object({
+    id: uuid,
+    label: label(80),
+    allocation_mode: z.enum(['SEATED', 'STANDING']),
+    geometry: geometryInput,
+    pool_id: uuid,
+    tier_id: uuid,
+    unit_price_minor: price,
+    currency: z.literal('INR'),
+    capacity: z.number().int().min(1).max(1_000_000),
+    seats: z.array(seat).max(5000),
+  })
+  .strict();
+export const configurationInput = z
+  .object({
+    venue_id: uuid,
+    label: label(120).nullable().optional(),
+    starts_at: z.string().datetime({ offset: true }),
+    ends_at: z.string().datetime({ offset: true }).nullable().optional(),
+    sales_open_at: z.string().datetime({ offset: true }),
+    sales_close_at: z.string().datetime({ offset: true }),
+    map_width: z.number().positive().max(10000),
+    map_height: z.number().positive().max(10000),
+    stage_label: label(80),
+    stage_geometry: geometryInput,
+    tiers: z.array(tier).min(1).max(50),
+    sections: z.array(section).min(1).max(50),
+  })
+  .strict();
+export type Configuration = z.infer<typeof configurationInput>;
+export type HoldInput = z.infer<typeof holdInput>;
+export type CheckoutInput = z.infer<typeof checkoutInput>;
+export interface Profile {
+  id: string;
+  role: 'BUYER' | 'ADMIN';
+  full_name: string;
+  email: string;
+  phone_e164: string | null;
+  profile_version: number;
+}
+export interface ApiError {
+  request_id: string;
+  error: { code: string; message: string; retryable: boolean; details?: Record<string, unknown> };
+}
+export interface EventSummary {
+  id: string;
+  title: string;
+  description: string;
+  category: string | null;
+}
+export interface PoolView {
+  id: string;
+  section_id: string;
+  tier_id: string;
+  section_label: string;
+  tier_label: string;
+  color_hex: string;
+  allocation_mode: 'SEATED' | 'STANDING';
+  unit_price_minor: number;
+  currency: 'INR';
+  capacity: number;
+  geometry: { x: number; y: number; width: number; height: number };
+}
+export interface SeatView {
+  id: string;
+  pool_id: string;
+  row_label: string;
+  seat_label: string;
+  x: number;
+  y: number;
+}
+export interface MapView {
+  performance_id: string;
+  layout_version: number;
+  map_width: number;
+  map_height: number;
+  stage_label: string;
+  stage_geometry: { x: number; y: number; width: number; height: number };
+  pools: PoolView[];
+  seats: SeatView[];
+}
+export interface Availability {
+  server_now: string;
+  snapshot_at: string;
+  pools: { id: string; available: number; held: number; confirmed: number }[];
+  seats: { id: string; state: 'AVAILABLE' | 'HELD' | 'BOOKED' }[];
+}
+export interface HoldView {
+  hold_id: string;
+  performance_id: string;
+  pool_id: string;
+  stored_state: string;
+  effective_state: string;
+  allocation_cleanup_pending: boolean;
+  expires_at: string;
+  created_at: string;
+  server_now: string;
+  total_minor: number;
+  unit_price_minor: number;
+  currency: 'INR';
+  selection: z.infer<typeof selectionInput>;
+  section_label: string;
+  tier_label: string;
+  booking_id: string | null;
+  attempt_id: string | null;
+  status_url: string;
+}
+export interface BookingView {
+  booking_id: string;
+  booking_reference: string;
+  hold_id: string;
+  booking_status: string;
+  effective_booking_status: string;
+  payment_status: string;
+  compensation_status: string | null;
+  resolution_pending: boolean;
+  expires_at: string;
+  server_now: string;
+  quantity: number;
+  total_minor: number;
+  currency: 'INR';
+  contact_name: string;
+  contact_email: string;
+  contact_phone_e164: string | null;
+  performance_snapshot: Record<string, unknown>;
+  items: {
+    id: string;
+    quantity: number;
+    row_label: string | null;
+    seat_label: string | null;
+    section_label: string;
+    tier_label: string;
+    line_total_minor: number;
+  }[];
+  status_url: string;
+}

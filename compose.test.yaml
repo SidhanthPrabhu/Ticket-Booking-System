@@ -1,0 +1,29 @@
+name: ticketflow-m2-test
+services:
+  test-db:
+    image: postgres:18-bookworm
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_DB: ticketflow_test
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    tmpfs: ['/var/lib/postgresql']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d ticketflow_test']
+      interval: 1s
+      timeout: 3s
+      retries: 40
+  checks:
+    image: node:24-bookworm-slim
+    user: '1000:1000'
+    working_dir: /app
+    volumes: ['.:/app']
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@test-db:5432/ticketflow_test
+      npm_config_cache: /tmp/npm
+      APP_ORIGIN: http://localhost:3000
+      NODE_ENV: test
+      NEXT_TELEMETRY_DISABLED: '1'
+    depends_on:
+      test-db: { condition: service_healthy }
+    command: ['sh', '-c', 'npm run db:migrate && npm test']

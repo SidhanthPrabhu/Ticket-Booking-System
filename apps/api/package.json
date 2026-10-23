@@ -1,0 +1,12 @@
+{
+  "name": "@ticketflow/api",
+  "private": true,
+  "version": "0.2.0",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/apps/api/src/main.js",
+    "worker": "tsx src/worker.ts",
+    "worker:production": "node dist/apps/api/src/worker.js"
+  }
+}

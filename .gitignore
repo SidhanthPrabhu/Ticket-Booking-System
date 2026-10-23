@@ -1,0 +1,66 @@
+# Dependencies and local package-manager caches (keep lockfiles).
+node_modules/
+.npm/
+.pnpm-store/
+
+# Generated Next.js/NestJS output and build caches.
+.next/
+out/
+dist/
+build/
+.cache/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# Test output; keep test source, fixtures, and reviewed benchmark evidence.
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+
+# Environment secrets; sanitized configuration templates belong in Git.
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.template
+!.env.*.template
+
+# Local credentials and mounted assistant/cloud configuration.
+/.aws/
+/.codex/
+/.agents/
+/.secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local database state/backups; never ignore SQL migrations or seed scripts.
+/.local-data/
+/.docker-data/
+/postgres-data/
+/redis-data/
+dump.rdb
+appendonly.aof
+appendonlydir/
+*.dump
+*.backup
+
+# Disposable runtime/debug output.
+*.log
+*.pid
+/artifacts/
+/tmp/
+/temp/
+
+# OS/editor-specific files; shared editor settings may be committed deliberately.
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/*.local.json
+*.swp
+*.swo
+*~

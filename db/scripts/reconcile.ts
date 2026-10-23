@@ -1,0 +1,51 @@
+import { Database } from '../../apps/api/src/db';
+// One consistent snapshot; report discrepancies rather than guessing a repair.
+export async function reconcile(db: Database) {
+  return db.transaction(async (c) => {
+    const violations = (
+      await c.query(`
+ SELECT 'pool_allocation' AS invariant,p.id FROM inventory_pools p WHERE
+ p.held<>(SELECT coalesce(sum(h.quantity),0) FROM holds h WHERE h.pool_id=p.id AND h.state IN ('ACTIVE','CHECKOUT_PENDING')) OR
+ p.confirmed<>(SELECT coalesce(sum(h.quantity),0) FROM holds h WHERE h.pool_id=p.id AND h.state='CONFIRMED')
+ UNION ALL SELECT 'seat_counters',p.id FROM inventory_pools p WHERE p.allocation_mode='SEATED' AND
+ (p.capacity<>(SELECT count(*) FROM performance_seats s WHERE s.pool_id=p.id) OR
+ p.available<>(SELECT count(*) FROM performance_seats s WHERE s.pool_id=p.id AND s.state='AVAILABLE') OR
+ p.held<>(SELECT count(*) FROM performance_seats s WHERE s.pool_id=p.id AND s.state='HELD') OR
+ p.confirmed<>(SELECT count(*) FROM performance_seats s WHERE s.pool_id=p.id AND s.state='BOOKED'))
+ UNION ALL SELECT 'seat_owner',s.id FROM performance_seats s JOIN holds h ON h.id=s.current_hold_id WHERE
+ (s.state='HELD' AND h.state NOT IN ('ACTIVE','CHECKOUT_PENDING')) OR (s.state='BOOKED' AND h.state<>'CONFIRMED') OR
+ NOT EXISTS(SELECT 1 FROM hold_items hi WHERE hi.hold_id=h.id AND hi.performance_seat_id=s.id)
+ UNION ALL SELECT 'hold_items',h.id FROM holds h WHERE h.quantity<>(SELECT coalesce(sum(i.quantity),0) FROM hold_items i WHERE i.hold_id=h.id)
+ OR (h.allocation_mode='SEATED' AND h.state IN ('ACTIVE','CHECKOUT_PENDING','CONFIRMED') AND h.quantity<>(SELECT count(*) FROM performance_seats s WHERE s.current_hold_id=h.id))
+ UNION ALL SELECT 'booking_terms',b.id FROM bookings b JOIN holds h ON h.id=b.hold_id WHERE b.quantity<>h.quantity OR b.total_minor<>h.total_minor OR b.unit_price_minor<>h.unit_price_minor OR b.currency<>h.currency
+ OR b.quantity<>(SELECT coalesce(sum(i.quantity),0) FROM booking_items i WHERE i.booking_id=b.id) OR b.total_minor<>(SELECT coalesce(sum(i.line_total_minor),0) FROM booking_items i WHERE i.booking_id=b.id)
+ UNION ALL SELECT 'confirmation',b.id FROM bookings b JOIN holds h ON h.id=b.hold_id JOIN payment_attempts a ON a.booking_id=b.id WHERE
+ (b.status='CONFIRMED' AND (h.state<>'CONFIRMED' OR a.status<>'SUCCEEDED')) OR (h.state='CONFIRMED' AND b.status<>'CONFIRMED') OR (b.status='PENDING' AND h.state<>'CHECKOUT_PENDING')
+ UNION ALL SELECT 'missing_booking',h.id FROM holds h WHERE h.state IN ('CHECKOUT_PENDING','CONFIRMED') AND NOT EXISTS(SELECT 1 FROM bookings b WHERE b.hold_id=h.id)
+ UNION ALL SELECT 'booking_item_terms',i.id FROM booking_items i JOIN bookings b ON b.id=i.booking_id JOIN hold_items hi ON hi.id=i.hold_item_id WHERE i.unit_price_minor<>b.unit_price_minor OR i.quantity<>hi.quantity OR i.section_label<>hi.section_label_snapshot OR i.tier_label<>hi.tier_label_snapshot OR i.row_label IS DISTINCT FROM hi.row_label_snapshot OR i.seat_label IS DISTINCT FROM hi.seat_label_snapshot
+ UNION ALL SELECT 'terminal_booking',b.id FROM bookings b JOIN holds h ON h.id=b.hold_id JOIN payment_attempts a ON a.booking_id=b.id WHERE (b.status='FAILED' AND h.state<>'RELEASED') OR (b.status='EXPIRED' AND h.state<>'EXPIRED') OR (a.status='FAILED' AND b.status NOT IN ('FAILED','EXPIRED'))
+ UNION ALL SELECT 'payment_terms',a.id FROM payment_attempts a JOIN bookings b ON b.id=a.booking_id JOIN simulator_outcomes o ON o.attempt_id=a.id WHERE a.amount_minor<>b.total_minor OR a.currency<>b.currency OR o.amount_minor<>a.amount_minor OR o.currency<>a.currency
+ UNION ALL SELECT 'missing_attempt',b.id FROM bookings b WHERE NOT EXISTS(SELECT 1 FROM payment_attempts a WHERE a.booking_id=b.id)
+ UNION ALL SELECT 'missing_outcome',a.id FROM payment_attempts a WHERE NOT EXISTS(SELECT 1 FROM simulator_outcomes o WHERE o.attempt_id=a.id)
+ UNION ALL SELECT 'missing_compensation',a.id FROM payment_attempts a JOIN bookings b ON b.id=a.booking_id WHERE a.status='SUCCEEDED' AND b.status<>'CONFIRMED' AND NOT EXISTS(SELECT 1 FROM compensations c WHERE c.attempt_id=a.id)
+ UNION ALL SELECT 'compensation_terms',x.id FROM compensations x JOIN payment_attempts a ON a.id=x.attempt_id WHERE a.status<>'SUCCEEDED' OR x.amount_minor<>a.amount_minor OR x.currency<>a.currency
+ UNION ALL SELECT 'unfinished_idempotency',id FROM idempotency_records WHERE completed_at IS NULL
+ UNION ALL SELECT 'buyer_limit',min(h.id::text)::uuid FROM holds h WHERE h.state IN ('ACTIVE','CHECKOUT_PENDING','CONFIRMED') GROUP BY h.buyer_id,h.performance_id HAVING sum(h.quantity)>6
+ `)
+    ).rows;
+    return { consistent: violations.length === 0, violations };
+  }, true);
+}
+if (require.main === module) {
+  const db = new Database();
+  reconcile(db)
+    .then((result) => {
+      console.log(JSON.stringify(result, null, 2));
+      if (!result.consistent) process.exitCode = 1;
+    })
+    .finally(() => db.pool.end())
+    .catch(() => {
+      console.error('RECONCILIATION_FAILED');
+      process.exitCode = 1;
+    });
+}

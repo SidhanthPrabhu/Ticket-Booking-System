@@ -1,0 +1,10 @@
+{
+  "name": "@ticketflow/web",
+  "private": true,
+  "version": "0.2.0",
+  "scripts": {
+    "build": "next build --webpack",
+    "dev": "next dev --hostname 0.0.0.0",
+    "start": "next start --hostname 0.0.0.0"
+  }
+}
