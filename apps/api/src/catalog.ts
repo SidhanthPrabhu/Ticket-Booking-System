@@ -5,6 +5,10 @@ import { parse } from './identity';
 import {
   configurationInput,
   eventInput,
+  eventUpdateInput,
+  promotionInput,
+  venueInput,
+  venueUpdateInput,
   Configuration,
   versionInput,
   uuid,
@@ -35,11 +39,14 @@ export function paginated(rows: Row[], limit: number) {
     items = rows.slice(0, limit),
     last = items.at(-1);
   return {
-    items,
+    items: items.map(({ cursor_created_at, ...item }) => item),
     next_cursor:
       more && last
         ? Buffer.from(
-            JSON.stringify({ created_at: new Date(last.created_at).toISOString(), id: last.id }),
+            JSON.stringify({
+              created_at: last.cursor_created_at ?? new Date(last.created_at).toISOString(),
+              id: last.id,
+            }),
           ).toString('base64url')
         : null,
   };
@@ -107,12 +114,30 @@ export class Catalog {
   constructor(@Inject(Database) private readonly db: Database) {}
   async events(query: Record<string, any>, admin = false) {
     const { limit, cursor } = page(query);
+    const filter = parse(
+      z.object({
+        category: z.enum(['MOVIE', 'STAND_UP', 'CONCERT']).optional(),
+        q: z.string().trim().max(100).optional(),
+      }),
+      query,
+    );
     const rows = (
       await this.db.query(
-        `SELECT e.id,e.created_at,e.title,e.description,e.category,e.language,e.cover_image_url FROM events e
+        `SELECT e.id,e.created_at,e.title,e.description,e.category,e.language,e.cover_image_url,e.promoted,e.sponsor_name,e.promotion_priority,e.version,
+   (SELECT min(p.starts_at) FROM performances p WHERE p.event_id=e.id AND p.status='PUBLISHED' AND p.starts_at>clock_timestamp()) AS next_starts_at,
+   (SELECT min(ip.unit_price_minor) FROM inventory_pools ip JOIN performances p ON p.id=ip.performance_id WHERE p.event_id=e.id AND p.status='PUBLISHED' AND p.starts_at>clock_timestamp()) AS from_price_minor,
+   (SELECT p.venue_snapshot->>'city' FROM performances p WHERE p.event_id=e.id AND p.status='PUBLISHED' ORDER BY p.starts_at DESC LIMIT 1) AS city FROM events e
    WHERE ($1::boolean OR EXISTS(SELECT 1 FROM performances p WHERE p.event_id=e.id AND p.status='PUBLISHED'))
+   AND ($5::text IS NULL OR e.category=$5) AND ($6::text IS NULL OR strpos(lower(e.title || ' ' || e.description),lower($6))>0)
    AND ($2::timestamptz IS NULL OR (e.created_at,e.id)<($2,$3::uuid)) ORDER BY e.created_at DESC,e.id DESC LIMIT $4`,
-        [admin, cursor?.created_at ?? null, cursor?.id ?? null, limit + 1],
+        [
+          admin,
+          cursor?.created_at ?? null,
+          cursor?.id ?? null,
+          limit + 1,
+          filter.category ?? null,
+          filter.q ?? null,
+        ],
       )
     ).rows;
     return paginated(rows, limit);
@@ -121,7 +146,7 @@ export class Catalog {
     id(eventId);
     const e = (
       await this.db.query(
-        `SELECT id,title,description,category,language,cover_image_url FROM events WHERE id=$1 AND EXISTS(SELECT 1 FROM performances WHERE event_id=$1 AND status='PUBLISHED')`,
+        `SELECT id,title,description,category,language,cover_image_url,promoted,sponsor_name,promotion_priority,version FROM events WHERE id=$1 AND EXISTS(SELECT 1 FROM performances WHERE event_id=$1 AND status='PUBLISHED')`,
         [eventId],
       )
     ).rows[0];
@@ -205,7 +230,14 @@ export class Catalog {
         userId,
       ],
     );
-    return { id: eventId, ...e };
+    return {
+      id: eventId,
+      ...e,
+      version: 1,
+      promoted: false,
+      sponsor_name: null,
+      promotion_priority: 0,
+    };
   }
   async configure(
     userId: string,
@@ -409,13 +441,160 @@ export class Catalog {
     return paginated(
       (
         await this.db.query(
-          `SELECT id,created_at,name,address_line1,address_line2,city,region,postal_code,country_code,timezone FROM venues WHERE ($1::timestamptz IS NULL OR (created_at,id)<($1,$2::uuid)) ORDER BY created_at DESC,id DESC LIMIT $3`,
+          `SELECT id,created_at,name,address_line1,address_line2,city,region,postal_code,country_code,timezone,venue_type,version FROM venues WHERE ($1::timestamptz IS NULL OR (created_at,id)<($1,$2::uuid)) ORDER BY created_at DESC,id DESC LIMIT $3`,
           [cursor?.created_at ?? null, cursor?.id ?? null, limit + 1],
         )
       ).rows,
       limit,
     );
   }
+
+  async promotions() {
+    const items = (
+      await this.db
+        .query(`SELECT e.id,e.title,e.description,e.category,e.language,e.cover_image_url,e.promoted,e.sponsor_name,e.promotion_priority,e.version
+      FROM events e WHERE e.promoted AND EXISTS(SELECT 1 FROM performances p WHERE p.event_id=e.id AND p.status='PUBLISHED' AND p.starts_at>clock_timestamp())
+      ORDER BY e.promotion_priority DESC,e.created_at DESC,e.id DESC LIMIT 6`)
+    ).rows;
+    return { items };
+  }
+  async adminRecord(kind: 'events' | 'venues', recordId: string) {
+    id(recordId);
+    const fields =
+      kind === 'events'
+        ? 'id,title,description,category,language,cover_image_url,promoted,sponsor_name,promotion_priority,version'
+        : 'id,name,address_line1,address_line2,city,region,postal_code,country_code,timezone,venue_type,version';
+    const record = (await this.db.query(`SELECT ${fields} FROM ${kind} WHERE id=$1`, [recordId]))
+      .rows[0];
+    if (!record) fail(404, 'NOT_FOUND', 'Record not found.');
+    return record;
+  }
+  async updateEvent(eventId: string, body: unknown) {
+    id(eventId);
+    const e = parse(eventUpdateInput, body);
+    const result = await this.db.query(
+      `UPDATE events SET title=$1,description=$2,category=$3,language=$4,cover_image_url=$5,version=version+1,updated_at=clock_timestamp()
+      WHERE id=$6 AND version=$7 RETURNING id,version`,
+      [
+        e.title,
+        e.description,
+        e.category,
+        e.language ?? null,
+        e.cover_image_url ?? null,
+        eventId,
+        e.expected_version,
+      ],
+    );
+    if (!result.rowCount)
+      fail(409, 'EVENT_CONFLICT', 'Event changed or is unavailable. Reload before saving.');
+    return result.rows[0];
+  }
+  async promote(eventId: string, body: unknown) {
+    id(eventId);
+    const e = parse(promotionInput, body);
+    const result = await this.db.query(
+      `UPDATE events SET promoted=$1,sponsor_name=$2,promotion_priority=$3,version=version+1,updated_at=clock_timestamp()
+      WHERE id=$4 AND version=$5 RETURNING id,version,promoted,sponsor_name,promotion_priority`,
+      [e.promoted, e.sponsor_name, e.promotion_priority, eventId, e.expected_version],
+    );
+    if (!result.rowCount)
+      fail(409, 'EVENT_CONFLICT', 'Event changed or is unavailable. Reload before saving.');
+    return result.rows[0];
+  }
+  async saveVenue(userId: string, venueId: string | null, body: unknown) {
+    const v = parse(venueId ? venueUpdateInput : venueInput, body);
+    if (venueId) id(venueId);
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: v.timezone }).format();
+    } catch {
+      fail(422, 'INVALID_VENUE', 'Use a valid IANA timezone, for example Asia/Kolkata.');
+    }
+    const values = [
+      v.name,
+      v.address_line1,
+      v.address_line2,
+      v.city,
+      v.region,
+      v.postal_code,
+      v.country_code,
+      v.timezone,
+      v.venue_type,
+    ];
+    const result = venueId
+      ? await this.db.query(
+          `UPDATE venues SET name=$1,address_line1=$2,address_line2=$3,city=$4,region=$5,postal_code=$6,country_code=$7,timezone=$8,venue_type=$9,version=version+1,updated_at=clock_timestamp()
+      WHERE id=$10 AND version=$11 RETURNING *`,
+          [...values, venueId, 'expected_version' in v ? v.expected_version : 0],
+        )
+      : await this.db.query(
+          `INSERT INTO venues(name,address_line1,address_line2,city,region,postal_code,country_code,timezone,venue_type,id,created_by)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+          [...values, randomUUID(), userId],
+        );
+    if (!result.rowCount)
+      fail(409, 'VENUE_CONFLICT', 'Venue changed or is unavailable. Reload before saving.');
+    return result.rows[0];
+  }
+  async eventBookings(eventId: string, query: Record<string, any>) {
+    id(eventId);
+    const { limit, cursor } = page(query);
+    const f = parse(
+      z.object({
+        performance_id: uuid.optional(),
+        status: z.enum(['PENDING', 'CONFIRMED', 'FAILED', 'EXPIRED']).optional(),
+        q: z.string().trim().max(100).optional(),
+      }),
+      query,
+    );
+    return this.db.transaction(async (c) => {
+      if (!(await c.query('SELECT id FROM events WHERE id=$1', [eventId])).rowCount)
+        fail(404, 'NOT_FOUND', 'Event not found.');
+      if (
+        f.performance_id &&
+        !(
+          await c.query('SELECT id FROM performances WHERE id=$1 AND event_id=$2', [
+            f.performance_id,
+            eventId,
+          ])
+        ).rowCount
+      )
+        fail(422, 'INVALID_REQUEST', 'Performance does not belong to this event.');
+      const summary = (
+        await c.query(
+          `SELECT count(*)::int AS bookings,
+        count(*) FILTER(WHERE b.status='PENDING')::int AS pending,
+        count(*) FILTER(WHERE b.status='CONFIRMED')::int AS confirmed,
+        coalesce(sum(b.quantity) FILTER(WHERE b.status='CONFIRMED'),0)::int AS confirmed_tickets,
+        coalesce(sum(b.total_minor) FILTER(WHERE b.status='CONFIRMED'),0)::bigint AS confirmed_total_minor
+        FROM bookings b JOIN performances p ON p.id=b.performance_id WHERE p.event_id=$1 AND ($2::uuid IS NULL OR p.id=$2)`,
+          [eventId, f.performance_id ?? null],
+        )
+      ).rows[0];
+      const rows = (
+        await c.query(
+          `SELECT b.id,b.created_at,to_char(b.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_created_at,b.booking_reference,b.buyer_id,b.status,b.quantity,b.total_minor,
+        b.contact_name,b.contact_email,b.contact_phone_e164,b.performance_snapshot,p.label AS performance_label,p.starts_at,p.id AS performance_id,
+        a.status AS payment_status,co.state AS compensation_status,
+        (SELECT jsonb_agg(jsonb_build_object('section',i.section_label,'tier',i.tier_label,'row',i.row_label,'seat',i.seat_label,'quantity',i.quantity) ORDER BY i.row_label,i.seat_label) FROM booking_items i WHERE i.booking_id=b.id) AS items
+        FROM bookings b JOIN performances p ON p.id=b.performance_id LEFT JOIN payment_attempts a ON a.booking_id=b.id LEFT JOIN compensations co ON co.attempt_id=a.id
+        WHERE p.event_id=$1 AND ($2::uuid IS NULL OR p.id=$2) AND ($3::text IS NULL OR b.status=$3)
+        AND ($4::text IS NULL OR strpos(lower(b.booking_reference || ' ' || b.contact_name || ' ' || b.contact_email || ' ' || coalesce(b.contact_phone_e164,'')),lower($4))>0)
+        AND ($5::timestamptz IS NULL OR (b.created_at,b.id)<($5,$6::uuid)) ORDER BY b.created_at DESC,b.id DESC LIMIT $7`,
+          [
+            eventId,
+            f.performance_id ?? null,
+            f.status ?? null,
+            f.q ?? null,
+            cursor?.created_at ?? null,
+            cursor?.id ?? null,
+            limit + 1,
+          ],
+        )
+      ).rows;
+      return { ...paginated(rows, limit), summary };
+    }, true);
+  }
+
   async configurations(eventId: string) {
     id(eventId);
     if (!(await this.db.query('SELECT id FROM events WHERE id=$1', [eventId])).rowCount)

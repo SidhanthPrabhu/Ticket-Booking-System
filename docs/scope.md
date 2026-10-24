@@ -8,8 +8,8 @@ The accepted direction is a manual booking MVP covering M1–M5, followed by the
 
 Include:
 
-- Authenticated buyers and admins, with backend ownership and role checks. Accepted contact profile: required name/email, optional phone, owner-only name/phone editing and immutable contact snapshots at checkout; see the updated M1 checklist.
-- Admin event/performance and ticket-tier creation before sales open; seeded venues and demo events. Performances reference a venue/address/timezone and snapshot published location/layout.
+- Authenticated buyers and admins, with backend ownership and role checks. Accepted contact profile: required name/email, phone required for new bookings (profile may be incomplete), owner-only name/phone editing and immutable contact snapshots at checkout; see the updated M1 checklist.
+- Admin event/performance and ticket-tier creation before sales open; editable venues and seeded demo events. Performances reference a venue/address/timezone and snapshot published location/layout.
 - Event browsing, details, prices, and advisory availability.
 - A venue map showing stage/screen, sections, tier names/prices, and available, selected, held, and booked states. Use text/labels and a legend alongside color.
 - Selectable numbered seats for seated sections; quantity selection for standing/general-admission sections.
@@ -19,7 +19,7 @@ Include:
 - A basic buyer/admin UI, health checks, structured logs, and booking metrics.
 - A reproducible local demo, correctness tests, and baseline/scaling reports.
 
-Defer a venue-map editor, complex arbitrary venue geometry, mixed-tier carts initially (proposed), real payments, cancellation/refund execution, resale, dynamic pricing, multi-region writes, and complex venue maps. Document retrieval about refunds later does not imply refund execution.
+The 2026-10-24 extension adds a configurable arc-layout builder, venue directory editor, event categories, promotion banners and an admin booking desk. Defer complex arbitrary venue geometry, mixed-tier carts initially (proposed), real payments, cancellation/refund execution, resale, dynamic pricing, multi-region writes, and complex venue maps. Document retrieval about refunds later does not imply refund execution.
 
 ## Inventory model — D-02
 
@@ -30,7 +30,7 @@ Proposed hybrid model:
 - **Tier** describes price/category (VIP, Premium, Standard); **allocation mode** describes numbered seats versus an unnumbered standing area. VIP can use either mode.
 - Seated sections have stable seat IDs, row/seat labels, map coordinates, and a tier association. Buyers specify a desired count and select that many seats; the selected-seat count must agree before checkout. Auto-selection/adjacency is deferred initially.
 - Standing sections have bounded capacity and a quantity picker, with no artificial seat numbers.
-- Start with a seeded, simple venue layout rather than building a venue editor. Support both modes across the event; initially recommend one tier/section per hold, with mixed selections explicitly reviewed in M1.
+- Use seeded layouts or the configurable arc-layout builder; venue address/type/timezone can be managed in the admin directory. Support both modes across the event; initially recommend one tier/section per hold, with mixed selections explicitly reviewed in M1.
 - Submit explicit seat IDs or a standing quantity, validate server-side, and reserve all requested inventory or none. A click is local selection until the backend confirms a hold. Conflict returns an actionable message and refreshed availability.
 
 Proposed reconciliation equation per inventory pool:

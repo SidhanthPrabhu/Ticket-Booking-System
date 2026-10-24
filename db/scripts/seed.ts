@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { Database } from '../../apps/api/src/db';
 import { Catalog } from '../../apps/api/src/catalog';
-export async function seed(db: Database) {
+import { arcLayout } from '../../packages/contracts/src/layout';
+async function seedCore(db: Database) {
   const buyer = process.env.SEED_BUYER_PASSWORD,
     admin = process.env.SEED_ADMIN_PASSWORD;
   if (
@@ -74,11 +75,9 @@ export async function seed(db: Database) {
       title: 'An Evening in Motion',
       description:
         'A fictional live music evening for exploring TicketFlow. Choose numbered VIP seats or a place in the standing section.',
-      category: 'Live music',
+      category: 'CONCERT',
       language: 'English',
     }));
-  const tier = randomUUID(),
-    standingTier = randomUUID();
   const time = Date.now();
   const config = {
     venue_id: venueId,
@@ -87,58 +86,110 @@ export async function seed(db: Database) {
     ends_at: new Date(time + 30 * 86400000 + 7200000).toISOString(),
     sales_open_at: new Date(time - 86400000).toISOString(),
     sales_close_at: new Date(time + 29 * 86400000).toISOString(),
-    map_width: 800,
-    map_height: 540,
-    stage_label: 'STAGE',
-    stage_geometry: { x: 220, y: 20, width: 360, height: 65 },
-    tiers: [
+    ...arcLayout(
       {
-        id: tier,
-        label: 'VIP',
-        description: 'Numbered seats close to the stage',
-        color_hex: '#8e58ba',
+        seated: 24,
+        vip: 24,
+        standing: 40,
+        seatsPerRow: 8,
+        vipPrice: 150000,
+        standardPrice: 100000,
+        standingPrice: 75000,
+        stageLabel: 'STAGE',
       },
-      { id: standingTier, label: 'Standing', color_hex: '#26867b' },
-    ],
-    sections: [
-      {
-        id: randomUUID(),
-        label: 'Front rows',
-        allocation_mode: 'SEATED',
-        geometry: { x: 100, y: 120, width: 600, height: 230 },
-        pool_id: randomUUID(),
-        tier_id: tier,
-        unit_price_minor: 150000,
-        currency: 'INR',
-        capacity: 24,
-        seats: Array.from({ length: 24 }, (_, i) => ({
-          id: randomUUID(),
-          row_label: ['A', 'B', 'C'][Math.floor(i / 8)],
-          seat_label: String((i % 8) + 1),
-          x: 150 + (i % 8) * 70,
-          y: 160 + Math.floor(i / 8) * 70,
-        })),
-      },
-      {
-        id: randomUUID(),
-        label: 'Open floor',
-        allocation_mode: 'STANDING',
-        geometry: { x: 100, y: 390, width: 600, height: 100 },
-        pool_id: randomUUID(),
-        tier_id: standingTier,
-        unit_price_minor: 75000,
-        currency: 'INR',
-        capacity: 40,
-        seats: [],
-      },
-    ],
+      randomUUID,
+    ),
   };
   const p = await catalog.configure(adminId, event.id, null, config);
   await catalog.publish(p.id, { expected_configuration_version: 1 });
 }
+export async function seed(db: Database, extras = false) {
+  await seedCore(db);
+  if (!extras) return;
+  const catalog = new Catalog(db),
+    adminId = (await db.query("SELECT id FROM users WHERE email='admin@example.test'")).rows[0].id;
+  for (const sample of [
+    {
+      title: 'Midnight on the Coast',
+      category: 'MOVIE',
+      description:
+        'A fictional big-screen story of unexpected journeys and finding your way home. Settle in for an evening at the movies.',
+      venue: 'The Picture House',
+      type: 'CINEMA',
+      seated: 72,
+      vip: 16,
+      standing: 0,
+      price: 45000,
+    },
+    {
+      title: 'The Funny Side of Friday',
+      category: 'STAND_UP',
+      description:
+        'A fictional night of sharp observations, everyday absurdities and very good company. Pull up a seat and laugh a little louder.',
+      venue: 'The Small Room',
+      type: 'CLUB',
+      seated: 48,
+      vip: 12,
+      standing: 0,
+      price: 80000,
+    },
+  ]) {
+    if ((await db.query('SELECT id FROM events WHERE title=$1', [sample.title])).rowCount) continue;
+    let venue = (await db.query('SELECT id FROM venues WHERE name=$1', [sample.venue])).rows[0];
+    if (!venue)
+      venue = await catalog.saveVenue(adminId, null, {
+        name: sample.venue,
+        address_line1: '2 Fictional Lane',
+        address_line2: null,
+        city: 'Bengaluru',
+        region: 'Karnataka',
+        postal_code: '560001',
+        country_code: 'IN',
+        timezone: 'Asia/Kolkata',
+        venue_type: sample.type,
+      });
+    const e = await catalog.createEvent(adminId, {
+      title: sample.title,
+      description: sample.description,
+      category: sample.category,
+      language: 'English',
+    });
+    const now = Date.now(),
+      starts = now + 35 * 86400000;
+    const p = await catalog.configure(adminId, e.id, null, {
+      venue_id: venue.id,
+      label: 'Evening show',
+      starts_at: new Date(starts).toISOString(),
+      ends_at: new Date(starts + 7200000).toISOString(),
+      sales_open_at: new Date(now - 86400000).toISOString(),
+      sales_close_at: new Date(starts - 60000).toISOString(),
+      ...arcLayout(
+        {
+          seated: sample.seated,
+          vip: sample.vip,
+          standing: sample.standing,
+          seatsPerRow: 12,
+          vipPrice: sample.price + 20000,
+          standardPrice: sample.price,
+          standingPrice: sample.price,
+          stageLabel: sample.category === 'MOVIE' ? 'SCREEN' : 'STAGE',
+        },
+        randomUUID,
+      ),
+    });
+    await catalog.publish(p.id, { expected_configuration_version: 1 });
+    if (sample.category === 'MOVIE')
+      await catalog.promote(e.id, {
+        expected_version: 1,
+        promoted: true,
+        sponsor_name: null,
+        promotion_priority: 10,
+      });
+  }
+}
 if (require.main === module) {
   const db = new Database();
-  seed(db)
+  seed(db, true)
     .then(() => console.log('Demo seed ready (existing data preserved).'))
     .finally(() => db.pool.end())
     .catch(() => {

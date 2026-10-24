@@ -1,25 +1,77 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
-import type {
-  Profile,
-  EventSummary,
-  MapView,
-  Availability,
-  HoldView,
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  categoryLabels,
+  type Profile,
+  type EventSummary,
+  type MapView,
+  type Availability,
+  type HoldView,
 } from '../../../packages/contracts/src';
 import { api, domain, pending, RequestError, rupees, showTime } from './api';
 import Admin from './admin';
+import Dialog from './dialog';
+import SeatMap from './seat-map';
 type Performance = {
   id: string;
   label: string;
   starts_at: string;
-  venue_snapshot: { name: string; city: string; timezone: string };
+  venue_snapshot: { name: string; city: string; address_line1: string; timezone: string };
 };
+type Booking = {
+  id: string;
+  booking_reference: string;
+  status: string;
+  quantity: number;
+  total_minor: number;
+};
+function EventArt({ event, hero = false }: { event: EventSummary; hero?: boolean }) {
+  return (
+    <div
+      className={`event-art art-${event.category.toLowerCase()} ${hero ? 'hero-art' : ''}`}
+      aria-hidden="true"
+    >
+      <span className="art-kicker">{categoryLabels[event.category]} / TICKETFLOW</span>
+      <div className="art-shape shape-one" />
+      <div className="art-shape shape-two" />
+      <div className="art-shape shape-three" />
+      <span className="art-type">
+        {event.category === 'MOVIE' ? (
+          <>
+            the big
+            <br />
+            <i>picture.</i>
+          </>
+        ) : event.category === 'STAND_UP' ? (
+          <>
+            a little
+            <br />
+            <i>louder.</i>
+          </>
+        ) : (
+          <>
+            feel it
+            <br />
+            <i>live.</i>
+          </>
+        )}
+      </span>
+      <span className="art-footer">MAKE A MOMENT OF IT ↗</span>
+    </div>
+  );
+}
 export default function Home() {
+  const eventTrigger = useRef<HTMLElement | null>(null);
   const [user, setUser] = useState<Profile | null>(null),
-    [tab, setTab] = useState('discover'),
-    [events, setEvents] = useState<EventSummary[]>([]),
+    [tab, setTab] = useState('discover');
+  const [events, setEvents] = useState<EventSummary[]>([]),
+    [promotions, setPromotions] = useState<EventSummary[]>([]),
     [eventCursor, setEventCursor] = useState<string | null>(null);
+  const [category, setCategory] = useState(''),
+    [search, setSearch] = useState(''),
+    [catalogLoading, setCatalogLoading] = useState(true);
+  const [dialog, setDialog] = useState<'seats' | 'checkout' | 'login' | null>(null),
+    [selectedEvent, setSelectedEvent] = useState<EventSummary | null>(null);
   const [performances, setPerformances] = useState<Performance[]>([]),
     [performance, setPerformance] = useState<Performance | null>(null),
     [map, setMap] = useState<MapView | null>(null),
@@ -34,24 +86,20 @@ export default function Home() {
     [tick, setTick] = useState(Date.now()),
     [offset, setOffset] = useState(0),
     [uncertain, setUncertain] = useState(false);
-  const [bookings, setBookings] = useState<
-      {
-        id: string;
-        booking_reference: string;
-        status: string;
-        quantity: number;
-        total_minor: number;
-      }[]
-    >([]),
+  const [bookings, setBookings] = useState<Booking[]>([]),
     [bookingCursor, setBookingCursor] = useState<string | null>(null);
   const [email, setEmail] = useState('buyer@example.test'),
     [password, setPassword] = useState(''),
     [name, setName] = useState(''),
     [phone, setPhone] = useState('');
-  const pool = map?.pools.find((p) => p.id === poolId),
-    available = new Map(availability?.seats.map((s) => [s.id, s.state]) ?? []);
+  const pool = map?.pools.find((p) => p.id === poolId);
   const sync = (value: { server_now: string }) =>
     setOffset(Date.parse(value.server_now) - Date.now());
+  const applyUser = (u: Profile) => {
+    setUser(u);
+    setName(u.full_name);
+    setPhone(u.phone_e164 || '');
+  };
   const task = async (work: () => Promise<void>) => {
     setBusy(true);
     setError('');
@@ -71,32 +119,56 @@ export default function Home() {
       setUncertain(!!pending());
     }
   };
-  const loadCatalog = useCallback(async () => {
-    const result = await api<{ items: EventSummary[]; next_cursor: string | null }>('/events');
-    setEvents(result.items);
-    setEventCursor(result.next_cursor);
-  }, []);
   const restoreUser = useCallback(async () => {
     try {
-      const result = await api<{ user: Profile }>('/auth/me');
-      setUser(result.user);
-      setName(result.user.full_name);
-      setPhone(result.user.phone_e164 || '');
+      applyUser((await api<{ user: Profile }>('/auth/me')).user);
     } catch (e) {
       if (!(e instanceof RequestError && e.code === 'UNAUTHENTICATED')) throw e;
     }
   }, []);
-  const refreshAvailability = async (pid: string) => {
-    const a = await api<Availability>(`/performances/${pid}/availability`);
-    setAvailability(a);
-    sync(a);
-  };
+  const catalogPath = useCallback(
+    (cursor?: string | null) => {
+      const query = new URLSearchParams();
+      if (category) query.set('category', category);
+      if (search.trim()) query.set('q', search.trim());
+      if (cursor) query.set('cursor', cursor);
+      return `/events?${query}`;
+    },
+    [category, search],
+  );
+  const loadPromotions = useCallback(
+    async () => setPromotions((await api<{ items: EventSummary[] }>('/promotions')).items),
+    [],
+  );
   useEffect(() => {
-    void Promise.all([loadCatalog(), restoreUser()]).catch((e) => setError(e.message));
+    let active = true;
+    setCatalogLoading(true);
+    const timer = setTimeout(() => {
+      void api<{ items: EventSummary[]; next_cursor: string | null }>(catalogPath())
+        .then((r) => {
+          if (active) {
+            setEvents(r.items);
+            setEventCursor(r.next_cursor);
+          }
+        })
+        .catch((e) => {
+          if (active) setError(e.message);
+        })
+        .finally(() => {
+          if (active) setCatalogLoading(false);
+        });
+    }, 180);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [catalogPath, tab]);
+  useEffect(() => {
+    void Promise.all([restoreUser(), loadPromotions()]).catch((e) => setError(e.message));
     setUncertain(!!pending());
     const timer = setInterval(() => setTick(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [loadCatalog, restoreUser]);
+  }, [restoreUser, loadPromotions]);
   useEffect(() => {
     if (!user) return;
     const holdId = new URLSearchParams(window.location.search).get('hold');
@@ -105,11 +177,12 @@ export default function Home() {
         .then((h) => {
           setHold(h);
           sync(h);
+          setDialog('checkout');
         })
         .catch((e) => setError(e.message));
   }, [user?.id]);
   useEffect(() => {
-    if (!performance) return;
+    if (!performance || dialog !== 'seats') return;
     let active = true;
     const timer = setInterval(() => {
       void api<Availability>(`/performances/${performance.id}/availability`)
@@ -128,7 +201,7 @@ export default function Home() {
       active = false;
       clearInterval(timer);
     };
-  }, [performance?.id]);
+  }, [performance?.id, dialog]);
   useEffect(() => {
     if (!hold || !['ACTIVE', 'CHECKOUT_PENDING'].includes(hold.stored_state)) return;
     let active = true;
@@ -147,10 +220,10 @@ export default function Home() {
       clearInterval(timer);
     };
   }, [hold?.hold_id, hold?.stored_state]);
-  async function chooseEvent(eventId: string) {
-    const e = await api<{ performances: Performance[] }>(`/events/${eventId}`);
-    setPerformances(e.performances);
-    if (e.performances[0]) await choosePerformance(e.performances[0]);
+  async function refreshAvailability(pid: string) {
+    const a = await api<Availability>(`/performances/${pid}/availability`);
+    setAvailability(a);
+    sync(a);
   }
   async function choosePerformance(p: Performance) {
     const [layout, a] = await Promise.all([
@@ -165,29 +238,72 @@ export default function Home() {
     setSeats([]);
     setQuantity(1);
   }
+  async function chooseEvent(event: EventSummary) {
+    eventTrigger.current = document.activeElement as HTMLElement;
+    setSelectedEvent(event);
+    setPerformance(null);
+    setMap(null);
+    setPerformances([]);
+    setDialog('seats');
+    const e = await api<{ performances: Performance[] }>(`/events/${event.id}`);
+    setPerformances(e.performances);
+    if (e.performances[0])
+      await choosePerformance(
+        e.performances.find((p) => Date.parse(p.starts_at) > Date.now()) || e.performances[0],
+      );
+  }
   function acceptHold(h: HoldView) {
     setHold(h);
     sync(h);
+    setDialog('checkout');
     window.history.replaceState(null, '', `/?hold=${h.hold_id}`);
   }
   async function reserve() {
+    if (!user) {
+      setDialog('login');
+      return;
+    }
     if (!pool || !performance) return;
-    const selection =
-      pool.allocation_mode === 'SEATED'
-        ? { mode: 'SEATED', quantity: seats.length, seat_ids: [...seats].sort() }
-        : { mode: 'STANDING', quantity };
     acceptHold(
       await domain<HoldView>('/holds', {
         performance_id: performance.id,
         pool_id: pool.id,
-        selection,
+        selection:
+          pool.allocation_mode === 'SEATED'
+            ? { mode: 'SEATED', quantity: seats.length, seat_ids: [...seats].sort() }
+            : { mode: 'STANDING', quantity },
         expected_unit_price_minor: pool.unit_price_minor,
         currency: 'INR',
       }),
     );
   }
+  async function saveProfile() {
+    if (!user) throw new Error('Sign in to continue.');
+    const result = await api<{ profile: Profile }>('/me/profile', {
+      method: 'PUT',
+      body: JSON.stringify({
+        expected_profile_version: user.profile_version,
+        full_name: name,
+        phone_e164: phone.trim() || null,
+      }),
+    });
+    applyUser(result.profile);
+    return result.profile;
+  }
+  async function checkout() {
+    if (!user || !hold) return;
+    let profile = user;
+    if (name.trim() !== user.full_name || phone.trim() !== user.phone_e164)
+      profile = await saveProfile();
+    const b = await domain<{ booking_id: string }>(`/holds/${hold.hold_id}/checkout`, {
+      expected_total_minor: hold.total_minor,
+      currency: 'INR',
+      expected_profile_version: profile.profile_version,
+    });
+    window.location.assign(`/bookings/${b.booking_id}`);
+  }
   async function loadBookings(more = false) {
-    const result = await api<{ items: typeof bookings; next_cursor: string | null }>(
+    const result = await api<{ items: Booking[]; next_cursor: string | null }>(
       `/bookings${more && bookingCursor ? `?cursor=${bookingCursor}` : ''}`,
     );
     setBookings((old) => (more ? [...old, ...result.items] : result.items));
@@ -197,17 +313,73 @@ export default function Home() {
   async function resume() {
     const saved = pending();
     if (!saved) return;
-    const result = await domain<any>(saved.path, saved.body);
+    const result = await domain<{ booking_id?: string; hold_id?: string }>(saved.path, saved.body);
     if (result.booking_id) window.location.assign(`/bookings/${result.booking_id}`);
-    else if (result.hold_id) {
-      const h = await api<HoldView>(`/holds/${result.hold_id}`);
-      acceptHold(h);
-      setNotice('Pending request resolved.');
-    }
+    else if (result.hold_id) acceptHold(await api<HoldView>(`/holds/${result.hold_id}`));
   }
   const remaining = hold
     ? Math.max(0, Math.ceil((Date.parse(hold.expires_at) - (tick + offset)) / 1000))
     : 0;
+  const messages = (
+    <>
+      {error && (
+        <div role="alert" className="alert">
+          {error}
+        </div>
+      )}
+      {notice && (
+        <p role="status" className="notice">
+          {notice}
+        </p>
+      )}
+      {uncertain && (
+        <div className="alert">
+          A request is awaiting resolution.{' '}
+          <button disabled={busy} onClick={() => void task(resume)}>
+            Retry pending request
+          </button>
+        </div>
+      )}
+    </>
+  );
+  const contactFields = (
+    <>
+      <label>
+        Full name
+        <input
+          required
+          maxLength={120}
+          autoComplete="name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </label>
+      <label>
+        Email
+        <input readOnly value={user?.email || ''} />
+      </label>
+      <label>
+        Phone number
+        <input
+          type="tel"
+          required={dialog === 'checkout'}
+          maxLength={64}
+          autoComplete="tel"
+          placeholder="+91 98765 43210"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+        />
+      </label>
+      <p className="small muted">
+        Required to book. Include your country code. This number is not SMS-verified.
+      </p>
+    </>
+  );
+  const closeDialog = () => {
+    setDialog(null);
+    setError('');
+    setNotice('');
+  };
   return (
     <>
       <header className="header">
@@ -216,12 +388,15 @@ export default function Home() {
         </a>
         <nav aria-label="Main navigation">
           <button
-            className={tab === 'discover' ? 'nav active' : 'nav'}
-            onClick={() => setTab('discover')}
+            className={`nav ${tab === 'discover' ? 'active' : ''}`}
+            onClick={() => {
+              setTab('discover');
+              void task(loadPromotions);
+            }}
           >
             Discover
           </button>
-          {user && (
+          {user ? (
             <>
               <button className="nav" onClick={() => void task(() => loadBookings())}>
                 My bookings
@@ -243,6 +418,7 @@ export default function Home() {
                     setUser(null);
                     setHold(null);
                     setTab('discover');
+                    setDialog(null);
                     window.history.replaceState(null, '', '/');
                   })
                 }
@@ -250,131 +426,226 @@ export default function Home() {
                 Sign out
               </button>
             </>
+          ) : (
+            <button
+              className="primary compact"
+              onClick={() => {
+                setError('');
+                setDialog('login');
+              }}
+            >
+              Sign in
+            </button>
           )}
         </nav>
       </header>
       <main>
         <div className="ribbon">
-          <span className="dot" /> A place for the moments that move you{' '}
+          <span className="dot" /> MOVIES. MUSIC. MUCH-NEEDED LAUGHS.
           <span>Simulated payments · INR · No added fees</span>
         </div>
-        {error && (
-          <div role="alert" className="alert">
-            {error}
-          </div>
-        )}
-        {notice && (
-          <p role="status" className="notice">
-            {notice}
-          </p>
-        )}
-        {uncertain && (
-          <div className="alert">
-            A request is awaiting resolution.{' '}
-            <button disabled={busy} onClick={() => void task(resume)}>
-              Retry pending request
+        {!dialog && messages}
+        {hold && ['ACTIVE', 'CHECKOUT_PENDING'].includes(hold.effective_state) && (
+          <div className="reservation-bar">
+            <span>
+              Your reservation · {hold.selection.quantity} ticket(s) · {Math.floor(remaining / 60)}:
+              {String(remaining % 60).padStart(2, '0')} left
+            </span>
+            <button
+              onClick={() => {
+                setError('');
+                setDialog('checkout');
+              }}
+            >
+              Continue reservation →
             </button>
           </div>
         )}
-        {!user && (
-          <section className="login panel">
-            <div>
-              <p className="eyebrow">YOUR NEXT EXPERIENCE</p>
-              <h1>
-                Find your place.
-                <br />
-                <em>Feel every moment.</em>
-              </h1>
-              <p>Browse the show, pick your spot, and make it an evening.</p>
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void task(async () => {
-                  const result = await api<{ user: Profile }>('/auth/login', {
-                    method: 'POST',
-                    body: JSON.stringify({ email, password }),
-                  });
-                  setUser(result.user);
-                  setName(result.user.full_name);
-                  setPhone(result.user.phone_e164 || '');
-                  setPassword('');
-                });
-              }}
-            >
-              <h2>Welcome to TicketFlow</h2>
-              <p>Sign in with a locally seeded demo account.</p>
-              <label>
-                Email
-                <input
-                  type="email"
-                  autoComplete="username"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </label>
-              <label>
-                Password
-                <input
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </label>
-              <button className="primary" disabled={busy}>
-                Sign in <span>↗</span>
-              </button>
-            </form>
-          </section>
+        {tab === 'discover' && (
+          <>
+            {promotions.length ? (
+              <section aria-label="Featured events" className="spotlights">
+                {promotions.map((e, i) => (
+                  <article className={`spotlight ${i === 0 ? 'spotlight-lead' : ''}`} key={e.id}>
+                    <div className="spotlight-copy">
+                      <span className="feature-badge">
+                        {e.sponsor_name ? `Sponsored · ${e.sponsor_name}` : 'EDITOR’S SPOTLIGHT'}
+                      </span>
+                      <p className="eyebrow">{categoryLabels[e.category]}</p>
+                      <h1>{e.title}</h1>
+                      <p>{e.description}</p>
+                      <button
+                        className="primary"
+                        disabled={busy}
+                        onClick={() => void task(() => chooseEvent(e))}
+                      >
+                        Explore {e.title} ↗
+                      </button>
+                    </div>
+                    <EventArt event={e} hero />
+                  </article>
+                ))}
+              </section>
+            ) : (
+              <section className="discovery-hero">
+                <div>
+                  <p className="eyebrow">STEP OUT. TUNE IN.</p>
+                  <h1>
+                    Good stories.
+                    <br />
+                    Great company.
+                    <br />
+                    <em>Your next moment.</em>
+                  </h1>
+                  <p>
+                    Find a screen, a stage, or a reason to laugh.
+                    <br />
+                    Your place is waiting.
+                  </p>
+                  <a className="primary" href="#discover-events">
+                    Find your next experience ↘
+                  </a>
+                </div>
+                <div className="hero-collage" aria-hidden="true">
+                  <span className="collage-disc" />
+                  <span className="collage-ticket">
+                    ADMIT ONE
+                    <br />
+                    <strong>
+                      GO
+                      <br />
+                      LIVE.
+                    </strong>
+                    <small>MAKE TIME FOR A GOOD TIME</small>
+                  </span>
+                  <span className="collage-note">
+                    A little less scrolling.
+                    <br />A little more living.
+                  </span>
+                </div>
+              </section>
+            )}
+            <section id="discover-events" className="discovery-section">
+              <div className="section-head">
+                <div>
+                  <p className="eyebrow">THE BEST PLANS START HERE</p>
+                  <h1>Find your kind of good time.</h1>
+                </div>
+                <label className="search-label">
+                  <span>Search events</span>
+                  <input
+                    type="search"
+                    maxLength={100}
+                    placeholder="Search for a show…"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                </label>
+              </div>
+              <div className="category-tabs" role="group" aria-label="Event categories">
+                {[['', 'All experiences'], ...Object.entries(categoryLabels)].map(
+                  ([value, label]) => (
+                    <button
+                      key={value}
+                      aria-pressed={category === value}
+                      className={category === value ? 'active' : ''}
+                      onClick={() => setCategory(value)}
+                    >
+                      {label}
+                    </button>
+                  ),
+                )}
+              </div>
+              {catalogLoading ? (
+                <p role="status">Finding your next experience…</p>
+              ) : (
+                <>
+                  <div className="cards event-grid">
+                    {events.map((event) => (
+                      <button
+                        key={event.id}
+                        className="event-card"
+                        disabled={busy}
+                        onClick={() => void task(() => chooseEvent(event))}
+                      >
+                        <EventArt event={event} />
+                        <div className="event-info">
+                          <div className="event-meta">
+                            <span className="eyebrow">{categoryLabels[event.category]}</span>
+                            {event.sponsor_name && <span className="badge">Sponsored</span>}
+                          </div>
+                          <h2>{event.title}</h2>
+                          <p className="event-description">{event.description}</p>
+                          <p className="small muted">
+                            {event.next_starts_at
+                              ? showTime(event.next_starts_at)
+                              : 'See performances'}
+                            {event.city ? ` · ${event.city}` : ''}
+                          </p>
+                          <div className="event-bottom">
+                            <strong>
+                              {event.from_price_minor != null
+                                ? `From ${rupees(event.from_price_minor)}`
+                                : 'View tickets'}
+                            </strong>
+                            <span className="text-link">Explore the show ↗</span>
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                  {!events.length && (
+                    <div className="empty-state">
+                      <h2>No shows found.</h2>
+                      <p>Try another category or search term.</p>
+                      <button
+                        onClick={() => {
+                          setSearch('');
+                          setCategory('');
+                        }}
+                      >
+                        Show all experiences
+                      </button>
+                    </div>
+                  )}
+                  {eventCursor && (
+                    <button
+                      className="load-more"
+                      disabled={busy}
+                      onClick={() =>
+                        void task(async () => {
+                          const r = await api<{
+                            items: EventSummary[];
+                            next_cursor: string | null;
+                          }>(catalogPath(eventCursor));
+                          setEvents((old) => [...old, ...r.items]);
+                          setEventCursor(r.next_cursor);
+                        })
+                      }
+                    >
+                      More events
+                    </button>
+                  )}
+                </>
+              )}
+            </section>
+          </>
         )}
         {tab === 'profile' && user && (
           <section className="panel narrow">
             <p className="eyebrow">YOUR DETAILS</p>
             <h1>Contact profile</h1>
-            <p>Checkout saves a copy of these details for your booking.</p>
+            <p>New bookings save a copy of your contact details.</p>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 void task(async () => {
-                  const result = await api<{ profile: Profile }>('/me/profile', {
-                    method: 'PUT',
-                    body: JSON.stringify({
-                      expected_profile_version: user.profile_version,
-                      full_name: name,
-                      phone_e164: phone.trim() || null,
-                    }),
-                  });
-                  setUser(result.profile);
-                  setPhone(result.profile.phone_e164 || '');
+                  await saveProfile();
                   setNotice('Profile saved.');
                 });
               }}
             >
-              <label>
-                Full name
-                <input
-                  required
-                  maxLength={120}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </label>
-              <label>
-                Email
-                <input readOnly value={user.email} />
-              </label>
-              <label>
-                Phone (optional, unverified)
-                <input
-                  type="tel"
-                  placeholder="+91…"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                />
-              </label>
+              {contactFields}
               <button className="primary" disabled={busy}>
                 Save details
               </button>
@@ -388,14 +659,19 @@ export default function Home() {
           <section>
             <p className="eyebrow">YOUR EXPERIENCES</p>
             <h1>My bookings</h1>
-            {!bookings.length && <p>No checkouts yet. Choose a show to begin.</p>}
+            {!bookings.length && (
+              <div className="empty-state">
+                <h2>Your next good memory starts here.</h2>
+                <button onClick={() => setTab('discover')}>Discover events</button>
+              </div>
+            )}
             <div className="cards">
               {bookings.map((b) => (
                 <a className="panel booking-card" key={b.id} href={`/bookings/${b.id}`}>
                   <span className="badge">{b.status}</span>
                   <h2>{b.booking_reference}</h2>
                   <p>
-                    {b.quantity} ticket{b.quantity > 1 ? 's' : ''} · {rupees(b.total_minor)}
+                    {b.quantity} ticket(s) · {rupees(b.total_minor)}
                   </p>
                   <span>View booking ↗</span>
                 </a>
@@ -409,93 +685,113 @@ export default function Home() {
           </section>
         )}
         {tab === 'admin' && user?.role === 'ADMIN' && <Admin />}
-        {tab === 'discover' && (
-          <>
-            <section className="section-head">
-              <div>
-                <p className="eyebrow">GOOD TIMES, UP AHEAD</p>
-                <h1>Something to look forward to.</h1>
-              </div>
-              <span className="muted">Live, together.</span>
-            </section>
-            <div className="cards">
-              {events.map((event, i) => (
-                <button
-                  key={event.id}
-                  className="event-card"
-                  disabled={busy}
-                  onClick={() => void task(() => chooseEvent(event.id))}
-                >
-                  <div className={`poster poster-${i % 3}`} aria-hidden="true">
-                    <span className="poster-category">{event.category || 'LIVE EXPERIENCE'}</span>
-                    <div className="orbit orbit-one" />
-                    <div className="orbit orbit-two" />
-                    <div className="orbit orbit-three" />
-                    <span className="poster-word">
-                      in
-                      <br />
-                      <i>motion.</i>
-                    </span>
-                    <span className="poster-foot">A TICKETFLOW EXPERIENCE ↗</span>
-                  </div>
-                  <div className="event-info">
-                    <p className="eyebrow">{event.category || 'Experience'}</p>
-                    <h2>{event.title}</h2>
-                    <p>{event.description}</p>
-                    <span className="text-link">Explore the show ↗</span>
-                  </div>
-                </button>
-              ))}
+        <footer>
+          <span className="brand">ticketflow</span>
+          <span>Make time for a good time.</span>
+          <span>Local demo · Payments are simulated</span>
+        </footer>
+      </main>
+      {dialog === 'login' && (
+        <Dialog title="Welcome to TicketFlow" onClose={closeDialog}>
+          {messages}
+          <p>Sign in to save your place. Use a locally seeded demo account.</p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void task(async () => {
+                const r = await api<{ user: Profile }>('/auth/login', {
+                  method: 'POST',
+                  body: JSON.stringify({ email, password }),
+                });
+                applyUser(r.user);
+                setPassword('');
+                setDialog(performance ? 'seats' : null);
+              });
+            }}
+          >
+            <label>
+              Email
+              <input
+                type="email"
+                required
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </label>
+            <label>
+              Password
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
+            <button className="primary" disabled={busy}>
+              Sign in →
+            </button>
+          </form>
+        </Dialog>
+      )}
+      {dialog === 'seats' && (
+        <Dialog
+          title="Choose your spot"
+          wide
+          onClose={closeDialog}
+          returnFocus={eventTrigger.current}
+        >
+          {messages}
+          <div className="event-dialog-intro">
+            <div>
+              <p className="eyebrow">{selectedEvent && categoryLabels[selectedEvent.category]}</p>
+              <h2>{selectedEvent?.title}</h2>
+              <p>{selectedEvent?.description}</p>
             </div>
-            {eventCursor && (
-              <button
-                disabled={busy}
-                onClick={() =>
-                  void task(async () => {
-                    const r = await api<{ items: EventSummary[]; next_cursor: string | null }>(
-                      `/events?cursor=${eventCursor}`,
-                    );
-                    setEvents((old) => [...old, ...r.items]);
-                    setEventCursor(r.next_cursor);
-                  })
-                }
-              >
-                More events
-              </button>
-            )}
-            {performance && map && (
-              <section className="booking-workspace">
-                <div className="map-panel panel">
-                  <div className="section-head">
-                    <div>
-                      <p className="eyebrow">MAKE YOURSELF A PART OF IT</p>
-                      <h2>Choose your spot</h2>
-                      <p>
-                        {performance.venue_snapshot.name} · {performance.venue_snapshot.city}
-                      </p>
-                    </div>
-                    <label className="performance-picker">
-                      Performance
-                      <select
-                        value={performance.id}
-                        onChange={(e) => {
-                          const p = performances.find((p) => p.id === e.target.value);
-                          if (p) void task(() => choosePerformance(p));
-                        }}
-                      >
-                        {performances.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {showTime(p.starts_at, p.venue_snapshot.timezone)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
+            <span className="step-chip">01 / SELECT TICKETS</span>
+          </div>
+          {!map || !performance ? (
+            <p role="status">
+              {busy ? 'Loading performances and seating…' : 'No performances available.'}
+            </p>
+          ) : (
+            <>
+              <div className="performance-toolbar">
+                <p>
+                  <strong>{performance.venue_snapshot.name}</strong>
+                  <br />
+                  <span className="muted">
+                    {performance.venue_snapshot.address_line1} · {performance.venue_snapshot.city}
+                  </span>
+                </p>
+                <label>
+                  Performance
+                  <select
+                    value={performance.id}
+                    disabled={busy}
+                    onChange={(e) => {
+                      const p = performances.find((p) => p.id === e.target.value);
+                      if (p) void task(() => choosePerformance(p));
+                    }}
+                  >
+                    {performances.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.label} · {showTime(p.starts_at, p.venue_snapshot.timezone)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="booking-workspace">
+                <div className="map-panel">
                   <div className="pool-legend" aria-label="Ticket tiers">
                     {map.pools.map((p) => (
                       <button
                         key={p.id}
-                        className={poolId === p.id ? 'tier selected-tier' : 'tier'}
+                        className={`tier ${poolId === p.id ? 'selected-tier' : ''}`}
+                        aria-pressed={poolId === p.id}
+                        disabled={busy}
                         onClick={() => {
                           setPoolId(p.id);
                           setSeats([]);
@@ -508,88 +804,34 @@ export default function Home() {
                       </button>
                     ))}
                   </div>
-                  <div
-                    className="seat-map"
-                    style={{ aspectRatio: `${map.map_width}/${map.map_height}` }}
-                  >
-                    <svg viewBox={`0 0 ${map.map_width} ${map.map_height}`} aria-hidden="true">
-                      <rect {...map.stage_geometry} rx="12" fill="#e4e7e3" />
-                      <text
-                        x={map.stage_geometry.x + map.stage_geometry.width / 2}
-                        y={map.stage_geometry.y + map.stage_geometry.height / 2 + 5}
-                        textAnchor="middle"
-                        className="stage-label"
-                      >
-                        {map.stage_label}
-                      </text>
-                      {map.pools.map((p) => (
-                        <g key={p.id}>
-                          <rect
-                            {...p.geometry}
-                            rx="16"
-                            fill={p.allocation_mode === 'STANDING' ? '#e7f1ec' : '#f7f5fa'}
-                            stroke={poolId === p.id ? p.color_hex : '#deded7'}
-                            strokeDasharray={p.allocation_mode === 'STANDING' ? '6 5' : undefined}
-                          />
-                          {p.allocation_mode === 'STANDING' && (
-                            <text
-                              x={p.geometry.x + p.geometry.width / 2}
-                              y={p.geometry.y + p.geometry.height / 2 + 6}
-                              textAnchor="middle"
-                            >
-                              {p.tier_label} · {p.allocation_mode}
-                            </text>
-                          )}
-                        </g>
-                      ))}
-                    </svg>
-                    {map.seats.map((s) => {
-                      const selected = seats.includes(s.id),
-                        state = available.get(s.id) || 'AVAILABLE',
-                        currentPool = map.pools.find((p) => p.id === s.pool_id);
-                      return (
-                        <button
-                          key={s.id}
-                          type="button"
-                          className={`seat ${selected ? 'chosen' : ''} ${state !== 'AVAILABLE' ? 'unavailable' : ''}`}
-                          style={{
-                            left: `${(s.x / map.map_width) * 100}%`,
-                            top: `${(s.y / map.map_height) * 100}%`,
-                            borderColor: currentPool?.color_hex,
-                          }}
-                          aria-label={`${currentPool?.tier_label} row ${s.row_label} seat ${s.seat_label}, ${selected ? 'selected' : state.toLowerCase()}`}
-                          aria-pressed={selected}
-                          disabled={busy || state !== 'AVAILABLE'}
-                          onClick={() => {
-                            if (s.pool_id !== poolId) {
-                              setPoolId(s.pool_id);
-                              setSeats([s.id]);
-                            } else if (selected) setSeats((old) => old.filter((v) => v !== s.id));
-                            else if (seats.length < 6) setSeats((old) => [...old, s.id]);
-                            else setError('Choose at most six seats.');
-                          }}
-                        >
-                          {state === 'AVAILABLE' ? `${s.row_label}${s.seat_label}` : '×'}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <SeatMap
+                    map={map}
+                    availability={availability}
+                    poolId={poolId}
+                    selected={seats}
+                    onSeat={(id) => {
+                      if (busy) return;
+                      if (seats.includes(id)) setSeats((old) => old.filter((s) => s !== id));
+                      else if (seats.length < 6) setSeats((old) => [...old, id]);
+                      else setError('Choose at most six seats.');
+                    }}
+                  />
                   <div className="state-legend">
                     <span>□ Available</span>
                     <span>▣ Selected</span>
                     <span>× Held / booked</span>
                   </div>
-                  <p className="muted small">
-                    Selecting a seat marks your choice. Reserve tickets to hold the full selection.
+                  <p className="small muted">
+                    Choose one tier per reservation. Scroll within the map to see every row.
                   </p>
                 </div>
                 <aside className="panel order">
-                  <p className="eyebrow">YOUR EVENING, YOUR WAY</p>
-                  <h2>{pool?.tier_label || 'Select a tier'}</h2>
+                  <p className="eyebrow">YOUR SELECTION</p>
+                  <h2>{pool?.tier_label || 'Choose a tier'}</h2>
                   <p>{pool?.section_label}</p>
                   {pool && (
                     <>
-                      <p className="muted">
+                      <p className="small muted">
                         {availability?.pools.find((p) => p.id === pool.id)?.available ?? '…'}{' '}
                         currently available
                       </p>
@@ -606,23 +848,19 @@ export default function Home() {
                           </select>
                         </label>
                       ) : (
-                        <div>
+                        <>
                           <p className="selection-text" aria-live="polite">
                             {seats.length
                               ? map.seats
                                   .filter((s) => seats.includes(s.id))
                                   .map((s) => `${s.row_label}${s.seat_label}`)
                                   .join(', ')
-                              : 'Choose your numbered seats on the map.'}
+                              : 'Select your seats on the map.'}
                           </p>
-                          <button
-                            type="button"
-                            disabled={busy || !seats.length}
-                            onClick={() => setSeats([])}
-                          >
+                          <button disabled={busy || !seats.length} onClick={() => setSeats([])}>
                             Clear selection
                           </button>
-                        </div>
+                        </>
                       )}
                       <div className="total">
                         <span>
@@ -641,106 +879,92 @@ export default function Home() {
                       <button
                         className="primary"
                         disabled={
-                          !user || busy || (pool.allocation_mode === 'SEATED' && !seats.length)
+                          busy ||
+                          uncertain ||
+                          (pool.allocation_mode === 'SEATED' && !seats.length) ||
+                          user?.role === 'ADMIN'
                         }
                         onClick={() => void task(reserve)}
                       >
-                        Reserve tickets <span>→</span>
+                        {user ? 'Reserve tickets' : 'Sign in to reserve'} →
                       </button>
-                      {!user && <p className="small">Sign in above to reserve.</p>}
+                      {user?.role === 'ADMIN' && (
+                        <p className="small">Use a buyer account to book tickets.</p>
+                      )}
                     </>
                   )}
                 </aside>
-              </section>
+              </div>
+            </>
+          )}
+        </Dialog>
+      )}
+      {dialog === 'checkout' && hold && (
+        <Dialog title="Review your reservation" onClose={closeDialog}>
+          {messages}
+          <span className="step-chip">02 / CONTACT & CHECKOUT</span>
+          <div className="checkout-summary">
+            <h2>
+              {hold.section_label} · {hold.selection.quantity} ticket(s)
+            </h2>
+            <strong>{rupees(hold.total_minor)}</strong>
+            <p>
+              {hold.tier_label} · {hold.effective_state}
+            </p>
+            {hold.effective_state === 'ACTIVE' && (
+              <p className="countdown" aria-label="Time remaining">
+                {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')} remaining
+              </p>
             )}
-            {hold && (
-              <section className="panel hold-panel" aria-label="Your current hold">
-                <div>
-                  <p className="eyebrow">YOUR RESERVATION</p>
-                  <h2>
-                    {hold.section_label} · {hold.selection.quantity} ticket(s)
-                  </h2>
-                  <p>
-                    Status: <strong>{hold.effective_state}</strong> · {rupees(hold.total_minor)}
-                  </p>
-                  {hold.effective_state === 'ACTIVE' && remaining > 0 && (
-                    <p className="countdown" aria-label="Time remaining">
-                      {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}{' '}
-                      remaining
-                    </p>
-                  )}
-                  <p className="small muted">
-                    The original deadline applies throughout checkout. A late payment can expire and
-                    require simulated compensation.
-                  </p>
-                </div>
-                <div className="hold-actions">
-                  {hold.booking_id ? (
-                    <a className="primary" href={`/bookings/${hold.booking_id}`}>
-                      View booking →
-                    </a>
-                  ) : (
-                    hold.effective_state === 'ACTIVE' &&
-                    remaining > 0 && (
-                      <>
-                        <div className="contact-review">
-                          <strong>Booking contact</strong>
-                          <p>
-                            {user?.full_name}
-                            <br />
-                            {user?.email}
-                            <br />
-                            {user?.phone_e164 || 'No phone supplied'}
-                          </p>
-                        </div>
-                        <button
-                          className="primary"
-                          disabled={busy || !user}
-                          onClick={() =>
-                            void task(async () => {
-                              const b = await domain<{ booking_id: string }>(
-                                `/holds/${hold.hold_id}/checkout`,
-                                {
-                                  expected_total_minor: hold.total_minor,
-                                  currency: 'INR',
-                                  expected_profile_version: user!.profile_version,
-                                },
-                              );
-                              window.location.assign(`/bookings/${b.booking_id}`);
-                            })
-                          }
-                        >
-                          Confirm contact & simulate payment
-                        </button>
-                        <button
-                          disabled={busy}
-                          onClick={() =>
-                            void task(async () => {
-                              await domain(`/holds/${hold.hold_id}/release`, {});
-                              setHold(await api<HoldView>(`/holds/${hold.hold_id}`));
-                              if (performance) await refreshAvailability(performance.id);
-                            })
-                          }
-                        >
-                          Release reservation
-                        </button>
-                        <button disabled={busy} onClick={() => void task(restoreUser)}>
-                          Refresh contact details
-                        </button>
-                      </>
-                    )
-                  )}
-                </div>
-              </section>
-            )}
-          </>
-        )}
-        <footer>
-          <span className="brand">ticketflow</span>
-          <span>Built for the moments in between.</span>
-          <span>Local demo · Payments are simulated</span>
-        </footer>
-      </main>
+          </div>
+          {hold.booking_id ? (
+            <a className="primary" href={`/bookings/${hold.booking_id}`}>
+              View booking →
+            </a>
+          ) : hold.effective_state === 'ACTIVE' && remaining > 0 && user ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void task(checkout);
+              }}
+            >
+              <h3>Booking contact</h3>
+              {contactFields}
+              <p className="small muted">
+                Review your details before continuing. Payment is simulated; no money is charged.
+              </p>
+              <button className="primary" disabled={busy || uncertain}>
+                Confirm contact & simulate payment
+              </button>
+              <div className="form-row">
+                <button
+                  type="button"
+                  disabled={busy || uncertain}
+                  onClick={() =>
+                    void task(async () => {
+                      await domain(`/holds/${hold.hold_id}/release`, {});
+                      setHold(await api<HoldView>(`/holds/${hold.hold_id}`));
+                      window.history.replaceState(null, '', '/');
+                      setDialog(performance ? 'seats' : null);
+                      if (performance) await refreshAvailability(performance.id);
+                    })
+                  }
+                >
+                  Release reservation
+                </button>
+                <button type="button" disabled={busy} onClick={() => void task(restoreUser)}>
+                  Refresh contact details
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="empty-state">
+              <p>This reservation is no longer available for checkout.</p>
+              <button onClick={closeDialog}>Back to events</button>
+            </div>
+          )}
+        </Dialog>
+      )}
     </>
   );
 }

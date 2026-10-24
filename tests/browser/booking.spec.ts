@@ -54,14 +54,19 @@ test.beforeAll(async () => {
 });
 async function signIn(page: Page, email: string, password: string) {
   await page.goto('/');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: /^Sign in/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Welcome to TicketFlow' })
+    .getByRole('button', { name: 'Sign in →', exact: true })
+    .click();
   await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
 }
 async function showMap(page: Page) {
   await page.getByRole('button', { name: new RegExp(fixtureTitle) }).click();
-  await expect(page.getByRole('heading', { name: 'Choose your spot' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Choose your spot' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Choose your spot' })).toBeInViewport();
 }
 test('C-36 keyboard seat selection → contact checkout → worker confirmation → refresh', async ({
   page,
@@ -76,11 +81,13 @@ test('C-36 keyboard seat selection → contact checkout → worker confirmation 
   await expect(seat).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('□ Available', { exact: true })).toBeVisible();
   await expect(page.getByText('▣ Selected', { exact: true })).toBeVisible();
-  await page.screenshot({ path: 'artifacts/m2-seat-map.png', fullPage: true });
+  await page.screenshot({ path: 'artifacts/m2-seat-map.png', fullPage: false });
   await page.getByRole('button', { name: 'Reserve tickets' }).click();
   await expect(page.getByRole('heading', { name: /Front rows · 1 ticket/ })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: /Front rows · 1 ticket/ })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Review your reservation' })).toBeVisible();
+  await page.getByLabel('Phone number', { exact: true }).fill('+14155552671');
   await page.getByRole('button', { name: 'Confirm contact & simulate payment' }).click();
   await expect(page).toHaveURL(/\/bookings\//);
   await expect(page.getByRole('heading', { name: 'You have a place.' })).toBeVisible();
@@ -97,6 +104,8 @@ test('standing quantity reaches a persisted booking', async ({ page }) => {
   await page.getByLabel('Number of tickets').selectOption('3');
   await page.getByRole('button', { name: 'Reserve tickets' }).click();
   await expect(page.getByRole('heading', { name: /Open floor · 3 ticket/ })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Review your reservation' })).toBeVisible();
+  await page.getByLabel('Phone number', { exact: true }).fill('+14155552671');
   await page.getByRole('button', { name: 'Confirm contact & simulate payment' }).click();
   await expect(page.getByRole('heading', { name: 'You have a place.' })).toBeVisible();
   await expect(page.getByText('3 standing ticket(s)', { exact: false })).toBeVisible();
@@ -114,8 +123,9 @@ test('admin creates, edits and publishes a draft from the basic UI', async ({ pa
   await page.getByLabel('Starts (your local time)').fill(start);
   await page.getByRole('button', { name: 'Create draft performance' }).click();
   await expect(page.getByText('DRAFT · VERSION 1', { exact: true })).toBeVisible();
-  await page.getByLabel('Performance label').fill('Reviewed evening');
-  await page.getByRole('button', { name: 'Save draft changes' }).click();
+  await page.getByRole('button', { name: 'Edit layout & schedule' }).click();
+  await page.getByLabel('Performance label', { exact: true }).fill('Reviewed evening');
+  await page.getByRole('button', { name: 'Save layout & schedule' }).click();
   await expect(page.getByText('DRAFT · VERSION 2', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Publish performance' }).click();
   await expect(page.getByText('PUBLISHED · VERSION 2', { exact: true })).toBeVisible();
@@ -134,8 +144,146 @@ test('map and quantity controls fit a narrow viewport', async ({ page }) => {
 test('logout then login renews the pre-login CSRF flow in the same page', async ({ page }) => {
   await signIn(page, 'buyer@example.test', process.env.SEED_BUYER_PASSWORD!);
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Welcome to TicketFlow' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Welcome to TicketFlow' })).toBeVisible();
   await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_BUYER_PASSWORD!);
-  await page.getByRole('button', { name: /^Sign in/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Welcome to TicketFlow' })
+    .getByRole('button', { name: 'Sign in →', exact: true })
+    .click();
   await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
+});
+
+test('event dialogs trap focus, close with Escape and return focus to the event', async ({
+  page,
+}) => {
+  let releaseMap!: () => void;
+  const mapGate = new Promise<void>((resolve) => {
+    releaseMap = resolve;
+  });
+  await page.route('**/api/v1/performances/*/map', async (route) => {
+    await mapGate;
+    await route.continue();
+  });
+  await page.goto('/');
+  const card = page.getByRole('button', { name: new RegExp(fixtureTitle) });
+  await card.click();
+  const dialog = page.getByRole('dialog', { name: 'Choose your spot' });
+  await expect(dialog).toBeVisible();
+  try {
+    const close = dialog.getByRole('button', { name: 'Close Choose your spot' });
+    await close.focus();
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(close).toBeFocused();
+  } finally {
+    releaseMap();
+  }
+  await expect(dialog.getByRole('combobox', { name: 'Performance', exact: true })).toBeEnabled();
+  await page.keyboard.press('Tab');
+  expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(card).toBeFocused();
+});
+test('admin can inspect booking contacts, promote an event and open its sponsored banner', async ({
+  page,
+}) => {
+  // Create this test's own booking so the operator view does not depend on earlier cases.
+  await signIn(page, 'buyer@example.test', process.env.SEED_BUYER_PASSWORD!);
+  await showMap(page);
+  await page
+    .getByRole('button', { name: /VIP row A seat \d+, available/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Reserve tickets' }).click();
+  await page.getByLabel('Phone number', { exact: true }).fill('+14155552671');
+  await page.getByRole('button', { name: 'Confirm contact & simulate payment' }).click();
+  await expect(page.getByRole('heading', { name: 'You have a place.' })).toBeVisible();
+  const reference = (await page.getByRole('heading', { name: /^TF-/ }).textContent())!;
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await signIn(page, 'admin@example.test', process.env.SEED_ADMIN_PASSWORD!);
+  await page.getByRole('button', { name: 'Manage events', exact: true }).click();
+  await page
+    .getByRole('combobox', { name: 'Event', exact: true })
+    .selectOption({ label: `${fixtureTitle} · Concerts` });
+  await page.getByRole('button', { name: 'Booking desk', exact: true }).click();
+  await page.getByLabel('Search buyers or reference').fill(reference);
+  await page.getByRole('button', { name: 'View bookings', exact: true }).click();
+  await expect(page.locator('.desk-booking')).toHaveCount(1);
+  await page.locator('.desk-booking summary').first().click();
+  await expect(
+    page.locator('.desk-detail:visible').getByRole('link', { name: '+14155552671' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Event studio', exact: true }).click();
+  await page.getByLabel('Feature this event').check();
+  await page.getByLabel('Sponsor name (optional)').fill('Example sponsor (demo)');
+  await page.getByLabel('Banner priority').fill('100');
+  await page.getByRole('button', { name: 'Save promotion' }).click();
+  await expect(page.getByRole('status')).toContainText('Promotion saved');
+  try {
+    await page.getByRole('button', { name: 'Discover', exact: true }).click();
+    await expect(
+      page.getByText('Sponsored · Example sponsor (demo)', { exact: true }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: `Explore ${fixtureTitle} ↗`, exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Choose your spot' })).toBeVisible();
+    await page.screenshot({ path: 'artifacts/event-studio-seating.png', fullPage: false });
+    await page.keyboard.press('Escape');
+  } finally {
+    const csrf = await (await page.request.get('/api/v1/auth/csrf')).json();
+    const events = await (await page.request.get('/api/v1/admin/events?limit=100')).json();
+    const event = events.items.find((e: any) => e.title === fixtureTitle);
+    const response = await page.request.put(`/api/v1/admin/events/${event.id}/promotion`, {
+      headers: { Origin: browserOrigin, 'X-CSRF-Token': csrf.csrf_token },
+      data: {
+        expected_version: event.version,
+        promoted: false,
+        sponsor_name: null,
+        promotion_priority: 0,
+      },
+    });
+    expect(response.ok()).toBe(true);
+  }
+});
+test('admin adds a venue and configures flexible movie seating with an arc preview', async ({
+  page,
+}) => {
+  await signIn(page, 'admin@example.test', process.env.SEED_ADMIN_PASSWORD!);
+  await page.getByRole('button', { name: 'Manage events', exact: true }).click();
+  await page.getByRole('button', { name: 'Venues', exact: true }).click();
+  const venue = `Studio cinema ${Date.now()}`;
+  await page.getByLabel('Venue name', { exact: true }).fill(venue);
+  await page.getByLabel('Street address', { exact: true }).fill('10 Fictional Road');
+  await page.getByLabel('City', { exact: true }).fill('Pune');
+  await page.getByRole('combobox', { name: 'Venue type', exact: true }).selectOption('CINEMA');
+  await page.getByRole('button', { name: 'Save venue', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Venue saved');
+  await page.getByLabel('Search venues').fill(venue);
+  await page.getByRole('button', { name: 'Use this venue', exact: true }).click();
+  await page.getByLabel('Title', { exact: true }).fill(`A browser movie ${Date.now()}`);
+  await page
+    .getByLabel('Description', { exact: true })
+    .fill('Fictional movie studio acceptance fixture.');
+  await page.getByRole('combobox', { name: 'Category', exact: true }).selectOption('MOVIE');
+  await page.getByRole('button', { name: 'Create event', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Event created');
+  await page
+    .getByLabel('Starts (your local time)')
+    .fill(new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 16));
+  await page.getByLabel('Total numbered seats', { exact: true }).fill('37');
+  await page.getByLabel('VIP seats', { exact: true }).fill('9');
+  await page.getByLabel('Standing capacity', { exact: true }).fill('0');
+  await expect(page.getByLabel('Seating layout preview').locator('button.seat')).toHaveCount(37);
+  await page.getByRole('button', { name: 'Create draft performance' }).click();
+  await expect(page.locator('.draft')).toContainText('Front rows: 9');
+  await expect(page.locator('.draft')).toContainText('Main seating: 28');
+  await page.getByRole('button', { name: 'Publish performance' }).click();
+  await expect(page.locator('.draft')).toContainText('PUBLISHED');
+  await page.getByRole('button', { name: 'Discover', exact: true }).click();
+  await page.getByRole('button', { name: 'Movies', exact: true }).click();
+  await expect(page.locator('.event-grid .event-card').first()).toContainText('A browser movie');
+  await page.screenshot({ path: 'artifacts/event-studio-discovery.png', fullPage: true });
 });

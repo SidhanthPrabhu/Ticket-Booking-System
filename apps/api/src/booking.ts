@@ -386,6 +386,8 @@ export class Booking {
         if (h.state !== 'ACTIVE') fail(409, 'INVALID_STATE', 'This hold cannot enter checkout.');
         if (f.user.profile_version !== input.expected_profile_version)
           fail(409, 'PROFILE_CHANGED', 'Contact information changed; review it before checkout.');
+        if (!f.user.phone_e164)
+          fail(422, 'PHONE_REQUIRED', 'Add a valid international phone number before booking.');
         const p = (
           await c.query(
             'SELECT p.*,e.title FROM performances p JOIN events e ON e.id=p.event_id WHERE p.id=$1',

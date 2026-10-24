@@ -1,28 +1,118 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { api, showTime, paise } from './api';
-import type { Configuration } from '../../../packages/contracts/src';
+import { useEffect, useMemo, useState } from 'react';
+import { api, showTime, paise, rupees } from './api';
+import {
+  categoryLabels,
+  type Configuration,
+  type EventSummary,
+  type Venue,
+  type MapView,
+} from '../../../packages/contracts/src';
+import { arcLayout } from '../../../packages/contracts/src/layout';
+import SeatMap from './seat-map';
 type Draft = Configuration & { id: string; status: string; configuration_version: number };
+type DeskBooking = {
+  id: string;
+  created_at: string;
+  booking_reference: string;
+  buyer_id: string;
+  status: string;
+  quantity: number;
+  total_minor: number;
+  contact_name: string;
+  contact_email: string;
+  contact_phone_e164: string | null;
+  performance_label: string;
+  starts_at: string;
+  payment_status: string;
+  compensation_status: string | null;
+  items: {
+    section: string;
+    tier: string;
+    row: string | null;
+    seat: string | null;
+    quantity: number;
+  }[];
+};
+type Summary = {
+  bookings: number;
+  pending: number;
+  confirmed: number;
+  confirmed_tickets: number;
+  confirmed_total_minor: number;
+};
+const emptyVenue = {
+  name: '',
+  address_line1: '',
+  address_line2: '',
+  city: '',
+  region: '',
+  postal_code: '',
+  country_code: 'IN',
+  timezone: 'Asia/Kolkata',
+  venue_type: 'AUDITORIUM',
+};
+const venueLabels: Record<string, string> = {
+  AUDITORIUM: 'Auditorium',
+  CINEMA: 'Cinema',
+  CLUB: 'Club / comedy room',
+  OPEN_AIR: 'Open-air venue',
+};
+const localInput = (iso: string) => {
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
 export default function Admin() {
-  const [events, setEvents] = useState<{ id: string; title: string }[]>([]),
-    [venues, setVenues] = useState<{ id: string; name: string }[]>([]),
+  const [view, setView] = useState('events'),
+    [events, setEvents] = useState<EventSummary[]>([]),
+    [venues, setVenues] = useState<Venue[]>([]),
     [eventId, setEventId] = useState(''),
-    [drafts, setDrafts] = useState<Draft[]>([]),
-    [dirtyDrafts, setDirtyDrafts] = useState<string[]>([]);
+    [drafts, setDrafts] = useState<Draft[]>([]);
+  const [eventCursor, setEventCursor] = useState<string | null>(null),
+    [venueCursor, setVenueCursor] = useState<string | null>(null);
   const [title, setTitle] = useState(''),
     [description, setDescription] = useState(''),
-    [venueId, setVenueId] = useState(''),
+    [category, setCategory] = useState<keyof typeof categoryLabels>('CONCERT'),
+    [language, setLanguage] = useState('English');
+  const [promoted, setPromoted] = useState(false),
+    [sponsor, setSponsor] = useState(''),
+    [priority, setPriority] = useState(0);
+  const [venueId, setVenueId] = useState(''),
     [starts, setStarts] = useState(''),
-    [capacity, setCapacity] = useState(40),
-    [vipPrice, setVipPrice] = useState('1500'),
+    [duration, setDuration] = useState(120),
+    [performanceLabel, setPerformanceLabel] = useState('Evening show');
+  const [seated, setSeated] = useState(48),
+    [vip, setVip] = useState(16),
+    [standing, setStanding] = useState(40),
+    [perRow, setPerRow] = useState(8);
+  const [vipPrice, setVipPrice] = useState('1500'),
+    [standardPrice, setStandardPrice] = useState('1000'),
     [standingPrice, setStandingPrice] = useState('750'),
-    [busy, setBusy] = useState(false),
+    [editingDraft, setEditingDraft] = useState<Draft | null>(null);
+  const [venueSearch, setVenueSearch] = useState(''),
+    [venueType, setVenueType] = useState(''),
+    [venueForm, setVenueForm] = useState(emptyVenue),
+    [editingVenue, setEditingVenue] = useState<Venue | null>(null);
+  const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
-    [notice, setNotice] = useState(''),
-    [operations, setOperations] = useState<Record<
-      string,
-      { count: number; oldest_age_seconds: number | null }
-    > | null>(null);
+    [notice, setNotice] = useState('');
+  const [operations, setOperations] = useState<Record<
+    string,
+    { count: number; oldest_age_seconds: number | null }
+  > | null>(null);
+  const [rows, setRows] = useState<DeskBooking[]>([]),
+    [summary, setSummary] = useState<Summary | null>(null),
+    [deskCursor, setDeskCursor] = useState<string | null>(null),
+    [deskPerformance, setDeskPerformance] = useState(''),
+    [deskStatus, setDeskStatus] = useState(''),
+    [deskQuery, setDeskQuery] = useState(''),
+    [deskLoaded, setDeskLoaded] = useState(false);
+  const currentEvent = events.find((e) => e.id === eventId);
+  const filteredVenues = venues.filter(
+    (v) =>
+      (!venueType || v.venue_type === venueType) &&
+      `${v.name} ${v.city}`.toLowerCase().includes(venueSearch.toLowerCase()),
+  );
   const task = async (work: () => Promise<void>) => {
     setBusy(true);
     setError('');
@@ -31,331 +121,1028 @@ export default function Admin() {
       await work();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Request failed.');
-      setNotice(
-        'If a create response was lost, reload the event and performance lists before resubmitting.',
-      );
     } finally {
       setBusy(false);
     }
   };
   const load = async () => {
     const [ev, v, ops] = await Promise.all([
-      api<{ items: typeof events; next_cursor: string | null }>('/admin/events?limit=100'),
-      api<{ items: typeof venues; next_cursor: string | null }>('/admin/venues?limit=100'),
+      api<{ items: EventSummary[]; next_cursor: string | null }>('/admin/events?limit=100'),
+      api<{ items: Venue[]; next_cursor: string | null }>('/admin/venues?limit=100'),
       api<Record<string, { count: number; oldest_age_seconds: number | null }>>(
         '/admin/operations',
       ),
     ]);
+    if (eventId && !ev.items.some((e) => e.id === eventId))
+      ev.items.push(await api<EventSummary>(`/admin/events/${eventId}`));
+    if (venueId && !v.items.some((venue) => venue.id === venueId))
+      v.items.push(await api<Venue>(`/admin/venues/${venueId}`));
     setEvents(ev.items);
+    setEventCursor(ev.next_cursor);
     setVenues(v.items);
+    setVenueCursor(v.next_cursor);
     setVenueId((old) => old || v.items[0]?.id || '');
     const { request_id, ...counts } = ops;
     setOperations(counts);
+    return ev.items;
   };
   const loadDrafts = async (eid: string) => {
-    const result = await api<{ items: Draft[] }>(`/admin/events/${eid}/performances`);
-    setDrafts(result.items);
-    setDirtyDrafts([]);
+    const r = await api<{ items: Draft[] }>(`/admin/events/${eid}/performances`);
+    setDrafts(r.items);
   };
   useEffect(() => {
     void load().catch((e) => setError(e.message));
   }, []);
-  async function createDraft() {
-    const vip = crypto.randomUUID(),
-      standing = crypto.randomUUID(),
-      begin = new Date(starts),
+  function populateEvent(e?: EventSummary) {
+    setTitle(e?.title || '');
+    setDescription(e?.description || '');
+    setCategory(e?.category || 'CONCERT');
+    setLanguage(e?.language || 'English');
+    setPromoted(e?.promoted || false);
+    setSponsor(e?.sponsor_name || '');
+    setPriority(e?.promotion_priority || 0);
+  }
+  async function selectEvent(eid: string) {
+    setEventId(eid);
+    populateEvent(events.find((e) => e.id === eid));
+    setEditingDraft(null);
+    setDeskPerformance('');
+    setRows([]);
+    setSummary(null);
+    setDeskLoaded(false);
+    if (eid) await loadDrafts(eid);
+    else setDrafts([]);
+  }
+  const layout = useMemo(() => {
+    try {
+      return {
+        value: arcLayout(
+          {
+            seated,
+            vip,
+            standing,
+            seatsPerRow: perRow,
+            vipPrice: paise(vipPrice),
+            standardPrice: paise(standardPrice),
+            standingPrice: paise(standingPrice),
+            stageLabel: category === 'MOVIE' ? 'SCREEN' : 'STAGE',
+          },
+          () => crypto.randomUUID(),
+        ),
+        error: '',
+      };
+    } catch (e) {
+      return { value: null, error: e instanceof Error ? e.message : 'Invalid layout' };
+    }
+  }, [seated, vip, standing, perRow, vipPrice, standardPrice, standingPrice, category]);
+  const preview: MapView | null = layout.value
+    ? {
+        ...layout.value,
+        performance_id: 'preview',
+        layout_version: 1,
+        pools: layout.value.sections.map((s) => {
+          const t = layout.value!.tiers.find((t) => t.id === s.tier_id)!;
+          return {
+            id: s.pool_id,
+            section_id: s.id,
+            tier_id: t.id,
+            section_label: s.label,
+            tier_label: t.label,
+            color_hex: t.color_hex,
+            allocation_mode: s.allocation_mode,
+            unit_price_minor: s.unit_price_minor,
+            currency: s.currency,
+            capacity: s.capacity,
+            geometry: s.geometry,
+          };
+        }),
+        seats: layout.value.sections.flatMap((s) =>
+          s.seats.map((seat) => ({ ...seat, pool_id: s.pool_id })),
+        ),
+      }
+    : null;
+  async function savePerformance() {
+    if (!layout.value) throw new Error(layout.error);
+    const begin = new Date(starts),
       open = new Date(),
       close = new Date(begin.getTime() - 60000);
+    if (close <= open)
+      throw new Error('Choose a performance start at least two minutes in the future.');
     const cfg: Configuration = {
+      ...layout.value,
       venue_id: venueId,
-      label: 'Evening show',
+      label: performanceLabel,
       starts_at: begin.toISOString(),
-      ends_at: new Date(begin.getTime() + 7200000).toISOString(),
+      ends_at: new Date(begin.getTime() + duration * 60000).toISOString(),
       sales_open_at: open.toISOString(),
       sales_close_at: close.toISOString(),
-      map_width: 800,
-      map_height: 540,
-      stage_label: 'STAGE',
-      stage_geometry: { x: 220, y: 20, width: 360, height: 65 },
-      tiers: [
-        { id: vip, label: 'VIP', color_hex: '#8e58ba' },
-        { id: standing, label: 'Standing', color_hex: '#26867b' },
-      ],
-      sections: [
-        {
-          id: crypto.randomUUID(),
-          pool_id: crypto.randomUUID(),
-          tier_id: vip,
-          label: 'Front rows',
-          allocation_mode: 'SEATED',
-          geometry: { x: 100, y: 120, width: 600, height: 230 },
-          unit_price_minor: paise(vipPrice),
-          currency: 'INR',
-          capacity: 24,
-          seats: Array.from({ length: 24 }, (_, i) => ({
-            id: crypto.randomUUID(),
-            row_label: ['A', 'B', 'C'][Math.floor(i / 8)],
-            seat_label: String((i % 8) + 1),
-            x: 150 + (i % 8) * 70,
-            y: 160 + Math.floor(i / 8) * 70,
-          })),
-        },
-        {
-          id: crypto.randomUUID(),
-          pool_id: crypto.randomUUID(),
-          tier_id: standing,
-          label: 'Open floor',
-          allocation_mode: 'STANDING',
-          geometry: { x: 100, y: 390, width: 600, height: 100 },
-          unit_price_minor: paise(standingPrice),
-          currency: 'INR',
-          capacity,
-          seats: [],
-        },
-      ],
     };
-    await api(`/admin/events/${eventId}/performances`, {
-      method: 'POST',
-      body: JSON.stringify(cfg),
-    });
+    await api(
+      editingDraft
+        ? `/admin/performances/${editingDraft.id}/configuration`
+        : `/admin/events/${eventId}/performances`,
+      {
+        method: editingDraft ? 'PUT' : 'POST',
+        body: JSON.stringify(
+          editingDraft
+            ? { ...cfg, expected_configuration_version: editingDraft.configuration_version }
+            : cfg,
+        ),
+      },
+    );
+    setEditingDraft(null);
     await loadDrafts(eventId);
-    setNotice('Draft created. Review it before publishing.');
+    setNotice('Draft saved. Review the seating and schedule before publishing.');
   }
+  function editDraft(d: Draft) {
+    setEditingDraft(d);
+    setVenueId(d.venue_id);
+    setStarts(localInput(d.starts_at));
+    setPerformanceLabel(d.label || '');
+    setDuration(
+      d.ends_at ? Math.round((Date.parse(d.ends_at) - Date.parse(d.starts_at)) / 60000) : 120,
+    );
+    const vipTier = d.tiers.find((t) => t.label === 'VIP');
+    setSeated(
+      d.sections.filter((s) => s.allocation_mode === 'SEATED').reduce((n, s) => n + s.capacity, 0),
+    );
+    setVip(d.sections.filter((s) => s.tier_id === vipTier?.id).reduce((n, s) => n + s.capacity, 0));
+    setStanding(
+      d.sections
+        .filter((s) => s.allocation_mode === 'STANDING')
+        .reduce((n, s) => n + s.capacity, 0),
+    );
+    setVipPrice(
+      String((d.sections.find((s) => s.tier_id === vipTier?.id)?.unit_price_minor ?? 150000) / 100),
+    );
+    setStandardPrice(
+      String(
+        (d.sections.find((s) => s.allocation_mode === 'SEATED' && s.tier_id !== vipTier?.id)
+          ?.unit_price_minor ?? 100000) / 100,
+      ),
+    );
+    setStandingPrice(
+      String(
+        (d.sections.find((s) => s.allocation_mode === 'STANDING')?.unit_price_minor ?? 75000) / 100,
+      ),
+    );
+    document
+      .getElementById('performance-builder')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  async function loadDesk(more = false) {
+    if (!eventId) {
+      setRows([]);
+      return;
+    }
+    const q = new URLSearchParams({ limit: '20' });
+    if (deskPerformance) q.set('performance_id', deskPerformance);
+    if (deskStatus) q.set('status', deskStatus);
+    if (deskQuery.trim()) q.set('q', deskQuery.trim());
+    if (more && deskCursor) q.set('cursor', deskCursor);
+    const r = await api<{ items: DeskBooking[]; summary: Summary; next_cursor: string | null }>(
+      `/admin/events/${eventId}/bookings?${q}`,
+    );
+    setRows((old) => (more ? [...old, ...r.items] : r.items));
+    setSummary(r.summary);
+    setDeskCursor(r.next_cursor);
+    setDeskLoaded(true);
+  }
+  const eventPicker = (
+    <label>
+      Event
+      <select
+        required
+        disabled={busy}
+        value={eventId}
+        onChange={(e) => void task(() => selectEvent(e.target.value))}
+      >
+        <option value="">Choose an event</option>
+        {events.map((e) => (
+          <option key={e.id} value={e.id}>
+            {e.title} · {categoryLabels[e.category]}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
   return (
-    <section>
-      <p className="eyebrow">EVENT DESK</p>
-      <h1>Bring the next moment to life.</h1>
-      {error && (
-        <div role="alert" className="alert">
-          {error}
-        </div>
-      )}
-      {notice && <p role="status">{notice}</p>}
-      <div className="admin-grid">
-        <form
-          className="panel"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void task(async () => {
-              const result = await api<{ id: string }>('/admin/events', {
-                method: 'POST',
-                body: JSON.stringify({ title, description }),
-              });
-              await load();
-              setEventId(result.id);
-              setDrafts([]);
-              setTitle('');
-              setDescription('');
-              setNotice('Event created. Add a performance next.');
-            });
-          }}
-        >
-          <h2>Create an event</h2>
-          <label>
-            Title
-            <input
-              required
-              maxLength={200}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </label>
-          <label>
-            Description
-            <textarea
-              required
-              maxLength={10000}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </label>
-          <button className="primary" disabled={busy}>
-            Create event
-          </button>
-        </form>
-        <form
-          className="panel"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void task(createDraft);
-          }}
-        >
-          <h2>Add a performance</h2>
-          <p className="muted small">
-            Seeded layout: 24 numbered VIP seats and an open standing section. All prices freeze
-            when published.
-          </p>
-          <label>
-            Event
-            <select
-              required
-              value={eventId}
-              onChange={(e) => {
-                setEventId(e.target.value);
-                if (e.target.value) void task(() => loadDrafts(e.target.value));
-              }}
-            >
-              <option value="">Choose an event</option>
-              {events.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Venue
-            <select required value={venueId} onChange={(e) => setVenueId(e.target.value)}>
-              {venues.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Starts (your local time)
-            <input
-              type="datetime-local"
-              required
-              value={starts}
-              onChange={(e) => setStarts(e.target.value)}
-            />
-          </label>
-          <div className="form-row">
-            <label>
-              VIP price (₹)
-              <input
-                type="number"
-                min="0"
-                max="10000000"
-                step="0.01"
-                value={vipPrice}
-                onChange={(e) => setVipPrice(e.target.value)}
-              />
-            </label>
-            <label>
-              Standing price (₹)
-              <input
-                type="number"
-                min="0"
-                max="10000000"
-                step="0.01"
-                value={standingPrice}
-                onChange={(e) => setStandingPrice(e.target.value)}
-              />
-            </label>
-          </div>
-          <label>
-            Standing capacity
-            <input
-              type="number"
-              min="1"
-              max="1000000"
-              required
-              value={capacity}
-              onChange={(e) => setCapacity(Number(e.target.value))}
-            />
-          </label>
-          <button className="primary" disabled={busy || !eventId}>
-            Create draft performance
-          </button>
-        </form>
-      </div>
+    <section className="admin-studio">
       <div className="section-head">
-        <h2>Review performances</h2>
+        <div>
+          <p className="eyebrow">BACKSTAGE / EVENT DESK</p>
+          <h1>Bring the next moment to life.</h1>
+        </div>
         <button
           disabled={busy}
           onClick={() =>
             void task(async () => {
-              await load();
-              if (eventId) await loadDrafts(eventId);
+              const list = await load();
+              if (eventId) {
+                populateEvent(list.find((e) => e.id === eventId));
+                await loadDrafts(eventId);
+              }
+              setDeskLoaded(false);
             })
           }
         >
           Reload lists & operations
         </button>
       </div>
-      {drafts.map((d) => (
-        <div key={d.id} className="panel draft">
-          <div>
-            <span className="badge">
-              {d.status} · VERSION {d.configuration_version}
-            </span>
-            {d.status === 'DRAFT' ? (
-              <label>
-                Performance label
-                <input
-                  maxLength={120}
-                  value={d.label || ''}
-                  onChange={(e) => {
-                    setDirtyDrafts((old) => [...new Set([...old, d.id])]);
-                    setDrafts((old) =>
-                      old.map((item) =>
-                        item.id === d.id ? { ...item, label: e.target.value } : item,
+      <div className="studio-tabs" role="group" aria-label="Admin workspace">
+        {[
+          ['events', 'Event studio'],
+          ['bookings', 'Booking desk'],
+          ['venues', 'Venues'],
+          ['operations', 'Operations'],
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            aria-pressed={view === id}
+            className={view === id ? 'active' : ''}
+            onClick={() => {
+              setView(id);
+              setError('');
+              setNotice('');
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {error && (
+        <div role="alert" className="alert">
+          {error}
+        </div>
+      )}
+      {notice && (
+        <p role="status" className="notice">
+          {notice}
+        </p>
+      )}
+      {(view === 'events' || view === 'bookings') && (
+        <div className="studio-selector">
+          {eventPicker}
+          {eventCursor && (
+            <button
+              disabled={busy}
+              onClick={() =>
+                void task(async () => {
+                  const r = await api<{ items: EventSummary[]; next_cursor: string | null }>(
+                    `/admin/events?limit=100&cursor=${eventCursor}`,
+                  );
+                  setEvents((old) =>
+                    Array.from(
+                      new Map([...old, ...r.items].map((item) => [item.id, item])).values(),
+                    ),
+                  );
+                  setEventCursor(r.next_cursor);
+                })
+              }
+            >
+              Load more events
+            </button>
+          )}
+          {view === 'events' && (
+            <button disabled={busy} onClick={() => void task(() => selectEvent(''))}>
+              ＋ New event
+            </button>
+          )}
+        </div>
+      )}
+      {view === 'events' && (
+        <>
+          <div className="admin-grid">
+            <form
+              className="panel"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void task(async () => {
+                  const body = { title, description, category, language: language.trim() || null };
+                  const result = await api<{ id: string }>(
+                    eventId ? `/admin/events/${eventId}` : '/admin/events',
+                    {
+                      method: eventId ? 'PUT' : 'POST',
+                      body: JSON.stringify(
+                        eventId ? { ...body, expected_version: currentEvent!.version } : body,
                       ),
-                    );
-                  }}
+                    },
+                  );
+                  const list = await load();
+                  setEventId(result.id);
+                  populateEvent(list.find((e) => e.id === result.id));
+                  await loadDrafts(result.id);
+                  setNotice(
+                    eventId ? 'Event details saved.' : 'Event created. Add a performance next.',
+                  );
+                });
+              }}
+            >
+              <p className="eyebrow">01 / THE EXPERIENCE</p>
+              <h2>{eventId ? 'Event details' : 'Create an event'}</h2>
+              <label>
+                Title
+                <input
+                  required
+                  maxLength={200}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
                 />
               </label>
-            ) : (
-              <h3>{d.label}</h3>
-            )}
-            <p>
-              {showTime(d.starts_at)} ·{' '}
-              {d.sections
-                .map((s) => `${s.label}: ${s.capacity} at ₹${s.unit_price_minor / 100}`)
-                .join(' / ')}
-            </p>
+              <div className="form-row">
+                <label>
+                  Category
+                  <select
+                    value={category}
+                    onChange={(e) => {
+                      setCategory(e.target.value as typeof category);
+                      if (e.target.value === 'MOVIE') setStanding(0);
+                    }}
+                  >
+                    {Object.entries(categoryLabels).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Language
+                  <input
+                    maxLength={60}
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value)}
+                  />
+                </label>
+              </div>
+              <label>
+                Description
+                <textarea
+                  required
+                  maxLength={10000}
+                  rows={4}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+              </label>
+              <button className="primary" disabled={busy}>
+                {eventId ? 'Save event details' : 'Create event'}
+              </button>
+            </form>
+            <form
+              className="panel promotion-panel"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void task(async () => {
+                  await api(`/admin/events/${eventId}/promotion`, {
+                    method: 'PUT',
+                    body: JSON.stringify({
+                      expected_version: currentEvent!.version,
+                      promoted,
+                      sponsor_name: promoted && sponsor.trim() ? sponsor.trim() : null,
+                      promotion_priority: priority,
+                    }),
+                  });
+                  const list = await load();
+                  populateEvent(list.find((e) => e.id === eventId));
+                  setNotice(
+                    'Promotion saved. Published upcoming shows appear in the homepage spotlight.',
+                  );
+                });
+              }}
+            >
+              <p className="eyebrow">PUT YOUR EVENT IN THE SPOTLIGHT</p>
+              <h2>A little extra attention.</h2>
+              <p>
+                Promote a published, upcoming event in the homepage banner. Sponsored events clearly
+                name the sponsor.
+              </p>
+              <label className="check-label">
+                <input
+                  type="checkbox"
+                  checked={promoted}
+                  onChange={(e) => setPromoted(e.target.checked)}
+                />
+                Feature this event
+              </label>
+              <label>
+                Sponsor name (optional)
+                <input
+                  disabled={!promoted}
+                  maxLength={120}
+                  placeholder="Leave empty for an editorial feature"
+                  value={sponsor}
+                  onChange={(e) => setSponsor(e.target.value)}
+                />
+              </label>
+              <label>
+                Banner priority
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  required
+                  value={priority}
+                  onChange={(e) => setPriority(Number(e.target.value))}
+                />
+              </label>
+              <p className="small muted">
+                Higher priority appears first. Up to six featured events are displayed.
+              </p>
+              <button className="primary" disabled={busy || !eventId}>
+                Save promotion
+              </button>
+            </form>
           </div>
-          {d.status === 'DRAFT' && (
-            <div className="draft-actions">
+          {eventId && (
+            <>
+              <form
+                id="performance-builder"
+                className="panel performance-builder"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void task(savePerformance);
+                }}
+              >
+                <p className="eyebrow">02 / THE PLACE & THE PLAN</p>
+                <div className="section-head">
+                  <div>
+                    <h2>{editingDraft ? 'Edit draft performance' : 'Add a performance'}</h2>
+                    <p className="muted">Build your seating, review the preview, then publish.</p>
+                  </div>
+                  {editingDraft && (
+                    <button type="button" onClick={() => setEditingDraft(null)}>
+                      Cancel draft editing
+                    </button>
+                  )}
+                </div>
+                <div className="builder-grid">
+                  <div>
+                    <label>
+                      Performance label
+                      <input
+                        required
+                        maxLength={120}
+                        value={performanceLabel}
+                        onChange={(e) => setPerformanceLabel(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Venue
+                      <select required value={venueId} onChange={(e) => setVenueId(e.target.value)}>
+                        {venues.map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.name} · {v.city} · {venueLabels[v.venue_type]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button type="button" onClick={() => setView('venues')}>
+                      Browse or add venues ↗
+                    </button>
+                    <div className="form-row">
+                      <label>
+                        Starts (your local time)
+                        <input
+                          type="datetime-local"
+                          required
+                          value={starts}
+                          onChange={(e) => setStarts(e.target.value)}
+                        />
+                      </label>
+                      <label>
+                        Duration (minutes)
+                        <input
+                          type="number"
+                          min={15}
+                          max={1440}
+                          required
+                          value={duration}
+                          onChange={(e) => setDuration(Number(e.target.value))}
+                        />
+                      </label>
+                    </div>
+                    <p className="small muted">
+                      Sales open when saved and close one minute before the start. Venue timezone:{' '}
+                      {venues.find((v) => v.id === venueId)?.timezone}.
+                    </p>
+                  </div>
+                  <div>
+                    <div className="form-row">
+                      <label>
+                        Total numbered seats
+                        <input
+                          type="number"
+                          min={0}
+                          max={1000}
+                          required
+                          value={seated}
+                          onChange={(e) => setSeated(Number(e.target.value))}
+                        />
+                      </label>
+                      <label>
+                        VIP seats
+                        <input
+                          type="number"
+                          min={0}
+                          max={seated}
+                          required
+                          value={vip}
+                          onChange={(e) => setVip(Number(e.target.value))}
+                        />
+                      </label>
+                      <label>
+                        Seats per row
+                        <input
+                          type="number"
+                          min={4}
+                          max={24}
+                          required
+                          value={perRow}
+                          onChange={(e) => setPerRow(Number(e.target.value))}
+                        />
+                      </label>
+                    </div>
+                    <p className="small muted">
+                      {Math.max(0, seated - vip)} standard seats. Set VIP to 0 for an all-standard
+                      layout.
+                    </p>
+                    <div className="form-row">
+                      <label>
+                        VIP price (₹)
+                        <input
+                          type="number"
+                          min={0}
+                          max={10000000}
+                          step="0.01"
+                          required
+                          value={vipPrice}
+                          onChange={(e) => setVipPrice(e.target.value)}
+                        />
+                      </label>
+                      <label>
+                        Standard price (₹)
+                        <input
+                          type="number"
+                          min={0}
+                          max={10000000}
+                          step="0.01"
+                          required
+                          value={standardPrice}
+                          onChange={(e) => setStandardPrice(e.target.value)}
+                        />
+                      </label>
+                    </div>
+                    <div className="form-row">
+                      <label>
+                        Standing capacity
+                        <input
+                          type="number"
+                          min={0}
+                          max={1000000}
+                          required
+                          value={standing}
+                          onChange={(e) => setStanding(Number(e.target.value))}
+                        />
+                      </label>
+                      <label>
+                        Standing price (₹)
+                        <input
+                          type="number"
+                          min={0}
+                          max={10000000}
+                          step="0.01"
+                          required
+                          value={standingPrice}
+                          onChange={(e) => setStandingPrice(e.target.value)}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+                <details className="layout-preview" open>
+                  <summary>
+                    Arc seating preview · {seated} seats + {standing} standing
+                  </summary>
+                  {preview ? <SeatMap map={preview} preview /> : <p role="alert">{layout.error}</p>}
+                </details>
+                <div className="builder-submit">
+                  <p className="small muted">
+                    Prices, schedule and inventory freeze when published. Editing a draft
+                    regenerates its seat IDs.
+                  </p>
+                  <button className="primary" disabled={busy || !layout.value}>
+                    {editingDraft ? 'Save layout & schedule' : 'Create draft performance'}
+                  </button>
+                </div>
+              </form>
+              <h2>Review performances</h2>
+              {!drafts.length && (
+                <p className="empty-state">No performances yet. Create your first draft above.</p>
+              )}
+              {drafts.map((d) => (
+                <article key={d.id} className="panel draft">
+                  <div>
+                    <span className="badge">
+                      {d.status} · VERSION {d.configuration_version}
+                    </span>
+                    <h3>{d.label}</h3>
+                    <p>
+                      {showTime(d.starts_at)} · {venues.find((v) => v.id === d.venue_id)?.name}
+                    </p>
+                    <p>
+                      {d.sections
+                        .map((s) => `${s.label}: ${s.capacity} at ${rupees(s.unit_price_minor)}`)
+                        .join(' / ')}
+                    </p>
+                  </div>
+                  {d.status === 'DRAFT' ? (
+                    <div className="draft-actions">
+                      <button disabled={busy} onClick={() => editDraft(d)}>
+                        Edit layout & schedule
+                      </button>
+                      <button
+                        className="primary"
+                        disabled={busy || editingDraft?.id === d.id}
+                        onClick={() =>
+                          void task(async () => {
+                            await api(`/admin/performances/${d.id}/publish`, {
+                              method: 'POST',
+                              body: JSON.stringify({
+                                expected_configuration_version: d.configuration_version,
+                              }),
+                            });
+                            await loadDrafts(eventId);
+                            setNotice(
+                              'Performance published. Schedule, prices and layout are frozen.',
+                            );
+                          })
+                        }
+                      >
+                        Publish performance
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setView('bookings');
+                        setDeskPerformance(d.id);
+                        setDeskLoaded(false);
+                      }}
+                    >
+                      View bookings →
+                    </button>
+                  )}
+                </article>
+              ))}
+            </>
+          )}
+        </>
+      )}
+      {view === 'venues' && (
+        <div className="admin-grid">
+          <section>
+            <div className="section-head">
+              <h2>Find the right setting.</h2>
+              <button
+                onClick={() => {
+                  setEditingVenue(null);
+                  setVenueForm(emptyVenue);
+                }}
+              >
+                ＋ New venue
+              </button>
+            </div>
+            <label>
+              Search venues
+              <input
+                type="search"
+                placeholder="Name or city"
+                value={venueSearch}
+                onChange={(e) => setVenueSearch(e.target.value)}
+              />
+            </label>
+            <label>
+              Venue type filter
+              <select value={venueType} onChange={(e) => setVenueType(e.target.value)}>
+                <option value="">All venue types</option>
+                {Object.entries(venueLabels).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="venue-list">
+              {filteredVenues.map((v) => (
+                <article className="panel venue-card" key={v.id}>
+                  <span className="badge">{venueLabels[v.venue_type]}</span>
+                  <h3>{v.name}</h3>
+                  <p>
+                    {v.address_line1}
+                    {v.address_line2 ? `, ${v.address_line2}` : ''}
+                    <br />
+                    {v.city}, {v.region} {v.postal_code} · {v.country_code}
+                    <br />
+                    <span className="small muted">{v.timezone}</span>
+                  </p>
+                  <div className="form-row">
+                    <button
+                      onClick={() => {
+                        setEditingVenue(v);
+                        setVenueForm({
+                          ...emptyVenue,
+                          ...v,
+                          address_line2: v.address_line2 || '',
+                          region: v.region || '',
+                          postal_code: v.postal_code || '',
+                        });
+                      }}
+                    >
+                      Edit venue
+                    </button>
+                    <button
+                      onClick={() => {
+                        setVenueId(v.id);
+                        setView('events');
+                      }}
+                    >
+                      Use this venue
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+            {!filteredVenues.length && <p>No venues match. Add a venue or change the filter.</p>}
+            {venueCursor && (
               <button
                 disabled={busy}
                 onClick={() =>
                   void task(async () => {
-                    const { id, status, configuration_version, ...cfg } = d;
-                    await api(`/admin/performances/${id}/configuration`, {
-                      method: 'PUT',
-                      body: JSON.stringify({
-                        ...cfg,
-                        expected_configuration_version: configuration_version,
-                      }),
-                    });
-                    await loadDrafts(eventId);
-                    setNotice('Draft changes saved. Review before publishing.');
+                    const r = await api<{ items: Venue[]; next_cursor: string | null }>(
+                      `/admin/venues?limit=100&cursor=${venueCursor}`,
+                    );
+                    setVenues((old) =>
+                      Array.from(
+                        new Map([...old, ...r.items].map((item) => [item.id, item])).values(),
+                      ),
+                    );
+                    setVenueCursor(r.next_cursor);
                   })
                 }
               >
-                Save draft changes
+                Load more venues
               </button>
-              <button
-                className="primary"
-                disabled={busy || dirtyDrafts.includes(d.id)}
-                onClick={() =>
-                  void task(async () => {
-                    await api(`/admin/performances/${d.id}/publish`, {
-                      method: 'POST',
-                      body: JSON.stringify({
-                        expected_configuration_version: d.configuration_version,
-                      }),
-                    });
-                    await loadDrafts(eventId);
-                    setNotice('Performance published. Schedule, prices and layout are frozen.');
-                  })
-                }
+            )}
+          </section>
+          <form
+            className="panel venue-editor"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void task(async () => {
+                const {
+                  name,
+                  address_line1,
+                  address_line2,
+                  city,
+                  region,
+                  postal_code,
+                  country_code,
+                  timezone,
+                  venue_type,
+                } = venueForm;
+                const body = {
+                  name,
+                  address_line1,
+                  address_line2: address_line2.trim() || null,
+                  city,
+                  region: region.trim() || null,
+                  postal_code: postal_code.trim() || null,
+                  country_code: country_code.toUpperCase(),
+                  timezone,
+                  venue_type,
+                };
+                const v = await api<Venue>(
+                  editingVenue ? `/admin/venues/${editingVenue.id}` : '/admin/venues',
+                  {
+                    method: editingVenue ? 'PUT' : 'POST',
+                    body: JSON.stringify(
+                      editingVenue ? { ...body, expected_version: editingVenue.version } : body,
+                    ),
+                  },
+                );
+                await load();
+                setVenueId(v.id);
+                setEditingVenue(v);
+                setNotice('Venue saved. Existing published venue snapshots are preserved.');
+              });
+            }}
+          >
+            <p className="eyebrow">VENUE DIRECTORY</p>
+            <h2>{editingVenue ? 'Edit venue' : 'Add a venue'}</h2>
+            {[
+              ['name', 'Venue name', 160],
+              ['address_line1', 'Street address', 200],
+              ['address_line2', 'Address line 2 (optional)', 200],
+              ['city', 'City', 100],
+              ['region', 'State / region (optional)', 100],
+              ['postal_code', 'Postal code (optional)', 20],
+              ['country_code', 'Country code', 2],
+              ['timezone', 'IANA timezone', 80],
+            ].map(([key, label, max]) => (
+              <label key={key}>
+                {label}
+                <input
+                  required={!['address_line2', 'region', 'postal_code'].includes(String(key))}
+                  maxLength={Number(max)}
+                  value={venueForm[key as keyof typeof venueForm]}
+                  onChange={(e) => setVenueForm((old) => ({ ...old, [key]: e.target.value }))}
+                />
+              </label>
+            ))}
+            <label>
+              Venue type
+              <select
+                value={venueForm.venue_type}
+                onChange={(e) => setVenueForm((old) => ({ ...old, venue_type: e.target.value }))}
               >
-                Publish performance
-              </button>
+                {Object.entries(venueLabels).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="small muted">
+              Use a two-letter country code and timezone such as Asia/Kolkata. Capacity and seating
+              are configured per performance.
+            </p>
+            <button className="primary" disabled={busy}>
+              Save venue
+            </button>
+          </form>
+        </div>
+      )}
+      {view === 'bookings' && (
+        <section>
+          <h2>Every reservation, in one place.</h2>
+          <p className="muted">
+            Buyer details below are the contact snapshot saved at checkout. Revenue is simulated.
+          </p>
+          <form
+            className="desk-filters"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void task(() => loadDesk());
+            }}
+          >
+            <label>
+              Performance filter
+              <select
+                value={deskPerformance}
+                onChange={(e) => {
+                  setDeskPerformance(e.target.value);
+                  setDeskLoaded(false);
+                }}
+              >
+                <option value="">All performances</option>
+                {drafts.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.label} · {showTime(d.starts_at)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Booking status
+              <select
+                value={deskStatus}
+                onChange={(e) => {
+                  setDeskStatus(e.target.value);
+                  setDeskLoaded(false);
+                }}
+              >
+                <option value="">All statuses</option>
+                {['PENDING', 'CONFIRMED', 'FAILED', 'EXPIRED'].map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Search buyers or reference
+              <input
+                type="search"
+                maxLength={100}
+                value={deskQuery}
+                onChange={(e) => {
+                  setDeskQuery(e.target.value);
+                  setDeskLoaded(false);
+                }}
+              />
+            </label>
+            <button className="primary" disabled={busy || !eventId}>
+              View bookings
+            </button>
+          </form>
+          {summary && deskLoaded && (
+            <div className="desk-metrics">
+              <div>
+                <span>Bookings</span>
+                <strong>{summary.bookings}</strong>
+              </div>
+              <div>
+                <span>Awaiting payment</span>
+                <strong>{summary.pending}</strong>
+              </div>
+              <div>
+                <span>Confirmed tickets</span>
+                <strong>{summary.confirmed_tickets}</strong>
+              </div>
+              <div>
+                <span>Confirmed value</span>
+                <strong>{rupees(summary.confirmed_total_minor)}</strong>
+              </div>
             </div>
           )}
-        </div>
-      ))}
-      {operations && (
+          <p className="small muted">
+            Totals cover the selected event/performance. Status and buyer search filter the list
+            below.
+          </p>
+          {!deskLoaded ? (
+            <p className="empty-state">
+              Choose an event and select View bookings to load current records.
+            </p>
+          ) : (
+            <>
+              <div className="booking-desk-list">
+                {rows.map((b) => (
+                  <details className="panel desk-booking" key={b.id}>
+                    <summary>
+                      <span>
+                        <strong>{b.contact_name}</strong>
+                        <small>{b.booking_reference}</small>
+                      </span>
+                      <span>
+                        {b.quantity} ticket(s) · {rupees(b.total_minor)}
+                      </span>
+                      <span className={`badge status-${b.status.toLowerCase()}`}>{b.status}</span>
+                      <span>Buyer & tickets ＋</span>
+                    </summary>
+                    <div className="desk-detail">
+                      <div>
+                        <h3>Booking contact</h3>
+                        <p>
+                          {b.contact_name}
+                          <br />
+                          <a href={`mailto:${b.contact_email}`}>{b.contact_email}</a>
+                          <br />
+                          {b.contact_phone_e164 ? (
+                            <a href={`tel:${b.contact_phone_e164}`}>{b.contact_phone_e164}</a>
+                          ) : (
+                            'Not supplied (historical booking)'
+                          )}
+                        </p>
+                        <p className="small muted">
+                          Buyer ID: {b.buyer_id}
+                          <br />
+                          Booked {showTime(b.created_at)}
+                        </p>
+                      </div>
+                      <div>
+                        <h3>{b.performance_label || 'Performance'}</h3>
+                        <p>{showTime(b.starts_at)}</p>
+                        <ul>
+                          {b.items?.map((item, i) => (
+                            <li key={i}>
+                              {item.tier} · {item.section} ·{' '}
+                              {item.row ? `${item.row}${item.seat}` : `${item.quantity} standing`}
+                            </li>
+                          ))}
+                        </ul>
+                        <p>
+                          Payment: {b.payment_status}
+                          {b.compensation_status ? ` · Compensation: ${b.compensation_status}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                  </details>
+                ))}
+              </div>
+              {!rows.length && <p className="empty-state">No bookings match these filters.</p>}
+              {deskCursor && (
+                <button disabled={busy} onClick={() => void task(() => loadDesk(true))}>
+                  Load more bookings
+                </button>
+              )}
+            </>
+          )}
+        </section>
+      )}
+      {view === 'operations' && (
         <>
           <h2>Recovery backlog</h2>
           <div className="status-grid">
-            {Object.entries(operations)
+            {Object.entries(operations || {})
               .filter(([, v]) => v && typeof v === 'object')
               .map(([name, v]) => (
                 <div key={name}>

@@ -83,6 +83,9 @@ class CatalogController {
   @Get('events') events(@Query() q: Record<string, any>) {
     return this.catalog.events(q);
   }
+  @Get('promotions') promotions() {
+    return this.catalog.promotions();
+  }
   @Get('events/:id') event(@Param('id') id: string) {
     return this.catalog.event(id);
   }
@@ -161,6 +164,50 @@ class AdminController {
     await this.admin(req);
     return this.catalog.venues(q);
   }
+  @Get('events/:id') async adminEvent(@Req() req: Request, @Param('id') id: string) {
+    await this.admin(req);
+    return this.catalog.adminRecord('events', id);
+  }
+  @Get('venues/:id') async adminVenue(@Req() req: Request, @Param('id') id: string) {
+    await this.admin(req);
+    return this.catalog.adminRecord('venues', id);
+  }
+  @Post('venues') async createVenue(@Req() req: Request, @Body() body: unknown) {
+    const u = await this.admin(req, true);
+    return this.catalog.saveVenue(u.id, null, body);
+  }
+  @Put('venues/:id') async updateVenue(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    const u = await this.admin(req, true);
+    return this.catalog.saveVenue(u.id, id, body);
+  }
+  @Put('events/:id') async updateEvent(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin(req, true);
+    return this.catalog.updateEvent(id, body);
+  }
+  @Put('events/:id/promotion') async promotion(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin(req, true);
+    return this.catalog.promote(id, body);
+  }
+  @Get('events/:id/bookings') async eventBookings(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Query() q: Record<string, any>,
+  ) {
+    await this.admin(req);
+    return this.catalog.eventBookings(id, q);
+  }
   @Get('events/:id/performances') async configurations(
     @Req() req: Request,
     @Param('id') id: string,
@@ -212,7 +259,7 @@ class HealthController {
       await this.db.query('SELECT 1 FROM holds LIMIT 0');
       const n = (
         await this.db.query(
-          "SELECT count(*)::int AS n FROM pgmigrations WHERE name='1761210000001_required_strings'",
+          "SELECT count(*)::int AS n FROM pgmigrations WHERE name='1761300000000_event_studio'",
         )
       ).rows[0].n;
       if (n < 1) throw new Error('MIGRATIONS_PENDING');

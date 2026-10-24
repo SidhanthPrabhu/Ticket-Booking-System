@@ -34,7 +34,7 @@ Business rules come from [ADR-005](adr/005-hold-payment-lifecycle.md). [Identity
 | POST `/holds/{id}/checkout` | Owner | Expected total/currency from displayed hold; creates one PENDING booking/attempt/simulator outcome | 202 / domain error |
 | GET `/bookings?cursor=&limit=` | BUYER | Caller’s bookings only, newest first | 200 |
 | GET `/bookings/{id}` | Owner | Booking, selection snapshot, payment/compensation dimensions, effective hold validity, status URL | 200 / 404 |
-| GET `/admin/venues?cursor=&limit=` | ADMIN | Seeded venue directory with structured address/timezone for draft selection | 200 |
+| GET `/admin/venues?cursor=&limit=` | ADMIN | Editable venue directory with structured address/timezone/type/version for draft selection | 200 |
 | GET `/admin/events?cursor=&limit=` | ADMIN | Draft and published event summaries; separate from public catalog | 200 |
 | GET `/admin/events/{id}/performances` | ADMIN | Draft and published configurations, IDs and versions for recovery after uncertain create responses | 200 / 404 |
 | POST `/admin/events` | ADMIN | Draft event metadata | 201 |
@@ -51,11 +51,11 @@ Admin publication takes a draft performance lock and verifies the submitted conf
 
 ## Profile and field contracts
 
-The [schema specification](database-schema.md) defines exact fields and nullability. The contact profile requires full_name and normalized email; phone_e164 is optional, parsed/normalized, nonunique, and unverified. Seeded users supply initial contact data. No public signup, OTP, phone login, email/phone delivery, or attendee-registration flow is added.
+The [schema specification](database-schema.md) defines exact fields and nullability. The contact profile requires full_name and normalized email; phone_e164 may be absent on a profile, but is required to create a new booking since the 2026-10-24 user revision. It remains parsed/normalized, nonunique and unverified. Seeded users supply initial contact data. No public signup, OTP, phone login, email/phone delivery, or attendee-registration flow is added.
 
 PUT `/me/profile` accepts only expected_profile_version, full_name, and phone_e164 (null clears it). It validates CSRF/Origin and locks the authenticated user's row. A stale version returns PROFILE_CHANGED; the client GETs the current profile before choosing whether to resubmit. Increment profile_version only on an actual contact change; never on login/session activity. This desired-state/versioned PUT does not use booking idempotency records or alter existing bookings. Repeating a lost-response PUT may return a version conflict; it cannot overwrite an intervening edit without review. No public profile-by-user-ID endpoint exists.
 
-Public event/performance/map DTOs explicitly select allowed catalog/location/layout fields. Owner booking DTOs may include that booking's contact snapshot and reference. Never serialize database rows wholesale: password_hash, session hashes, other buyers' phones, and worker/audit diagnostics are not public response fields. Admin venue selection uses the seeded directory; draft configuration carries venue_id and reads its server-generated snapshot at publication.
+Public event/performance/map DTOs explicitly select allowed catalog/location/layout fields. Owner booking DTOs may include that booking's contact snapshot and reference. Never serialize database rows wholesale: password_hash, session hashes, other buyers' phones, and worker/audit diagnostics are not public response fields. Admin venue selection uses the editable directory; draft configuration carries venue_id and reads its server-generated snapshot at publication.
 
 ## Hold request examples
 
@@ -93,7 +93,7 @@ The backend verifies pool/performance/mode membership and that every seat belong
 
 ## Checkout and status
 
-Checkout body contains `expected_total_minor`, `currency`, and `expected_profile_version`. The UI displays the current profile contact information before the explicit checkout action. Under the buyer lock, reject PROFILE_CHANGED if that contact version has changed; copy full_name/email/optional phone into the booking atomically so later profile edits cannot change old booking contacts. Derive the actual amount from the persisted hold; a mismatch returns TERMS_CHANGED with no new payment. The 202 response returns hold_id, booking_id, booking_reference, attempt_id, booking_status PENDING, payment_status PENDING, expires_at, server_now, and status_url. It does not claim a confirmed booking.
+Checkout body contains `expected_total_minor`, `currency`, and `expected_profile_version`. The UI displays the current profile contact information before the explicit checkout action. Under the buyer lock, reject PROFILE_CHANGED if that contact version has changed; require a phone (422 PHONE_REQUIRED if absent) and copy full_name/email/phone into the booking atomically so later profile edits cannot change old booking contacts. Derive the actual amount from the persisted hold; a mismatch returns TERMS_CHANGED with no new payment. The 202 response returns hold_id, booking_id, booking_reference, attempt_id, booking_status PENDING, payment_status PENDING, expires_at, server_now, and status_url. It does not claim a confirmed booking.
 
 The buyer polls the status URL (initially every 2 seconds, stop on terminal booking plus terminal payment/compensation; back off on errors). A booking may be EXPIRED while payment is still PENDING or compensation REQUIRED. Show “booking expired; payment resolution pending” rather than implying no payment occurred. Browser refresh does not restart payment. On uncertain POST outcome, retry with the same key or GET the known hold/booking; never generate a new key automatically.
 
@@ -127,3 +127,16 @@ Status reads do not mutate. If a nonterminal persisted hold's deadline has passe
 | 500 | INTERNAL_ERROR | Sanitized unexpected failure; unknown result requires same-key lookup/retry |
 
 Do not return a conflict seat list for arbitrary seat IDs outside the requested authorized/public performance. Business errors and resource ownership checks must not leak other buyers' hold/payment identifiers.
+
+## Event studio extension — 2026-10-24 (ADR-007)
+
+- GET `/events` and `/admin/events` also accept `category=MOVIE|STAND_UP|CONCERT` and bounded `q` title/description search. Categories default to CONCERT on creation; unknown categories reject. Public summary fields include version/promotion metadata and the next performance date, starting price and city when available.
+- GET `/promotions`: public, at most six promoted events with a PUBLISHED future performance, sorted priority DESC then creation time/ID DESC. Sponsor name distinguishes sponsored banners from editorial features. Draft-only/ended shows never appear in banners.
+- GET `/admin/events/{id}` and `/admin/venues/{id}`: ADMIN single-record reads for editor/version refresh, 404 if absent.
+- PUT `/admin/events/{id}`: eventInput plus `expected_version`; update metadata and increment version, 409 EVENT_CONFLICT if stale/missing. Historical booking snapshots remain unchanged.
+- PUT `/admin/events/{id}/promotion`: `expected_version`, `promoted` boolean, `sponsor_name` string/null, `promotion_priority` integer 0–100. Sponsor requires promotion. Increment shared event version; 409 EVENT_CONFLICT on stale/missing record.
+- POST `/admin/venues`: name, address_line1, nullable address_line2/region/postal_code, city, uppercase two-letter country_code, valid IANA timezone, venue_type AUDITORIUM/CINEMA/CLUB/OPEN_AIR. Returns created record/version (201).
+- PUT `/admin/venues/{id}`: same fields plus expected_version; 409 VENUE_CONFLICT if stale/missing. Updates directory only; published venue snapshots remain frozen.
+- GET `/admin/events/{id}/bookings`: ADMIN, cursor/limit, optional performance_id/status/q (bounded 100-character reference/name/email/phone search). Reject performance IDs belonging to another event. Returns booking references, buyer IDs and booking contact snapshots, tickets/seat labels, performance, stored booking/payment/compensation status. The response summary covers the selected event/performance; status/search narrow only the paginated list. Counts/revenue reflect committed stored states and simulated amounts. All reads are no-store; buyers receive 403, anonymous callers 401.
+
+All new mutations retain CSRF/Origin/role checks and strict input validation. Event/venue version conflicts require reloading the record. Create endpoints are not automatically retried after an uncertain response. The shared arc-layout builder supports up to 1,000 numbered seats, 4–24 seats per row, any VIP count within the total and optional standing capacity; generation rejects layouts exceeding map bounds. Existing configuration validation/publication rules still apply. Profiles can remain phone-less for browsing/holds, but new checkout requires a phone; historical contact snapshots and payment replay/recovery continue unchanged.

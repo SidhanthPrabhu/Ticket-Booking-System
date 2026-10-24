@@ -4,6 +4,8 @@ A ticket booking project focused on transactional correctness, concurrency, reco
 
 **Status:** M1 accepted and complete. **M2 complete:** 27 PostgreSQL integration tests, three client regression tests and five Chromium flows passed; production image, formatting and reconciliation verified. The complete 20-table schema, seeded identity/profile, buyer/admin API and UI, hybrid inventory, idempotency, simulated checkout, expiry/inbox/compensation worker and reconciliation are present. See [M2 evidence](docs/testing/m2-booking-slice.md) and the [progress tracker](docs/implementation-plan.md).
 
+**Product update:** Focused booking popups, category discovery, promotional banners, required booking contact phone, configurable arc layouts, venue management and an admin booking desk are implemented and verified with 37 regression cases and eight Chromium flows. Rebuild with the commands below to apply the additive migration; existing data is preserved.
+
 ## Run locally
 
 Use Docker Compose v2. A host Node installation is optional. From this directory in a Linux/WSL shell:
@@ -19,7 +21,7 @@ Seeded accounts: `buyer@example.test`, `buyer2@example.test`, and `admin@example
 
 Compose runs PostgreSQL, ordered migration/seed jobs, the Nest API, the shared-code worker and Next.js. Only the web port is bound to loopback. All browser API calls use the same origin. Use the documented `localhost` origin; if you change it, update `APP_ORIGIN` as well.
 
-Choose an event → select a tier and numbered seats or standing quantity → **Reserve tickets** → review contact details → **Confirm contact & simulate payment**. The booking page shows persisted booking, payment and compensation states independently. Refresh never restarts payment. Profile edits affect future checkouts; existing contact snapshots stay unchanged. Admins can create events, add seeded-layout performances, edit draft labels, publish versioned drafts and inspect recovery counts. The API supports complete draft configuration replacement; a layout editor is deferred.
+Choose an event or **Explore the show** → seating opens in a popup → select a tier and numbered seats or standing quantity → **Reserve tickets** opens contact/checkout → enter a valid international phone number → **Confirm contact & simulate payment**. The booking page shows persisted booking, payment and compensation states independently. Refresh never restarts payment. Profile edits affect future checkouts; existing contact snapshots stay unchanged. Admins can use **Manage events → Event studio / Booking desk / Venues / Operations**. Create movies, stand-up shows and concerts; promote upcoming published events (with an optional visible sponsor name); create/edit venues; preview arc layouts with flexible VIP, standard and standing capacity; publish drafts; and inspect event bookings, buyer contact snapshots and ticket details. Published seating/prices and venue snapshots remain frozen. Phone is required for new checkout but is not SMS-verified and does not by itself prevent bots. See [the product revision](docs/adr/007-event-studio-and-booking-contact.md) and [extension verification](docs/testing/event-studio.md).
 
 ## Verify
 
@@ -33,6 +35,8 @@ docker compose -f compose.tools.yaml run --rm tools npm run format:check
 ```
 
 The test database is named `ticketflow_test`, uses tmpfs, and is guarded against accidentally targeting the demo database. Stop it with `docker compose -f compose.test.yaml down`. Tests never truncate the demo database.
+
+Dependency checks: `docker compose -f compose.tools.yaml run --rm tools npm audit`. The 2026-10-24 maintenance update fixes the reported Zod/Multer advisories and records version-specific approvals for four reviewed dependency install scripts. Rerun `npm ci` after updating the source/lockfile, and use `docker compose up --build -d` to rebuild the website. Transitive `glob` deprecation notices from test/migration tooling can still appear; funding and npm-update notices are informational. Avoid `npm audit fix --force`, which can change the accepted framework versions. See [the dependency maintenance evidence](docs/testing/2026-10-24-dependency-security.md) and [learning resources](docs/learning-guides.md#dependency-maintenance).
 
 With the local demo running, execute Chromium tests (Linux/WSL Docker host networking):
 
@@ -51,6 +55,8 @@ Node 24, npm workspaces and exact dependencies are pinned in the lockfile. `npm 
 The local simulator accepts trusted **server configuration** `SIMULATOR_SCENARIO=success`, `failure`, or `late_success`. Restart API/worker after changing environment configuration; already committed outcomes retain their original outcome/due time. Late success is scheduled after the hold's unchanged deadline. No real money, cancellation/refunds, public signup, OTP/SMS, Redis, cloud resources or AI subsystem is included. M3 still owns the full controlled concurrency/crash/lock-boundary matrix; M4/M5 own measured scaling. No throughput or latency target is claimed.
 
 ## Design and history
+
+- [Milestone learning guides — articles, online guides and YouTube lectures](docs/learning-guides.md)
 
 - [Original project handoff](TicketFlow_Project_Handoff_Updated.md)
 - [Approved MVP scope](docs/scope.md)

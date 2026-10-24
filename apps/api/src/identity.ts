@@ -16,7 +16,7 @@ const equal = (a: string, b: string) => {
 export function parse<T>(schema: z.ZodType<T>, value: unknown, code = 'INVALID_REQUEST'): T {
   const r = schema.safeParse(value);
   if (!r.success) {
-    if (r.error.issues.some((i) => i.code === 'invalid_string' && i.validation === 'uuid'))
+    if (r.error.issues.some((i) => i.code === 'invalid_format' && i.format === 'uuid'))
       fail(400, 'INVALID_REQUEST', 'A resource identifier is invalid.');
     fail(422, code, 'The request fields are invalid.');
   }

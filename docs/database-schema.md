@@ -26,7 +26,7 @@ The earlier domain table listed only important fields. This document replaces th
 | last_login_at | timestamptz? | Last successful login; does not change profile_version |
 | updated_at | timestamptz | Last account/profile modification |
 
-`phone_e164` is optional and nonunique because it is contact data, not a login or ownership credential. Parse/normalize valid international numbers and reject malformed input. Use a same-row shape check for a plus sign followed by 2–15 digits with a nonzero first digit; application parsing still validates the actual numbering plan. Format validation does not prove ownership; no OTP, verified-phone badge, SMS delivery, or phone login is included. Do not collect date of birth, identity documents, or a buyer address without a feature needing them.
+`phone_e164` may be absent on a profile, but is mandatory before creating a new booking (ADR-007). It is nonunique because it is contact data, not a login or ownership credential. Parse/normalize valid international numbers and reject malformed input. Use a same-row shape check for a plus sign followed by 2–15 digits with a nonzero first digit; application parsing still validates the actual numbering plan. Format validation does not prove ownership; no OTP, verified-phone badge, SMS delivery, or phone login is included. Do not collect date of birth, identity documents, or a buyer address without a feature needing them.
 
 Relationships: one user has many sessions, holds, bookings, and idempotency records; admins can create many catalog records. Users can edit full_name/phone through their own profile only; email/role/status are not editable in that route. Seeded accounts remain the M2 identity starting point; public signup/password reset stay deferred.
 
@@ -40,11 +40,13 @@ Check expires_at > created_at. Index (user_id) and expires_at for revocation/cle
 
 Fields: `name varchar(160)`, `address_line1 varchar(200)`, `address_line2 varchar(200)?`, `city varchar(100)`, `region varchar(100)?`, `postal_code varchar(20)?`, `country_code char(2)`, `timezone varchar(80)`, `created_by uuid → users`, `updated_at timestamptz`.
 
-Use validated timezone identifiers and country codes. Venue names are not globally unique. Seed a small reusable venue directory initially; a venue-management UI/map editor is deferred. A venue has many performances. The reusable directory is separate from each performance's immutable published location snapshot and layout.
+Use validated timezone identifiers and country codes. Venue names are not globally unique. The venue directory supports admin creation/editing. Its `venue_type text DEFAULT 'AUDITORIUM'` is constrained to AUDITORIUM, CINEMA, CLUB or OPEN_AIR, with a positive `version integer DEFAULT 1` for optimistic updates. The event studio generates arc seating per draft performance; arbitrary venue geometry editing remains deferred. A venue has many performances. The reusable directory is separate from each performance's immutable published location snapshot and layout.
 
 ## 4. events
 
-Fields: `title varchar(200)`, `description text`, `category varchar(60)?`, `language varchar(60)?`, `cover_image_url text?`, `created_by uuid → users`, `updated_at timestamptz`.
+Fields: `title varchar(200)`, `description text`, `category varchar(60) DEFAULT 'CONCERT' CHECK (MOVIE/STAND_UP/CONCERT)`, `language varchar(60)?`, `cover_image_url text?`, `created_by uuid → users`, `updated_at timestamptz`.
+
+Additional event fields (2026-10-24): `promoted boolean DEFAULT false`, `sponsor_name varchar(120)?`, `promotion_priority integer DEFAULT 0` (0–100), `version integer DEFAULT 1` (>0). A nonnull sponsor must be nonblank and requires promoted=true. Promotion order has a partial index; public banners require a published upcoming performance.
 
 One event has many performances. Venue and schedule belong to the performance, so an event can run at different locations/times. Published public listings are derived from published performances. Image URLs are optional preconfigured public asset references, not an upload/storage subsystem. No event-wide cancellation state is implied.
 
@@ -108,7 +110,7 @@ Composite FK (hold_id, buyer_id, performance_id, pool_id) → holds prevents a b
 
 booking_reference is a user-friendly random lookup/display reference allocated at checkout, including PENDING bookings; it is not proof of payment or a ticket/secret. Owner authorization still applies. Index (buyer_id, created_at, id) for stable cursor pagination.
 
-Copy profile contact fields at checkout under the buyer lock after validating expected_profile_version; later profile edits do not rewrite old booking contacts. performance_snapshot fixes event title, start/end time, venue name/address/timezone, stage/section context, and published configuration_version. No raw profile or contact data goes in public availability, logs, or payment-event payloads. There is no separate attendee-per-ticket/contact table in this release.
+Since the user revision on 2026-10-24, new bookings require a nonnull phone. Checkout rejects PHONE_REQUIRED under the buyer lock; a BEFORE INSERT trigger also rejects null contact_phone_e164. Historical null contacts remain nullable/readable, so recovery updates of older bookings continue. The `(performance_id,created_at DESC,id DESC)` index supports the admin booking desk. Copy profile contact fields at checkout under the buyer lock after validating expected_profile_version; later profile edits do not rewrite old booking contacts. performance_snapshot fixes event title, start/end time, venue name/address/timezone, stage/section context, and published configuration_version. No raw profile or contact data goes in public availability, logs, or payment-event payloads. There is no separate attendee-per-ticket/contact table in this release.
 
 ## 13. booking_items
 

@@ -7,6 +7,7 @@ import { Recovery } from '../apps/api/src/recovery';
 import { Booking } from '../apps/api/src/booking';
 import { seed } from '../db/scripts/seed';
 import { reconcile } from '../db/scripts/reconcile';
+import { arcLayout } from '../packages/contracts/src/layout';
 const base = '/api/v1',
   origin = 'http://localhost:3000';
 let app: INestApplication,
@@ -120,7 +121,7 @@ beforeEach(async () => {
     'TRUNCATE sessions,venues,events,performances,sections,tiers,inventory_pools,performance_seats,holds,hold_items,bookings,booking_items,payment_attempts,simulator_outcomes,payment_events,payment_event_conflicts,compensations,idempotency_records,transition_history',
   );
   await db.query(
-    "UPDATE users SET full_name=CASE role WHEN 'ADMIN' THEN 'Demo Admin' ELSE 'Demo Buyer' END,phone_e164=NULL,profile_version=1,account_status='ACTIVE'",
+    "UPDATE users SET full_name=CASE role WHEN 'ADMIN' THEN 'Demo Admin' ELSE 'Demo Buyer' END,phone_e164='+14155552671',profile_version=1,account_status='ACTIVE'",
   );
   await seed(db);
   performanceId = (await db.query("SELECT id FROM performances WHERE status='PUBLISHED'")).rows[0]
@@ -213,6 +214,8 @@ test('C-08 duplicates, count mismatch, standing seats, unknown mode and cross-po
     { mode: 'SEATED', quantity: 1, seat_ids: seats.slice(0, 2).map((s) => s.id) },
     { mode: 'STANDING', quantity: 2, seat_ids: [] },
     { mode: 'SEATED', quantity: 7, seat_ids: seats.slice(0, 7).map((s) => s.id) },
+    // Stay below the HTTP body limit while exercising an oversized constrained collection.
+    { mode: 'SEATED', quantity: 1, seat_ids: Array(1000).fill(seats[0].id) },
   ])
     await post(buyer, '/holds', { ...body, selection }).expect(422);
   await post(buyer, '/holds', { ...body, pool_id: standing.id }).expect(422);
@@ -315,7 +318,7 @@ test('C-40 optional international phone, owner versioning, idempotent desired st
     }).expect(422);
   const other = await buyer2.agent.get(`${base}/me/profile`).expect(200);
   expect(other.body.profile.id).toBe(buyer2.user.id);
-  expect(other.body.profile.phone_e164).toBeNull();
+  expect(other.body.profile.phone_e164).toBe('+14155552671');
   await put(buyer, '/me/profile', {
     expected_profile_version: 2,
     full_name: 'Updated Buyer',
@@ -805,4 +808,233 @@ test('required textual fields, typed multi-target audits, and payment/hold membe
   await expect(
     db.query('UPDATE hold_items SET pool_id=$1 WHERE hold_id=$2', [standing.id, h.hold_id]),
   ).rejects.toMatchObject({ code: '23503' });
+});
+
+test('new bookings require a phone; profile correction works and saved contact survives later removal', async () => {
+  await db.query('UPDATE users SET phone_e164=NULL WHERE id=$1', [buyer.user.id]);
+  const h = await hold();
+  const body = {
+    expected_total_minor: h.total_minor,
+    currency: 'INR',
+    expected_profile_version: 1,
+  };
+  const denied = await post(buyer, `/holds/${h.hold_id}/checkout`, body).expect(422);
+  expect(denied.body.error.code).toBe('PHONE_REQUIRED');
+  expect((await db.query('SELECT count(*)::int n FROM bookings')).rows[0].n).toBe(0);
+  expect((await db.query('SELECT count(*)::int n FROM payment_attempts')).rows[0].n).toBe(0);
+  await put(buyer, '/me/profile', {
+    expected_profile_version: 1,
+    full_name: 'Booking Contact',
+    phone_e164: '+1 (415) 555-2671',
+  }).expect(200);
+  const b = await checkout(buyer, h, { expected_profile_version: 2 });
+  await put(buyer, '/me/profile', {
+    expected_profile_version: 2,
+    full_name: 'Later Contact',
+    phone_e164: null,
+  }).expect(200);
+  await settle(b.attempt_id);
+  const saved = await buyer.agent.get(`${base}/bookings/${b.booking_id}`).expect(200);
+  expect(saved.body.contact_phone_e164).toBe('+14155552671');
+  await expect(
+    db.query(
+      `INSERT INTO bookings SELECT (jsonb_populate_record(NULL::bookings,to_jsonb(b)||jsonb_build_object('id',gen_random_uuid(),'contact_phone_e164',NULL))).* FROM bookings b WHERE id=$1`,
+      [b.booking_id],
+    ),
+  ).rejects.toMatchObject({ code: '23514', constraint: 'booking_phone_required' });
+});
+test('promotions are admin-only, versioned, labeled, filtered to published upcoming shows and removable', async () => {
+  const eventId = (await db.query('SELECT event_id FROM performances WHERE id=$1', [performanceId]))
+    .rows[0].event_id;
+  await post(buyer, '/admin/events', {
+    title: 'Forged',
+    description: 'Not allowed',
+    category: 'MOVIE',
+  }).expect(403);
+  const promotion = {
+    expected_version: 1,
+    promoted: true,
+    sponsor_name: 'Fictional sponsor',
+    promotion_priority: 90,
+  };
+  await put(buyer, `/admin/events/${eventId}/promotion`, promotion).expect(403);
+  await admin.agent.put(`${base}/admin/events/${eventId}/promotion`).send(promotion).expect(403);
+  await put(admin, `/admin/events/${eventId}/promotion`, promotion).expect(200);
+  await put(admin, `/admin/events/${eventId}/promotion`, promotion).expect(409);
+  await buyer.agent.get(`${base}/admin/events/${eventId}`).expect(403);
+  expect((await admin.agent.get(`${base}/admin/events/${eventId}`).expect(200)).body.version).toBe(
+    2,
+  );
+  const featured = await supertest(app.getHttpServer()).get(`${base}/promotions`).expect(200);
+  expect(featured.body.items).toHaveLength(1);
+  expect(featured.body.items[0].sponsor_name).toBe('Fictional sponsor');
+  const draftEvent = (
+    await post(admin, '/admin/events', {
+      title: 'Draft movie',
+      description: 'Not published',
+      category: 'MOVIE',
+    }).expect(201)
+  ).body;
+  await put(admin, `/admin/events/${draftEvent.id}/promotion`, {
+    ...promotion,
+    sponsor_name: null,
+    promotion_priority: 100,
+  }).expect(200);
+  expect((await supertest(app.getHttpServer()).get(`${base}/promotions`)).body.items).toHaveLength(
+    1,
+  );
+  await put(admin, `/admin/events/${eventId}/promotion`, {
+    ...promotion,
+    expected_version: 2,
+    promoted: false,
+    sponsor_name: null,
+  }).expect(200);
+  expect((await supertest(app.getHttpServer()).get(`${base}/promotions`)).body.items).toHaveLength(
+    0,
+  );
+  const concerts = await supertest(app.getHttpServer())
+    .get(`${base}/events?category=CONCERT&q=Motion`)
+    .expect(200);
+  expect(concerts.body.items).toHaveLength(1);
+  expect(
+    (await supertest(app.getHttpServer()).get(`${base}/events?category=MOVIE`)).body.items,
+  ).toHaveLength(0);
+  await post(admin, '/admin/events', {
+    title: 'Other',
+    description: 'Unknown category',
+    category: 'SPORT',
+  }).expect(422);
+});
+test('venue directory validates fields and timezone; draft arc layout supports chosen capacity and freezes on publication', async () => {
+  const body = {
+    name: 'New Cinema',
+    address_line1: '10 Example Street',
+    address_line2: null,
+    city: 'Pune',
+    region: 'Maharashtra',
+    postal_code: '411001',
+    country_code: 'IN',
+    timezone: 'Asia/Kolkata',
+    venue_type: 'CINEMA',
+  };
+  await post(buyer, '/admin/venues', body).expect(403);
+  await post(admin, '/admin/venues', { ...body, timezone: 'Not/AZone' }).expect(422);
+  await post(admin, '/admin/venues', { ...body, city: ' ' }).expect(422);
+  const venue = (await post(admin, '/admin/venues', body).expect(201)).body;
+  expect((await admin.agent.get(`${base}/admin/venues/${venue.id}`).expect(200)).body.city).toBe(
+    'Pune',
+  );
+  const event = (
+    await post(admin, '/admin/events', {
+      title: 'Arc film',
+      description: 'A fictional movie',
+      category: 'MOVIE',
+    }).expect(201)
+  ).body;
+  const start = Date.now() + 86400000;
+  const cfg = {
+    venue_id: venue.id,
+    label: 'Screen one',
+    starts_at: new Date(start).toISOString(),
+    ends_at: new Date(start + 7200000).toISOString(),
+    sales_open_at: new Date().toISOString(),
+    sales_close_at: new Date(start - 60000).toISOString(),
+    ...arcLayout(
+      {
+        seated: 37,
+        vip: 9,
+        standing: 0,
+        seatsPerRow: 8,
+        vipPrice: 70000,
+        standardPrice: 40000,
+        standingPrice: 0,
+        stageLabel: 'SCREEN',
+      },
+      randomUUID,
+    ),
+  };
+  const draft = (await post(admin, `/admin/events/${event.id}/performances`, cfg).expect(201)).body;
+  await post(admin, `/admin/performances/${draft.id}/publish`, {
+    expected_configuration_version: 1,
+  }).expect(200);
+  const map = (
+    await supertest(app.getHttpServer()).get(`${base}/performances/${draft.id}/map`).expect(200)
+  ).body;
+  expect(map.seats).toHaveLength(37);
+  expect(map.pools.find((p: any) => p.tier_label === 'VIP').capacity).toBe(9);
+  expect(
+    new Set(map.seats.filter((s: any) => s.row_label === 'A').map((s: any) => s.y)).size,
+  ).toBeGreaterThan(1);
+  await put(admin, `/admin/performances/${draft.id}/configuration`, {
+    ...cfg,
+    expected_configuration_version: 1,
+  }).expect(409);
+  await put(admin, `/admin/venues/${venue.id}`, {
+    ...body,
+    name: 'Renamed cinema',
+    expected_version: 1,
+  }).expect(200);
+  await put(admin, `/admin/venues/${venue.id}`, { ...body, expected_version: 1 }).expect(409);
+  const saved = (await supertest(app.getHttpServer()).get(`${base}/events/${event.id}`).expect(200))
+    .body;
+  expect(saved.performances[0].venue_snapshot.name).toBe('New Cinema');
+  expect(
+    (await supertest(app.getHttpServer()).get(`${base}/events?category=MOVIE`)).body.items[0].id,
+  ).toBe(event.id);
+});
+test('admin booking desk restricts buyer contacts and supports event/performance filters and stable pagination', async () => {
+  const eventId = (await db.query('SELECT event_id FROM performances WHERE id=$1', [performanceId]))
+    .rows[0].event_id;
+  const a = await checkout(buyer, await hold()),
+    b = await checkout(buyer2, await hold(buyer2, holdBody(standing)));
+  await settle(a.attempt_id);
+  await supertest(app.getHttpServer()).get(`${base}/admin/events/${eventId}/bookings`).expect(401);
+  await buyer.agent.get(`${base}/admin/events/${eventId}/bookings`).expect(403);
+  // Distinct PostgreSQL timestamps inside one JavaScript millisecond must not skip a row.
+  await db.query(
+    "UPDATE bookings SET created_at=CASE WHEN id=$1 THEN '2026-10-24T00:00:00.000123Z'::timestamptz ELSE '2026-10-24T00:00:00.000456Z'::timestamptz END",
+    [a.booking_id],
+  );
+  const one = (
+    await admin.agent.get(`${base}/admin/events/${eventId}/bookings?limit=1`).expect(200)
+  ).body;
+  expect(one.summary.bookings).toBe(2);
+  expect(one.summary.confirmed_tickets).toBe(2);
+  expect(one.items).toHaveLength(1);
+  const two = (
+    await admin.agent
+      .get(`${base}/admin/events/${eventId}/bookings?limit=1&cursor=${one.next_cursor}`)
+      .expect(200)
+  ).body;
+  expect(two.items[0].id).not.toBe(one.items[0].id);
+  expect(two.next_cursor).toBeNull();
+  const filtered = (
+    await admin.agent
+      .get(
+        `${base}/admin/events/${eventId}/bookings?status=CONFIRMED&performance_id=${performanceId}&q=${a.booking_reference}`,
+      )
+      .expect(200)
+  ).body;
+  expect(filtered.items).toHaveLength(1);
+  expect(filtered.items[0].contact_phone_e164).toBe('+14155552671');
+  expect(filtered.items[0].items).toHaveLength(2);
+  expect(JSON.stringify(filtered)).not.toContain('password_hash');
+  expect(JSON.stringify(filtered)).not.toContain('token_hash');
+  await admin.agent
+    .get(`${base}/admin/events/${eventId}/bookings?performance_id=${randomUUID()}`)
+    .expect(422);
+  expect(
+    (await admin.agent.get(`${base}/admin/events/${eventId}/bookings?status=PENDING`)).body.items[0]
+      .id,
+  ).toBe(b.booking_id);
+});
+
+test('historical null-phone booking snapshots can still settle and be read after the contact-policy migration', async () => {
+  const b = await checkout(buyer, await hold());
+  // Model a pre-migration pending booking, without weakening the new INSERT rule.
+  await db.query('UPDATE bookings SET contact_phone_e164=NULL WHERE id=$1', [b.booking_id]);
+  await settle(b.attempt_id);
+  const saved = await buyer.agent.get(`${base}/bookings/${b.booking_id}`).expect(200);
+  expect(saved.body.booking_status).toBe('CONFIRMED');
+  expect(saved.body.contact_phone_e164).toBeNull();
 });

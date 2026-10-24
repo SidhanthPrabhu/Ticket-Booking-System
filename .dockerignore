@@ -10,3 +10,5 @@ node_modules
 .agents
 .aws
 artifacts
+test-results
+playwright-report

@@ -54,11 +54,45 @@ export const eventInput = z
   .object({
     title: label(200),
     description: z.string().trim().min(1).max(10000),
-    category: label(60).nullable().optional(),
+    category: z.enum(['MOVIE', 'STAND_UP', 'CONCERT']).default('CONCERT'),
     language: label(60).nullable().optional(),
     cover_image_url: z.string().url().max(2048).nullable().optional(),
   })
   .strict();
+export const eventUpdateInput = eventInput.extend({
+  expected_version: z.number().int().positive(),
+});
+export const promotionInput = z
+  .object({
+    expected_version: z.number().int().positive(),
+    promoted: z.boolean(),
+    sponsor_name: label(120).nullable(),
+    promotion_priority: z.number().int().min(0).max(100),
+  })
+  .strict()
+  .refine((v) => v.promoted || v.sponsor_name === null, 'A sponsor requires promotion.');
+export const venueInput = z
+  .object({
+    name: label(160),
+    address_line1: label(200),
+    address_line2: label(200).nullable(),
+    city: label(100),
+    region: label(100).nullable(),
+    postal_code: label(20).nullable(),
+    country_code: z.string().regex(/^[A-Z]{2}$/),
+    timezone: label(80),
+    venue_type: z.enum(['AUDITORIUM', 'CINEMA', 'CLUB', 'OPEN_AIR']),
+  })
+  .strict();
+export const venueUpdateInput = venueInput.extend({
+  expected_version: z.number().int().positive(),
+});
+export type Venue = z.infer<typeof venueInput> & { id: string; version: number };
+export const categoryLabels = {
+  MOVIE: 'Movies',
+  STAND_UP: 'Stand-up',
+  CONCERT: 'Concerts',
+} as const;
 export const geometryInput = z
   .object({
     x: z.number().min(0),
@@ -133,7 +167,16 @@ export interface EventSummary {
   id: string;
   title: string;
   description: string;
-  category: string | null;
+  category: keyof typeof categoryLabels;
+  language?: string | null;
+  cover_image_url?: string | null;
+  promoted: boolean;
+  sponsor_name: string | null;
+  promotion_priority: number;
+  version: number;
+  next_starts_at?: string | null;
+  from_price_minor?: number | null;
+  city?: string | null;
 }
 export interface PoolView {
   id: string;

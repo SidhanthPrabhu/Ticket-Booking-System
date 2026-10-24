@@ -1,6 +1,6 @@
 # TicketFlow hurdles log
 
-Created: 2026-10-23. Updated: 2026-10-23.
+Created: 2026-10-23. Updated: 2026-10-24.
 
 Track actual design and implementation problems, including evidence, attempted approaches, resolution, and lessons. Label design findings clearly; a documented correction is not a runtime test result. Use the decision register for pending choices and the handoff's risk register for hypothetical risks.
 
@@ -18,6 +18,19 @@ The findings below were encountered during M1 design/review and repository setup
 | H-006 | 2026-10-23 | M2 | Checkout SQL parameter type conflict while copying booking items | Resolved — runtime | Explicit bigint casts; closing 27 PostgreSQL tests pass after the fix |
 | H-007 | 2026-10-23 | M2 | Long event titles clipped in desktop catalog cards | Resolved — browser verified | Rebuilt four-flow Chromium run passed; screenshot confirms wrapping |
 | H-008 | 2026-10-23 | M2 review | Client auth/CSRF handling could lose an uncertain request key or retain a revoked-session token | Resolved — client and browser verified | Preserve keys on auth/CSRF errors; refresh CSRF after rejection/logout; targeted client and browser regression cases |
+| H-009 | 2026-10-24 | Post-M2 maintenance | Dependency install reported three high-severity findings and unreviewed install scripts | Resolved — audit, build and regression verified | Patched Zod/Multer, version-pinned script approvals; clean install/audit, typecheck, 30 Jest and 5 Chromium cases passed; [evidence](testing/2026-10-24-dependency-security.md) |
+| H-010 | 2026-10-24 | Post-M2 UX | Event/reservation next steps were below the fold | Resolved — browser verified | Native dialogs, hold restoration, focused navigation; all eight Chromium flows passed |
+| H-011 | 2026-10-24 | Contact policy revision | Mandatory phone must retain historical booking recovery | Regression verified | Buyer-lock check plus INSERT-only enforcement; historical null snapshots retained |
+| H-012 | 2026-10-24 | Admin booking desk | Millisecond cursor conversion could skip microsecond-distinct rows | Regression verified | Preserve database timestamp precision in booking cursor; two rows within one millisecond both returned |
+
+## H-009: Dependency install reported three high-severity findings
+
+- Evidence: The user pasted a successful `npm ci` with three high findings, two deprecated glob versions, and four install-script approval warnings. Reproduced the audit: direct Zod plus Multer and its NestJS parent corresponded to two underlying advisories, [Zod GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) and [Multer GHSA-q7qp-rjg7-q26m](https://github.com/advisories/GHSA-q7qp-rjg7-q26m).
+- Cause: The locked Zod 3.25.76 and transitive Multer 2.4.0 were affected by current advisories. A prior audit result describes its execution time, not all future advisory databases. The install-script warning was a separate missing permission policy, not an installation failure.
+- Resolution: Upgrade Zod to exactly 4.6.7 and preserve UUID HTTP error behavior using its v4 issue format. Scope an exact Multer 2.5.0 override to the Nest platform package instead of accepting npm's suggested Nest downgrade. Regenerate the lockfile. Inspect the four install entrypoints/manifests and explicitly approve their installed versions; do not approve all scripts globally.
+- Verification: Clean install reports zero known vulnerabilities and no pending script warnings; separate JSON audit agrees. API/web typecheck, formatting, all 30 Jest cases, the production image build and all five Chromium cases pass. The 1,000-element seat selection is rejected without creating a hold. [The evidence report](testing/2026-10-24-dependency-security.md) records results and reproduction.
+- Remaining notices: glob 10/11 deprecations remain in migration/test tooling; no current audit finding names them. Funding/npm-update notices require no action for this fix. Revisit the tooling paths when their upstream packages update, and reassess any override or script approval when dependency versions change.
+- Prevention: Review dependency paths and migration behavior before applying major/forced fixes; reinstall and rebuild images after lockfile changes. Added the actual concepts to [the learning guide](learning-guides.md#dependency-maintenance). This maintenance does not reopen accepted decisions or start M3.
 
 ## H-005: Development runtime was unavailable in the shell
 
@@ -118,3 +131,25 @@ Copy this template below the index when a real hurdle occurs. Assign sequential 
 ```
 
 Update an entry when an investigation produces useful evidence or its status changes. Mark Resolved only after verification; a workaround may leave follow-up work. Do not include credentials, payment data, or unnecessary personal information.
+
+## H-010: Event and reservation actions placed the next step below the fold
+
+- First observed: 2026-10-24, user review of the M2 UI.
+- Evidence: Event clicks updated a seating workspace below the catalog; reserving appended a contact section farther down. The same positioning made Explore appear unresponsive.
+- Resolution: Focused native dialogs for event selection and contact/checkout, explicit close/Escape behavior, focus restoration, hold restoration on refresh and a visible Continue reservation entry point. Search/category navigation and responsive artwork improve discovery. A scrolling map keeps numbered seats usable on small screens.
+- Related requested features: Versioned event promotions/sponsor labels, editable venues, configurable arc-layout generation and an admin booking desk. ADR-007 records the scope revision.
+- Verification: 37 Jest cases and all eight Chromium flows pass, along with type/build/format checks. Discovery and seating screenshots reviewed. Initial browser runs required better sign-in/combobox selectors; a real loading-state Tab escape was then fixed with explicit cyclic focus handling. A network barrier now verifies forward/backward Tab while the close button is the only enabled control, followed by loaded-map focus and Escape/return-focus checks. See the extension evidence report.
+
+## H-011: Mandatory new-booking phone must preserve historical recovery
+
+- First observed: 2026-10-24, implementing the user's changed contact requirement.
+- Finding: Existing bookings can legitimately have null phone snapshots under the accepted M1 policy. A blanket NOT NULL change would invalidate that history; a NOT VALID check would still reject future status updates to old null rows.
+- Resolution: Require normalized profile phone under the buyer lock before new checkout, and enforce nonnull phone with a BEFORE INSERT trigger. Retain nullable historical snapshots for reads and recovery transitions. Profile contact can remain incomplete while browsing; checkout provides editable required contact fields. Admin contact snapshots are exposed only through the explicit role-protected booking desk.
+- Verification: Missing-phone checkout creates no booking/payment; valid correction proceeds; later profile clearing does not alter the booking snapshot; direct null-phone insert rejects. Existing ownership and recovery regressions pass. Phone input is unverified and is not a bot-prevention control by itself.
+
+## H-012: Booking-desk cursor needed full database timestamp precision
+
+- Discovery: Source review while implementing the new admin booking desk. The existing pagination helper encoded Date milliseconds, while PostgreSQL stores finer timestamp precision. This was a reviewed boundary mismatch, not an observed buyer inventory incident.
+- Resolution: The booking-desk query emits its cursor timestamp directly from PostgreSQL at microsecond precision. The helper uses that value when supplied and removes the helper field from response items. Visible display dates remain normal UI timestamps. Existing endpoints without this field retain their previous cursor behavior; no claim of a repository-wide pagination migration is made.
+- Verification: The booking-desk integration case gives two bookings distinct timestamps inside one millisecond, pages with limit=1 and verifies that each appears once. Full closing regression suite passes.
+- Lesson: A pagination boundary must retain the precision of its database ordering key; display formatting is a separate concern. Added the PostgreSQL date/time resource to the learning guide.

@@ -1,8 +1,18 @@
 # Implementation plan and progress
 
-Updated: 2026-10-23. Current milestone: **M2 — Minimal booking slice (Done)**. Next: **M3 — Ready, not started**.
+Updated: 2026-10-24. Current milestone: **M2 — Minimal booking slice (Done)**. Next: **M3 — Ready, not started**.
 
 The user authorized moving to M1 on 2026-10-23 after accepting the scope/stack and adding the seat-map requirement. The M0 planning baseline is carried forward; unsupplied scheduling/budget constraints and numerical performance SLOs are deferred, not silently filled in. The user approved all eight revised M1 checklist items on 2026-10-23. M1 is complete. M2 source, migrations and UI are implemented; runtime and packaged-demo verification passed as recorded below.
+
+## Learning resources — required for every milestone
+
+Maintain [the milestone learning guide](learning-guides.md) as part of milestone work. Add preparation at milestone start, update it when new concepts or hurdles are covered, and review it before marking that milestone Done. Use articles, online guides and YouTube lectures only; no books or book chapters. Include a reading order, what to focus on, relevant project code/design and a small understanding checkpoint. Record the update in the journal. Project completion does not imply the user has studied the resources.
+
+As of 2026-10-24, M0–M2 resources are backfilled, M3 has a preparation route, and M4–M9 are explicitly future/deferred topics. This documentation update does not start or complete M3.
+
+## Post-M2 dependency maintenance — 2026-10-24
+
+Investigated and resolved the user's installation warnings as [H-009](hurdles.md#h-009-dependency-install-reported-three-high-severity-findings). Updated Zod to 4.6.7 with compatible API error mapping, scoped a Multer 2.5.0 override to the Nest platform package, regenerated the lockfile and recorded four reviewed exact-version install-script approvals. Clean install/current audit, API/web typecheck, formatting, all 30 Jest cases, production image build and all five Chromium cases passed; see [the maintenance evidence](testing/2026-10-24-dependency-security.md). Updated the learning guide with audit interpretation, overrides, migration and script-policy resources. M2 stays Done; M3 remains Ready, not started. No accepted booking rule or stack choice requires approval again.
 
 ## M0 checklist
 
@@ -80,3 +90,7 @@ User explicitly authorized M2 using all accepted M1 choices. Read the README, pl
 [M2 evidence and reproduction](testing/m2-booking-slice.md) distinguishes initial failures, corrected SQL and executed checks from unrun M3 scenarios. No accepted policy was reopened. No cloud/Redis/AI resources or commit/push were created.
 
 M2 closed on 2026-10-23. The loopback-only Compose demo remains running for review; disposable test services are cleaned up after verification. Source/docs are intentionally uncommitted because no commit/push was requested. See the evidence report for the initial failed runs and precise remaining M3 boundaries.
+
+## Post-M2 product extension — 2026-10-24
+
+User-authorized scope is recorded in [ADR-007](adr/007-event-studio-and-booking-contact.md): immediate seating/checkout dialogs, refreshed discovery, categories and promotion banners, mandatory new-booking phone, admin booking/contact views, arc seating with flexible capacities and venue management. Implementation and acceptance verification are complete. Closing verification: 37 Jest cases (32 PostgreSQL, 3 client, 2 layout), all eight Chromium flows, type compilation, formatting and production image build passed. The loading-state focus issue found during browser verification is fixed and covered by a deterministic regression. See [extension evidence](testing/event-studio.md). Learning guide, schema/API/identity docs, hurdles and journal are updated with this work. This is a post-M2 product extension; M3's controlled race/crash matrix remains Ready, not started.

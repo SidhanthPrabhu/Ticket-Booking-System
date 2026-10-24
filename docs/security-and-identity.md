@@ -12,11 +12,11 @@ No JWT role supplied by the browser, user_id parameter, localStorage flag, or ag
 
 ## Profile and booking contact
 
-Store required full_name/normalized email plus optional phone_e164 on users, with account status, profile version and lifecycle timestamps. Phone is nonunique contact information; format validation is not ownership verification. No OTP/SMS/phone login is included. The [complete schema](database-schema.md) specifies every relation and field.
+Store required full_name/normalized email plus optional phone_e164 on users (required at new-booking checkout since ADR-007), with account status, profile version and lifecycle timestamps. Phone is nonunique contact information; format validation is not ownership verification. No OTP/SMS/phone login is included. The [complete schema](database-schema.md) specifies every relation and field.
 
-Users can read their own profile and edit only their own name/phone through versioned PUT. Email, role and account_status are not editable there. Phone is returned only in the caller's profile and owner-only booking contact snapshot; never public availability/catalog, general admin operations, logs, or session metadata. No birth date, identity document or buyer address is needed for the chosen release.
+Users can read their own profile and edit only their own name/phone through versioned PUT. Email, role and account_status are not editable there. Phone is returned in the caller's profile, owner booking snapshot and the explicitly ADMIN-only event booking desk; never public availability/catalog, general admin operations, logs, or session metadata. No birth date, identity document or buyer address is needed for the chosen release.
 
-Checkout locks the buyer row, validates expected_profile_version, and copies name/email/optional phone into the new booking. Later edits leave old booking contact unchanged. Account disabling blocks new buyer actions and revokes/prevents usable sessions, while internal recovery still settles existing durable workflows. Do not interpret a disabled account as authorization to abandon pending payment compensation.
+Checkout locks the buyer row, validates expected_profile_version, requires a normalized phone and copies name/email/phone into the new booking. Missing contact phone returns PHONE_REQUIRED (422) before booking/payment creation. Existing historical bookings with no phone remain readable/recoverable. Requiring an unverified contact number does not prove phone ownership or prevent bots; SMS/OTP and broader bot controls are not implemented. Later edits leave old booking contact unchanged. Account disabling blocks new buyer actions and revokes/prevents usable sessions, while internal recovery still settles existing durable workflows. Do not interpret a disabled account as authorization to abandon pending payment compensation.
 
 ## Permissions
 
@@ -29,6 +29,8 @@ Checkout locks the buyer row, validates expected_profile_version, and copies nam
 | Create/publish catalog configuration | ADMIN only; all nested section/tier/seat IDs must belong to the draft performance |
 | Alter published layout/prices/capacity | Rejected in first release, including admins |
 | Submit/process payment outcome / compensation | Internal worker/service only; no public simulator callback or buyer-controlled success flag |
+| Read event bookings and buyer contact snapshots | ADMIN only through the explicit event booking desk; bounded pages/search; no password/session data |
+| Edit event metadata/promotions and venue directory | ADMIN plus CSRF/Origin; optimistic version checks; published performance snapshots remain frozen |
 | Read recovery backlog | ADMIN; sanitized counts and IDs, no session hashes/passwords/raw event secrets |
 
 Admin status does not automatically grant read access through a buyer ownership endpoint. Explicit operator views must be separately bounded. Parameterized SQL, bounded payload sizes, UUID validation, positive integral quantities, and nested resource checks precede allocation. Idempotency replay rechecks current auth and resource ownership.

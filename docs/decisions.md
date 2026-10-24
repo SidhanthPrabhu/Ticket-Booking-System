@@ -1,6 +1,6 @@
 # Decision register
 
-Updated: 2026-10-23. Approval owner: project user.
+Updated: 2026-10-24. Approval owner: project user.
 
 | ID | Decision | Recommendation | Status | Acceptance evidence | Required before |
 | --- | --- | --- | --- | --- | --- |
@@ -63,3 +63,7 @@ D-04 and detailed D-02 rules are Accepted. M1 is Done. [ADR-006](adr/006-profile
 ## M2 authorization and implementation — 2026-10-23
 
 The user explicitly requested starting M2 in this workspace and reaffirmed all eight revised checklist approvals, including the 20-table schema and booking rules. Implemented the accepted vertical slice without reopening D-01–D-04 or the profile/schema acceptance. Runtime evidence, implementation findings and remaining M3 boundaries are recorded in [M2 verification](testing/m2-booking-slice.md), the progress tracker, journal and hurdles. Paid/cloud/provider, Redis, performance SLOs and D-05 remain unchanged.
+
+## User-directed product revision — 2026-10-24
+
+The user requested immediate seating/checkout navigation, promoted/sponsored banners, mandatory booking phone, admin booking/buyer details, working Explore actions, arc seating and flexible VIP counts, movies/stand-up/concerts and more venue management. This explicit request supersedes the optional-at-checkout phone choice and the deferred basic venue editor in the earlier M1 baseline. [ADR-007](adr/007-event-studio-and-booking-contact.md) records the bounded implementation. Other accepted hold, payment, ownership, quantity, snapshot and publication rules remain in force. No additional approval was requested for these authorized changes.
