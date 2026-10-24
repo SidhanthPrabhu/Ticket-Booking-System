@@ -9,6 +9,11 @@ types.setTypeParser(20, (value) => {
 types.setTypeParser(1700, Number);
 export type Row = Record<string, any>;
 export type Client = PoolClient;
+// Installed explicitly by the disposable-database harness, never by configuration or HTTP.
+export interface TestControl {
+  checkpoint(name: string, client?: Client, details?: Row): Promise<void>;
+  decisionTime?(client: Client): Promise<Date>;
+}
 export class DomainError extends Error {
   constructor(
     public status: number,
@@ -29,6 +34,21 @@ export function fail(
 }
 @Injectable()
 export class Database implements OnModuleDestroy {
+  private control?: TestControl;
+  installTestControl(control: TestControl) {
+    if (
+      process.env.NODE_ENV !== 'test' ||
+      new URL(this.pool.options.connectionString || '').pathname !== '/ticketflow_test'
+    )
+      throw new Error('Fault controls require NODE_ENV=test and disposable ticketflow_test.');
+    this.control = control;
+  }
+  async checkpoint(name: string, client?: Client, details?: Row) {
+    await this.control?.checkpoint(name, client, details);
+  }
+  async decisionTime(client: Client): Promise<Date> {
+    return this.control?.decisionTime ? this.control.decisionTime(client) : now(client);
+  }
   readonly pool = new Pool({
     connectionString: process.env.DATABASE_URL,
     max: 12,
@@ -48,12 +68,16 @@ export class Database implements OnModuleDestroy {
         await c.query("SET LOCAL lock_timeout='1s'");
         await c.query("SET LOCAL statement_timeout='3s'");
         await c.query("SET LOCAL idle_in_transaction_session_timeout='5s'");
+        await this.checkpoint('transaction.begin', c, { attempt });
         const result = await work(c);
+        await this.checkpoint('transaction.beforeCommit', c, { attempt });
         await c.query('COMMIT');
+        await this.checkpoint('transaction.committed', c, { attempt });
         return result;
       } catch (e: any) {
         await c.query('ROLLBACK').catch(() => undefined);
         if (['40P01', '40001'].includes(e.code) && attempt < 2) {
+          await this.checkpoint('transaction.retry', c, { attempt, code: e.code });
           await new Promise((r) => setTimeout(r, 20 + Math.random() * 60));
           continue;
         }

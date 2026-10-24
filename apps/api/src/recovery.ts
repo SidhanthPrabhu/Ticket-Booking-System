@@ -107,6 +107,7 @@ export class Recovery {
       amount_minor: out.amount_minor,
       currency: out.currency,
     });
+    await this.db.checkpoint('delivery.received');
     // Receipt committed first; a crash here causes harmless redelivery.
     await this.db.query(
       'UPDATE simulator_outcomes SET first_delivered_at=coalesce(first_delivered_at,clock_timestamp()),delivery_attempts=delivery_attempts+1,last_delivery_error_code=NULL,updated_at=clock_timestamp() WHERE id=$1',
@@ -129,7 +130,7 @@ export class Recovery {
       const ledger = (
         await c.query('SELECT * FROM simulator_outcomes WHERE attempt_id=$1', [f.attempt!.id])
       ).rows[0];
-      const time = await now(c),
+      const time = await this.db.decisionTime(c),
         a = f.attempt!,
         actor = { eventId: e.id };
       const mismatch =
@@ -174,6 +175,7 @@ export class Recovery {
           ],
         );
         await history(c, 'PAYMENT_ATTEMPT', a.id, 'PENDING', e.outcome, 'SIMULATOR_OUTCOME', actor);
+        await this.db.checkpoint('payment.attemptWritten', c);
         if (f.hold.state === 'CHECKOUT_PENDING')
           await this.booking.changeHold(
             c,
@@ -219,7 +221,7 @@ export class Recovery {
         comp.currency !== f.attempt.currency
       )
         throw new Error('COMPENSATION_INVARIANT');
-      const time = await now(c);
+      const time = await this.db.decisionTime(c);
       await c.query(
         "UPDATE compensations SET state='COMPLETED',completed_at=$1,processing_attempts=processing_attempts+1,last_error_code=NULL,updated_at=$1 WHERE id=$2",
         [time, comp.id],
@@ -231,6 +233,7 @@ export class Recovery {
     let errors = 0;
     const scan = async (sql: string, work: (id: string) => Promise<unknown>) => {
       const rows = (await this.db.query(sql)).rows;
+      await this.db.checkpoint('worker.scanned', undefined, { ids: rows.map((row) => row.id) });
       for (const row of rows) {
         try {
           await work(row.id);

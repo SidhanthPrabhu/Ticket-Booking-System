@@ -2,7 +2,7 @@
 
 Updated: 2026-10-24. Maintained alongside the [milestone tracker](implementation-plan.md).
 
-Articles, online documentation guides and YouTube lectures only; no books. Resources explain the concepts behind TicketFlow rather than just the framework commands. M0–M2 are backfilled below. M3 is preparation, and M4–M9 remain future topics. These labels describe project coverage, not whether you have personally studied a resource.
+Articles, online documentation guides and YouTube lectures only; no books. Resources explain the concepts behind TicketFlow rather than just the framework commands. M0–M2 are backfilled below. M3 coverage is complete, and M4–M9 remain future topics. These labels describe project coverage, not whether you have personally studied a resource.
 
 ## How to use this list
 
@@ -109,9 +109,9 @@ Coverage: user-requested product extension on 2026-10-24; M3 remains separate. R
 
 Checkpoint: generate 37 seats with 9 VIP seats and explain how rows, coordinates, IDs and capacity relate in [layout.ts](../packages/contracts/src/layout.ts). Change venue details after publication and identify which fields are directory data versus immutable booking/performance snapshots. Then explain why an administrator can inspect contact snapshots through one explicit route but cannot use a buyer's owner-only booking URL.
 
-## M3 — Concurrency, recovery and fault testing: preparation
+## M3 — Concurrency, recovery and fault testing
 
-Coverage: not started. These are preparatory resources, not a claim that M3 tests have run. Resources added 2026-10-24.
+Coverage: implemented and verified in M3; 71 real-PostgreSQL scenarios passed twice, with the full 108-case regression and nine Chromium flows. Suggested route: isolation → lock observation → process/IPC recovery → bounded retries, then the history-clock hurdle. Resources reviewed 2026-10-24. This describes project coverage, not your personal study progress.
 
 | Concept | Resource and format | What to focus on | TicketFlow connection |
 | --- | --- | --- | --- |
@@ -119,8 +119,13 @@ Coverage: not started. These are preparatory resources, not a claim that M3 test
 | Locking theory | [Lecture 17: Two-Phase Locking — Andy Pavlo, CMU Database Group](https://www.youtube.com/watch?v=bXpkEt5P_Js) · YouTube lecture | Lock-based scheduling, conflicts and deadlocks | Use as theory for analyzing our lock order; use PostgreSQL documentation for PostgreSQL's actual MVCC/locking behavior |
 | Database recovery foundations | [Lecture 21: Database Recovery — Andy Pavlo, CMU Database Group](https://www.youtube.com/watch?v=yVpzHdAP0TY) · YouTube lecture | Recovering committed work and undoing incomplete work | Distinguish database crash recovery from our application's durable simulator/inbox/compensation recovery; application recovery still needs its own tests |
 | Bounded retries and jitter | [Timeouts, retries, and backoff with jitter — AWS Builders' Library](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/) · article | Timeouts, retry amplification, capped retry policies and jitter | Relate bounded transaction retries and same-key HTTP retries to cases C-25/C-28 in [the failure matrix](testing/concurrency-and-failure-matrix.md) |
+| Observing a blocked transaction | [Statistics functions — PostgreSQL 18](https://www.postgresql.org/docs/18/monitoring-stats.html#MONITORING-STATS-FUNCS) and [System information functions](https://www.postgresql.org/docs/18/functions-info.html) · documentation guides | `pg_stat_activity`, transaction age and `pg_blocking_pids`; prove a contender is waiting before releasing its competitor | Follow `blocked`/`until` in [the M3 harness](../tests/support/m3-harness.ts); explain why a fixed sleep cannot prove the same boundary |
+| Independent processes, IPC and termination | [Child process — Node.js 24](https://nodejs.org/docs/latest-v24.x/api/child_process.html) · documentation guide | `fork`, IPC messages, `SIGKILL` and exit; distinguish process failure from database failure | Trace the child checkpoint and kill/replay cases in [the concurrency suite](../tests/concurrency.integration.test.ts); identify which state survives before versus after COMMIT |
+| Diagnostic timestamps versus causal history | [Date/Time Functions — PostgreSQL 18](https://www.postgresql.org/docs/18/functions-datetime.html) · documentation guide | Actual wall time, timestamp precision and the difference between observation time and a logical state path | Compare the tied/reversed-time regression with transition-path validation in [reconcile.ts](../db/scripts/reconcile.ts) and [H-015](hurdles.md#h-015-history-reconciliation-assumed-wall-time-defines-transition-order) |
 
-Checkpoint for M3: design a two-connection barrier test that forces both buyers to request the last seat, then assert the allocation, pool counters and durable history from one consistent snapshot. A mocked transaction or sequential API call is not evidence of that race.
+Checkpoint for M3: trace a last-seat race from IPC gates through pg_blocking_pids to the final inventory/history snapshot. Explain the distinct recovery sources before versus after COMMIT and why a socket failure must retain the same key. Then force equal audit timestamps and explain why from/to states establish the history path while random UUIDs do not. Compare the answer with [executed M3 evidence](testing/m3-concurrency-and-recovery.md); a mocked transaction or sequential call cannot establish the same race.
+
+Source checks: the PostgreSQL isolation, statistics/system-information and date/time guides, AWS retry article and Node child-process documentation were checked for topic fit during M3. The versioned Node 24 link returned HTTP 200 using the Node tooling container after the web fetch was unavailable. The optional CMU lecture links retain the earlier course-link/playback qualification below. No book or personal learning-completion claim was added.
 
 ## Future milestones — add resources as the work is covered
 
@@ -150,3 +155,5 @@ Checkpoint for M3: design a two-connection barrier test that forces both buyers 
 - 2026-10-24: Added event-studio resources after opening MDN dialog, PostgreSQL table-change and OWASP authorization/MFA pages. These explain the implemented extension, not a claim of SMS verification or completion of personal study.
 
 - 2026-10-24: Reviewed the official PostgreSQL date/time-type and MDN SVG-position guides for booking-cursor precision and scalable seat geometry. Added both to the extension reading route.
+
+- 2026-10-24 M3 close: reviewed the executed process/lock/clock/retry/history concepts and added primary documentation links/checkpoints. M3 project coverage is complete; M4–M9 remain future/deferred and personal study status remains unassessed.

@@ -4,7 +4,31 @@ export async function reconcile(db: Database) {
   return db.transaction(async (c) => {
     const violations = (
       await c.query(`
- SELECT 'pool_allocation' AS invariant,p.id FROM inventory_pools p WHERE
+ WITH RECURSIVE entities AS (
+ SELECT 'HOLD' AS kind,id,state FROM holds
+ UNION ALL SELECT 'BOOKING',id,status FROM bookings
+ UNION ALL SELECT 'PAYMENT_ATTEMPT',id,status FROM payment_attempts
+ UNION ALL SELECT 'PAYMENT_EVENT',id,processing_state FROM payment_events
+ UNION ALL SELECT 'COMPENSATION',id,state FROM compensations
+ ), audit AS (
+ SELECT id AS history_id,target_kind AS kind,coalesce(hold_id,booking_id,payment_attempt_id,payment_event_id,compensation_id) AS id,
+ from_state,to_state FROM transition_history
+ ), chains AS (
+ SELECT kind,id,to_state,ARRAY[history_id] AS path FROM audit WHERE from_state IS NULL
+ UNION ALL SELECT a.kind,a.id,a.to_state,c.path||a.history_id FROM chains c JOIN audit a
+ ON a.kind=c.kind AND a.id=c.id AND a.from_state=c.to_state WHERE NOT a.history_id=ANY(c.path)
+ )
+ SELECT 'history_current' AS invariant,e.id FROM entities e WHERE NOT EXISTS(SELECT 1 FROM chains c WHERE c.kind=e.kind AND c.id=e.id AND c.to_state=e.state AND cardinality(c.path)=(SELECT count(*) FROM audit a WHERE a.kind=e.kind AND a.id=e.id))
+ UNION ALL SELECT 'history_chain',e.id FROM entities e WHERE (SELECT count(*) FROM audit a WHERE a.kind=e.kind AND a.id=e.id AND a.from_state IS NULL)<>1
+ OR EXISTS(SELECT 1 FROM audit a WHERE a.kind=e.kind AND a.id=e.id AND NOT EXISTS(SELECT 1 FROM chains c WHERE c.kind=e.kind AND c.id=e.id AND a.history_id=ANY(c.path)))
+ UNION ALL SELECT 'history_duplicate',id FROM audit GROUP BY kind,id,from_state,to_state HAVING count(*)>1
+ UNION ALL SELECT 'history_transition',id FROM audit WHERE NOT coalesce((
+ (kind='HOLD' AND ((from_state IS NULL AND to_state='ACTIVE') OR (from_state='ACTIVE' AND to_state IN ('CHECKOUT_PENDING','RELEASED','EXPIRED')) OR (from_state='CHECKOUT_PENDING' AND to_state IN ('CONFIRMED','RELEASED','EXPIRED')))) OR
+ (kind='BOOKING' AND ((from_state IS NULL AND to_state='PENDING') OR (from_state='PENDING' AND to_state IN ('CONFIRMED','FAILED','EXPIRED')))) OR
+ (kind='PAYMENT_ATTEMPT' AND ((from_state IS NULL AND to_state='PENDING') OR (from_state='PENDING' AND to_state IN ('SUCCEEDED','FAILED')))) OR
+ (kind='PAYMENT_EVENT' AND ((from_state IS NULL AND to_state IN ('PENDING','QUARANTINED')) OR (from_state='PENDING' AND to_state IN ('PROCESSED','QUARANTINED')))) OR
+ (kind='COMPENSATION' AND ((from_state IS NULL AND to_state='REQUIRED') OR (from_state='REQUIRED' AND to_state='COMPLETED')))),false)
+ UNION ALL SELECT 'pool_allocation',p.id FROM inventory_pools p WHERE
  p.held<>(SELECT coalesce(sum(h.quantity),0) FROM holds h WHERE h.pool_id=p.id AND h.state IN ('ACTIVE','CHECKOUT_PENDING')) OR
  p.confirmed<>(SELECT coalesce(sum(h.quantity),0) FROM holds h WHERE h.pool_id=p.id AND h.state='CONFIRMED')
  UNION ALL SELECT 'seat_counters',p.id FROM inventory_pools p WHERE p.allocation_mode='SEATED' AND

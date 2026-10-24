@@ -1,6 +1,6 @@
 # Implementation plan and progress
 
-Updated: 2026-10-24. Current milestone: **M2 — Minimal booking slice (Done)**. Next: **M3 — Ready, not started**.
+Updated: 2026-10-24. Current milestone: **M3 — Controlled concurrency and recovery (Done)**. M2 and the ADR-007 product extension are complete. M4 has not started.
 
 The user authorized moving to M1 on 2026-10-23 after accepting the scope/stack and adding the seat-map requirement. The M0 planning baseline is carried forward; unsupplied scheduling/budget constraints and numerical performance SLOs are deferred, not silently filled in. The user approved all eight revised M1 checklist items on 2026-10-23. M1 is complete. M2 source, migrations and UI are implemented; runtime and packaged-demo verification passed as recorded below.
 
@@ -8,7 +8,7 @@ The user authorized moving to M1 on 2026-10-23 after accepting the scope/stack a
 
 Maintain [the milestone learning guide](learning-guides.md) as part of milestone work. Add preparation at milestone start, update it when new concepts or hurdles are covered, and review it before marking that milestone Done. Use articles, online guides and YouTube lectures only; no books or book chapters. Include a reading order, what to focus on, relevant project code/design and a small understanding checkpoint. Record the update in the journal. Project completion does not imply the user has studied the resources.
 
-As of 2026-10-24, M0–M2 resources are backfilled, M3 has a preparation route, and M4–M9 are explicitly future/deferred topics. This documentation update does not start or complete M3.
+As of 2026-10-24, M0–M2 resources are backfilled, M3 resources now cover its executed concurrency/recovery work and actual hurdles, and M4–M9 remain explicitly future/deferred topics. Project completion does not imply personal reading or mastery.
 
 ## Post-M2 dependency maintenance — 2026-10-24
 
@@ -36,7 +36,7 @@ M0 handoff: accepted choices and rationale remain in the decision records. Seat-
 | --- | --- | --- |
 | M1 | Resolve D-04; domain/state model, inventory invariants, error/API contracts, auth boundary, hybrid seat/standing schema and lock protocol, and race/crash matrix | Done — revised schema and all lifecycle rules approved 2026-10-23 |
 | M2 | Minimal catalog → hold → simulated checkout → persisted booking UI/API with tiered seat map and standing quantities; ownership tests | Done — 27 PostgreSQL + 3 client tests, 5 Chromium flows, clean build and reconciliation |
-| M3 | Real-database concurrency, idempotency, expiry/payment races, restart, overlapping seat-set conflicts, standing capacity, and reconciliation tests | Ready — controlled race/crash matrix not started; M2 subsets recorded |
+| M3 | Real-database concurrency, idempotency, expiry/payment races, restart, overlapping seat-set conflicts, standing capacity, and reconciliation tests | Done — 71 M3 PostgreSQL cases passed twice; 108 full regressions, 9 Chromium flows, build/type/format, inventory/history reconciliation; [evidence](testing/m3-concurrency-and-recovery.md) |
 | M4 | One-instance baseline with raw results, workload/hardware disclosure, and inventory reconciliation | Not started |
 | M5 | Multi-instance tests; evaluate Redis caching/shared rate limiting with measured benefit and outage tests | Not started |
 | M6 | D-05 accepted, versioned policy corpus, evaluated retrieval and cited answers | Not started |
@@ -59,7 +59,7 @@ The design walkthrough covers overlapping seats, lock-wait expiry, late success 
 
 ## Next action
 
-M2 is complete. Begin M3 by adding deterministic barriers and fault hooks for independent-client/process seat/standing races, same-key concurrency, post-lock time/expiry, worker competition, crash boundaries and transaction retry exhaustion. Source, schema, identity/profile, catalog/map, atomic holds, simulated checkout/recovery and the basic UI are implemented. D-04 and detailed D-02 acceptance are recorded; no further approval for these choices is required. Do not request approval again for the already accepted stack or seat-map requirement. Record actual implementation hurdles as they occur.
+M3 is complete. M4 remains Not started and requires a new user request. Preserve ADR-007 and the demo database; no commit/push has been requested.
 
 ## Scope revision — 2026-10-23
 
@@ -94,3 +94,17 @@ M2 closed on 2026-10-23. The loopback-only Compose demo remains running for revi
 ## Post-M2 product extension — 2026-10-24
 
 User-authorized scope is recorded in [ADR-007](adr/007-event-studio-and-booking-contact.md): immediate seating/checkout dialogs, refreshed discovery, categories and promotion banners, mandatory new-booking phone, admin booking/contact views, arc seating with flexible capacities and venue management. Implementation and acceptance verification are complete. Closing verification: 37 Jest cases (32 PostgreSQL, 3 client, 2 layout), all eight Chromium flows, type compilation, formatting and production image build passed. The loading-state focus issue found during browser verification is fixed and covered by a deterministic regression. See [extension evidence](testing/event-studio.md). Learning guide, schema/API/identity docs, hurdles and journal are updated with this work. This is a post-M2 product extension; M3's controlled race/crash matrix remains Ready, not started.
+
+## M3 deliverables and exit — 2026-10-24
+
+| Task | Status / executed evidence |
+| --- | --- |
+| Independent API processes, real PostgreSQL and deterministic barriers | Done — actual HTTP, distinct backends/processes, PostgreSQL blocking predicate; last-seat/overlap/standing races repeat three times per suite |
+| Concurrent idempotency, buyer caps and contact snapshots | Done — same/different payload keys, one workflow, cross-pool buyer locking, cumulative/performance limits, both profile/checkout orders |
+| Time, payment, expiry, release and worker competition | Done — real post-lock deadline/sales checks, isolated exact equality, both success/failure orderings, simultaneous polling/delivery/processing/compensation |
+| Process crash, lost responses, recovery and retries | Done — SIGKILL around transaction/receipt/compensation boundaries; socket loss for create/checkout/release; actual timeout/deadlock/serialization plus injected retry exhaustion |
+| Reconciliation and discovered defects | Done — consistent inventory and durable state paths after every database/browser case; fixed timestamp-ordering defect in new checker (H-015); deterministic tied/reversed-time regression |
+| Closing checks | Done — 108/108 full regressions (103 PostgreSQL, 3 client, 2 layout), unchanged 71/71 M3 repeat, 9/9 Chromium in 43.2 s, production build, typecheck, formatting and 51 source hashes |
+| Matrix, hurdles, journal, learning guide and cleanup | Done — reviewed actual evidence and failed attempts; disposable tmpfs databases/networks removed; existing demo volume untouched |
+
+[Full M3 evidence](testing/m3-concurrency-and-recovery.md), [reviewed machine-readable results](testing/m3-results.json), [source manifest](testing/m3-source.sha256) and [matrix](testing/concurrency-and-failure-matrix.md) record boundaries/repetitions/limits. These are application-process correctness tests, not PostgreSQL host-power-loss or scaling claims. Future notification/AI checks in C-38 remain deferred until those components exist. Accepted decisions including ADR-007 are preserved; no M4, cloud, commit or push work was performed.

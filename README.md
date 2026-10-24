@@ -2,7 +2,7 @@
 
 A ticket booking project focused on transactional correctness, concurrency, recovery, and measured scaling, with a later buyer-facing RAG and booking concierge.
 
-**Status:** M1 accepted and complete. **M2 complete:** 27 PostgreSQL integration tests, three client regression tests and five Chromium flows passed; production image, formatting and reconciliation verified. The complete 20-table schema, seeded identity/profile, buyer/admin API and UI, hybrid inventory, idempotency, simulated checkout, expiry/inbox/compensation worker and reconciliation are present. See [M2 evidence](docs/testing/m2-booking-slice.md) and the [progress tracker](docs/implementation-plan.md).
+**Status:** **M3 complete:** 71 controlled PostgreSQL concurrency/recovery cases passed twice, 108 full regressions and nine Chromium flows passed; production build, typecheck, formatting and inventory/history reconciliation verified. [M3 evidence](docs/testing/m3-concurrency-and-recovery.md). M4 has not started. M1 accepted and complete. **M2 complete:** 27 PostgreSQL integration tests, three client regression tests and five Chromium flows passed; production image, formatting and reconciliation verified. The complete 20-table schema, seeded identity/profile, buyer/admin API and UI, hybrid inventory, idempotency, simulated checkout, expiry/inbox/compensation worker and reconciliation are present. See [M2 evidence](docs/testing/m2-booking-slice.md) and the [progress tracker](docs/implementation-plan.md).
 
 **Product update:** Focused booking popups, category discovery, promotional banners, required booking contact phone, configurable arc layouts, venue management and an admin booking desk are implemented and verified with 37 regression cases and eight Chromium flows. Rebuild with the commands below to apply the additive migration; existing data is preserved.
 
@@ -34,6 +34,8 @@ docker compose -f compose.tools.yaml run --rm tools npm run typecheck
 docker compose -f compose.tools.yaml run --rm tools npm run format:check
 ```
 
+M3 is included in `npm test`; its actors run independent API/worker-capable processes, deterministic PostgreSQL lock barriers and isolated fault hooks. See [the failure matrix](docs/testing/concurrency-and-failure-matrix.md) for executed scope and limits. To run only M3, append `npm test -- --runTestsByPath tests/concurrency.integration.test.ts` after `run --rm checks` (run migrations first on a fresh database).
+
 The test database is named `ticketflow_test`, uses tmpfs, and is guarded against accidentally targeting the demo database. Stop it with `docker compose -f compose.test.yaml down`. Tests never truncate the demo database.
 
 Dependency checks: `docker compose -f compose.tools.yaml run --rm tools npm audit`. The 2026-10-24 maintenance update fixes the reported Zod/Multer advisories and records version-specific approvals for four reviewed dependency install scripts. Rerun `npm ci` after updating the source/lockfile, and use `docker compose up --build -d` to rebuild the website. Transitive `glob` deprecation notices from test/migration tooling can still appear; funding and npm-update notices are informational. Avoid `npm audit fix --force`, which can change the accepted framework versions. See [the dependency maintenance evidence](docs/testing/2026-10-24-dependency-security.md) and [learning resources](docs/learning-guides.md#dependency-maintenance).
@@ -44,7 +46,7 @@ With the local demo running, execute Chromium tests (Linux/WSL Docker host netwo
 docker run --rm --network host --user "$(id -u):$(id -g)" --env-file .env -v "$PWD:/app" -w /app mcr.microsoft.com/playwright:v1.64.1-noble npm run test:browser
 ```
 
-Browser tests create a fresh fictional event/performance per run, so the accepted cumulative buyer limit still applies and reruns remain independent. They retain fictional demo bookings; screenshots and reports stay ignored. For isolated browser runs, use a disposable project/volume with a distinct web port and matching origin. `BROWSER_BASE_URL` controls the browser target.
+The nine browser tests create a fresh fictional event/performance per run, so the accepted cumulative buyer limit still applies and reruns remain independent. They retain fictional demo bookings; screenshots and reports stay ignored. For fully isolated production-image/browser runs with reconciliation after every flow, use `docker compose -f compose.m3-browser.yaml up --build -d db migrate seed api worker web`, then `docker compose -f compose.m3-browser.yaml run --rm browser`. It uses tmpfs, web port 3100, a loopback-only database port 5543 and a separate image; remove it with `docker compose -f compose.m3-browser.yaml down`. `BROWSER_BASE_URL` controls the browser target.
 
 Reconcile the running demo with `docker compose run --rm --no-deps api npm run db:reconcile`. It uses a single read-only REPEATABLE READ snapshot and reports discrepancies without repairing inventory. Inspect process state with `docker compose ps` and sanitized logs with `docker compose logs api worker web`. `docker compose down` stops the demo and preserves its named database volume.
 
@@ -52,7 +54,7 @@ Reconcile the running demo with `docker compose run --rm --no-deps api npm run d
 
 Node 24, npm workspaces and exact dependencies are pinned in the lockfile. `npm run dev:api`, `npm run dev:web`, and `npm run worker` support development. For host processes set `DATABASE_URL` to a reachable PostgreSQL instance and `API_INTERNAL_URL=http://localhost:3001`; Compose uses the internal `db`/`api` service names. Migration command: `npm run db:migrate`. The initial history migration is intentionally irreversible; add forward migrations rather than dropping booking history.
 
-The local simulator accepts trusted **server configuration** `SIMULATOR_SCENARIO=success`, `failure`, or `late_success`. Restart API/worker after changing environment configuration; already committed outcomes retain their original outcome/due time. Late success is scheduled after the hold's unchanged deadline. No real money, cancellation/refunds, public signup, OTP/SMS, Redis, cloud resources or AI subsystem is included. M3 still owns the full controlled concurrency/crash/lock-boundary matrix; M4/M5 own measured scaling. No throughput or latency target is claimed.
+The local simulator accepts trusted **server configuration** `SIMULATOR_SCENARIO=success`, `failure`, or `late_success`. Restart API/worker after changing environment configuration; already committed outcomes retain their original outcome/due time. Late success is scheduled after the hold's unchanged deadline. No real money, cancellation/refunds, public signup, OTP/SMS, Redis, cloud resources or AI subsystem is included. M3 supplies the [controlled concurrency/crash/lock-boundary evidence](docs/testing/m3-concurrency-and-recovery.md); M4/M5 own measured scaling. No throughput or latency target is claimed.
 
 ## Design and history
 

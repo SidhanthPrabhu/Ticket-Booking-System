@@ -8,6 +8,7 @@ import { Booking } from '../apps/api/src/booking';
 import { seed } from '../db/scripts/seed';
 import { reconcile } from '../db/scripts/reconcile';
 import { arcLayout } from '../packages/contracts/src/layout';
+import { until } from './support/m3-harness';
 const base = '/api/v1',
   origin = 'http://localhost:3000';
 let app: INestApplication,
@@ -728,7 +729,9 @@ test('near-start hold caps the deadline and closing new sales does not invalidat
   };
   const h = (await post(buyer, '/holds', body).expect(201)).body;
   expect(h.expires_at).toBe(configuration.starts_at);
-  await new Promise((r) => setTimeout(r, 1600));
+  await until(db, 'SELECT clock_timestamp()>=sales_close_at AS ok FROM performances WHERE id=$1', [
+    draft.id,
+  ]);
   const closed = await post(buyer2, '/holds', body).expect(410);
   expect(closed.body.error.code).toBe('SALES_CLOSED');
   await checkout(buyer, h);

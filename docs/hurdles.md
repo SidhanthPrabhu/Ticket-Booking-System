@@ -22,6 +22,28 @@ The findings below were encountered during M1 design/review and repository setup
 | H-010 | 2026-10-24 | Post-M2 UX | Event/reservation next steps were below the fold | Resolved — browser verified | Native dialogs, hold restoration, focused navigation; all eight Chromium flows passed |
 | H-011 | 2026-10-24 | Contact policy revision | Mandatory phone must retain historical booking recovery | Regression verified | Buyer-lock check plus INSERT-only enforcement; historical null snapshots retained |
 | H-012 | 2026-10-24 | Admin booking desk | Millisecond cursor conversion could skip microsecond-distinct rows | Regression verified | Preserve database timestamp precision in booking cursor; two rows within one millisecond both returned |
+| H-013 | 2026-10-24 | M3 harness | Switching signed-in users reused session CSRF for bootstrap login | Resolved — targeted verification | Explicit logout before switching; 15 affected targeted cases pass; [M3 log](testing/m3-concurrency-and-recovery.md) |
+| H-014 | 2026-10-24 | M3 regression | Fixed sleep did not establish database sales closure; generated Next types rejected test env assignment | Verified in subsequent runs | Database-clock predicate replaces elapsed-time assumption; explicit test environment update avoids readonly typing |
+| H-015 | 2026-10-24 | M3 reconciliation | Timestamp/UUID order is not a durable transition sequence | Resolved — full/repeat/browser verified | Validate the complete stored state path; regression forces tied/reversed timestamps and reverse UUID order |
+
+## H-013: Independent-process harness switched identity without bootstrap renewal
+
+- First M3 run: 40/57 cases passed, 17 failed at the harness's second login. An already authenticated GET `/auth/csrf` returns session-bound CSRF, while POST login intentionally requires bootstrap CSRF. This is a test setup error, not a reproduced product auth defect.
+- Resolution: Keep the current identity if it already matches; otherwise explicitly logout, clear the harness cookie jar and obtain fresh bootstrap CSRF before logging in. Preserve the application's accepted authentication rules.
+- Verification: 15 affected cases passed in a targeted 38.543 s run; 43 unrelated cases were skipped. Full closing results are tracked in the M3 evidence. The failed initial run remains recorded.
+
+## H-014: Closing regression exposed nondeterministic timing and a test typing conflict
+
+- Observed first full run: 36 existing cases passed, one near-sales-close case expected 410 but received 201 after a fixed 1,600 ms sleep. That sleep did not prove PostgreSQL had passed its persisted deadline. Replaced it with a bounded query polling `clock_timestamp() >= sales_close_at`; the following run passed all 32 existing database cases. No allocation defect or exact cause of cross-clock timing discrepancy is inferred from the first failure.
+- Separately, building Next generated a global readonly NODE_ENV declaration. Jest then rejected direct assignment in the fault-control guard test before executing any M3 cases. Use Object.assign for the intentional, restored test environment change. Production environment/transaction semantics are unchanged.
+- Lesson: Test synchronization should establish an observable database condition. Include production-generated type declarations in full regression verification. Final expanded suite evidence is recorded separately; a compile failure is not executed concurrency coverage.
+
+## H-015: History reconciliation assumed wall time defines transition order
+
+- Observed: A 108-case closing attempt passed 107 cases; the remaining buyer-limit case reported only history current/chain discrepancies. A subsequent unchanged 71-case M3 repeat passed. This exposed instability in the new checker, which sorted audit rows by created_at and random UUID, rather than following their stored transitions. The first failure did not retain the audit timestamps, so it cannot establish whether that particular instance was a tie or a clock adjustment.
+- Reproduction: A focused case confirms a booking, forces audit timestamps equal and hold-audit UUIDs into reverse transition order, then reverses creation/transition timestamps. The old algorithm cannot reliably reconstruct that valid chain. This also avoids claiming a clock adjustment was observed when its precise cause was not captured.
+- Correction: Reconstruct paths from the single creation row using from_state/to_state, require a path containing every transition and ending at the current entity state, reject unreachable/duplicate rows and invalid lifecycle edges. Keep the read-only REPEATABLE READ snapshot and bounded database statement timeout. Audit timestamps remain diagnostic; no schema migration or booking policy change is needed.
+- Verification: Targeted regression passed; closing full regression passed 108/108, unchanged M3 repeat 71/71, and final Chromium 9/9. All per-scenario and closing reconciliations passed. [M3 evidence](testing/m3-concurrency-and-recovery.md) preserves the failed attempts. No inventory mismatch was reported by this failure.
 
 ## H-009: Dependency install reported three high-severity findings
 

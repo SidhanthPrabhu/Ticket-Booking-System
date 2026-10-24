@@ -32,6 +32,7 @@ export class Booking {
     const root = (await c.query('SELECT buyer_id,pool_id FROM holds WHERE id=$1', [holdId]))
       .rows[0];
     if (!root) fail(404, 'NOT_FOUND', 'Hold not found.');
+    await this.db.checkpoint('flow.beforeBuyer', c, { holdId });
     const user = (await c.query('SELECT * FROM users WHERE id=$1 FOR UPDATE', [root.buyer_id]))
       .rows[0];
     const pool = (
@@ -49,6 +50,7 @@ export class Booking {
     ).rows[0];
     const booking = (await c.query('SELECT * FROM bookings WHERE hold_id=$1 FOR UPDATE', [holdId]))
       .rows[0];
+    await this.db.checkpoint('flow.locked', c, { holdId });
     return { user, pool, hold, seats, attempt, booking };
   }
   async changeHold(
@@ -70,6 +72,7 @@ export class Booking {
       `UPDATE performance_seats SET state=$1,current_hold_id=$2,updated_at=$3 WHERE current_hold_id=$4`,
       [confirm ? 'BOOKED' : 'AVAILABLE', confirm ? h.id : null, time, h.id],
     );
+    await this.db.checkpoint('hold.inventoryWritten', c, { holdId: h.id });
     await c.query(
       `UPDATE holds SET state=$1,confirmed_at=$2,expired_at=$3,released_at=$4,release_reason=$5,updated_at=$6 WHERE id=$7`,
       [
@@ -105,7 +108,7 @@ export class Booking {
   async expireHold(holdId: string) {
     return this.db.transaction(async (c) => {
       const f = await this.lockFlow(c, holdId);
-      const time = await now(c);
+      const time = await this.db.decisionTime(c);
       if (nonterminal(f.hold.state) && time >= f.hold.expires_at)
         await this.changeHold(c, f, 'EXPIRED', time, 'DEADLINE_REACHED');
     });
@@ -136,6 +139,7 @@ export class Booking {
       fail(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Use a 16–128 character Idempotency-Key.');
     const fingerprint = digest(JSON.stringify({ api: 1, operation, input }));
     return this.db.transaction(async (c) => {
+      await this.db.checkpoint('idempotency.beforeReserve', c, { operation, key });
       await c.query(
         'INSERT INTO idempotency_records(id,buyer_id,operation,key,request_fingerprint) VALUES($1,$2,$3,$4,$5) ON CONFLICT(buyer_id,operation,key) DO NOTHING',
         [randomUUID(), buyerId, operation, key, fingerprint],
@@ -146,6 +150,7 @@ export class Booking {
           [buyerId, operation, key],
         )
       ).rows[0];
+      await this.db.checkpoint('idempotency.beforeBuyer', c, { operation, key });
       const buyer = (
         await c.query('SELECT role,account_status FROM users WHERE id=$1 FOR UPDATE', [buyerId])
       ).rows[0];
@@ -213,7 +218,8 @@ export class Booking {
           : [];
       if (input.selection.mode === 'SEATED' && selected.length !== input.selection.quantity)
         fail(422, 'INVALID_SELECTION', 'Every seat must belong to this pool.');
-      const time = await now(c);
+      await this.db.checkpoint('create.locked', c);
+      const time = await this.db.decisionTime(c);
       if (time < p.sales_open_at || time >= p.sales_close_at || time >= p.starts_at)
         fail(410, 'SALES_CLOSED', 'Sales are closed for this performance.');
       if (
@@ -290,6 +296,7 @@ export class Booking {
           "UPDATE performance_seats SET state='HELD',current_hold_id=$1,updated_at=$2 WHERE id=ANY($3::uuid[])",
           [holdId, time, selected.map((s) => s.id)],
         );
+      await this.db.checkpoint('create.seatsWritten', c, { holdId });
       await c.query(
         'UPDATE inventory_pools SET available=available-$1,held=held+$1,updated_at=$2 WHERE id=$3',
         [input.selection.quantity, time, pool.id],
@@ -298,6 +305,7 @@ export class Booking {
         userId: buyerId,
         requestId,
       });
+      await this.db.checkpoint('create.allocated', c, { holdId });
       return {
         status: 201,
         body: {
@@ -333,7 +341,7 @@ export class Booking {
       requestId,
       async (c) => {
         const f = await this.lockFlow(c, holdId);
-        const time = await now(c);
+        const time = await this.db.decisionTime(c);
         if (nonterminal(f.hold.state) && time >= f.hold.expires_at)
           await this.changeHold(c, f, 'EXPIRED', time, 'DEADLINE_REACHED', {
             userId: buyerId,
@@ -371,7 +379,7 @@ export class Booking {
       async (c) => {
         const f = await this.lockFlow(c, holdId),
           h = f.hold,
-          time = await now(c);
+          time = await this.db.decisionTime(c);
         if (nonterminal(h.state) && time >= h.expires_at)
           await this.changeHold(c, f, 'EXPIRED', time, 'DEADLINE_REACHED', {
             userId: buyerId,

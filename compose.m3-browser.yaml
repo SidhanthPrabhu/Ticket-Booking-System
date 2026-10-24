@@ -1,0 +1,74 @@
+name: ticketflow-m3-browser
+x-app: &app
+  image: ticketflow:m3-verification
+  build: .
+  env_file: .env
+  init: true
+  environment:
+    DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/ticketflow_m3_browser
+    APP_ORIGIN: http://localhost:3100
+    API_INTERNAL_URL: http://api:3001
+services:
+  db:
+    image: postgres:18-bookworm
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ticketflow_m3_browser
+    tmpfs: ['/var/lib/postgresql']
+    ports: ['127.0.0.1:5543:5432']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d ticketflow_m3_browser']
+      interval: 1s
+      timeout: 3s
+      retries: 40
+  migrate:
+    <<: *app
+    command: ['npm', 'run', 'db:migrate']
+    depends_on:
+      db: { condition: service_healthy }
+  seed:
+    <<: *app
+    command: ['npm', 'run', 'db:seed']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  api:
+    <<: *app
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3001/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+  worker:
+    <<: *app
+    command: ['npm', 'run', 'worker:production', '-w', '@ticketflow/api']
+    depends_on:
+      seed: { condition: service_completed_successfully }
+  web:
+    <<: *app
+    command: ['npm', 'run', 'start', '-w', '@ticketflow/web']
+    ports: ['127.0.0.1:3100:3000']
+    depends_on:
+      api: { condition: service_healthy }
+  browser:
+    image: mcr.microsoft.com/playwright:v1.64.1-noble
+    user: '1000:1000'
+    working_dir: /app
+    volumes: ['.:/app']
+    env_file: .env
+    environment:
+      BROWSER_BASE_URL: http://localhost:3100
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@127.0.0.1:5543/ticketflow_m3_browser
+      BROWSER_RECONCILE: 'true'
+    network_mode: host
+    command: ['npm', 'run', 'test:browser']
+    depends_on:
+      web: { condition: service_started }

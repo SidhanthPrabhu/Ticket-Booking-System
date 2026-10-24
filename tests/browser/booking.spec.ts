@@ -1,7 +1,20 @@
 import { test, expect, Page, request } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { Database } from '../../apps/api/src/db';
+import { reconcile } from '../../db/scripts/reconcile';
 let fixtureTitle = '';
 const browserOrigin = new URL(process.env.BROWSER_BASE_URL || 'http://localhost:3000').origin;
+test.afterEach(async () => {
+  if (process.env.BROWSER_RECONCILE !== 'true') return;
+  if (new URL(process.env.DATABASE_URL!).pathname !== '/ticketflow_m3_browser')
+    throw new Error('Browser reconciliation requires the disposable browser database.');
+  const db = new Database();
+  try {
+    expect(await reconcile(db)).toEqual({ consistent: true, violations: [] });
+  } finally {
+    await db.pool.end();
+  }
+});
 test.beforeAll(async () => {
   const context = await request.newContext({
     baseURL: process.env.BROWSER_BASE_URL || 'http://localhost:3000',
@@ -286,4 +299,67 @@ test('admin adds a venue and configures flexible movie seating with an arc previ
   await page.getByRole('button', { name: 'Movies', exact: true }).click();
   await expect(page.locator('.event-grid .event-card').first()).toContainText('A browser movie');
   await page.screenshot({ path: 'artifacts/event-studio-discovery.png', fullPage: true });
+});
+
+test('C-35 stale selected seat loses to another buyer, refreshes and allows a new selection', async ({
+  page,
+}) => {
+  const competitor = await request.newContext({ baseURL: browserOrigin });
+  const bootstrap = await (await competitor.get('/api/v1/auth/csrf')).json();
+  const login = await competitor.post('/api/v1/auth/login', {
+    headers: { Origin: browserOrigin, 'X-CSRF-Token': bootstrap.csrf_token },
+    data: { email: 'buyer2@example.test', password: process.env.SEED_BUYER_PASSWORD },
+  });
+  expect(login.status()).toBe(200);
+  const csrf = (await login.json()).csrf_token;
+  let competingHold = '';
+  let competed = false;
+  await page.route('**/api/v1/holds', async (route) => {
+    if (!competed && route.request().method() === 'POST') {
+      competed = true;
+      const winner = await competitor.post('/api/v1/holds', {
+        headers: { Origin: browserOrigin, 'X-CSRF-Token': csrf, 'Idempotency-Key': randomUUID() },
+        data: route.request().postDataJSON(),
+      });
+      expect(winner.status()).toBe(201);
+      competingHold = (await winner.json()).hold_id;
+    }
+    await route.continue();
+  });
+  try {
+    await signIn(page, 'buyer@example.test', process.env.SEED_BUYER_PASSWORD!);
+    await showMap(page);
+    const candidate = page.getByRole('button', { name: /VIP row A seat \d+, available/ }).first();
+    const label = (await candidate.getAttribute('aria-label'))!.split(',')[0];
+    await candidate.click();
+    await page.getByRole('button', { name: 'Reserve tickets' }).click();
+    await expect(
+      page.getByRole('dialog', { name: 'Choose your spot' }).getByRole('alert'),
+    ).toContainText('Some selected seats are no longer available.');
+    await expect(page.getByRole('dialog', { name: 'Choose your spot' })).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp('^' + label + ',') })).toBeDisabled();
+    await page.getByRole('button', { name: 'Clear selection', exact: true }).click();
+    await page
+      .getByRole('button', { name: /VIP row A seat \d+, available/ })
+      .first()
+      .click();
+    await page.getByRole('button', { name: 'Reserve tickets' }).click();
+    await expect(page.getByRole('dialog', { name: 'Review your reservation' })).toBeVisible();
+    await page.getByRole('button', { name: 'Release reservation', exact: true }).click();
+  } finally {
+    if (competingHold)
+      expect(
+        (
+          await competitor.post(`/api/v1/holds/${competingHold}/release`, {
+            headers: {
+              Origin: browserOrigin,
+              'X-CSRF-Token': csrf,
+              'Idempotency-Key': randomUUID(),
+            },
+            data: {},
+          })
+        ).status(),
+      ).toBe(200);
+    await competitor.dispose();
+  }
 });
