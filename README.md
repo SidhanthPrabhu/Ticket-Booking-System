@@ -2,7 +2,7 @@
 
 A ticket booking project focused on transactional correctness, concurrency, recovery, and measured scaling, with a later buyer-facing RAG and booking concierge.
 
-**Status:** **M3 complete:** 71 controlled PostgreSQL concurrency/recovery cases passed twice, 108 full regressions and nine Chromium flows passed; production build, typecheck, formatting and inventory/history reconciliation verified. [M3 evidence](docs/testing/m3-concurrency-and-recovery.md). M4 has not started. M1 accepted and complete. **M2 complete:** 27 PostgreSQL integration tests, three client regression tests and five Chromium flows passed; production image, formatting and reconciliation verified. The complete 20-table schema, seeded identity/profile, buyer/admin API and UI, hybrid inventory, idempotency, simulated checkout, expiry/inbox/compensation worker and reconciliation are present. See [M2 evidence](docs/testing/m2-booking-slice.md) and the [progress tracker](docs/implementation-plan.md).
+**Status:** **M4 complete:** reproducible single-instance baseline with 18 load runs, three repeated recovery trials, raw results and clean per-run inventory/history reconciliation. 116,532 measured load responses had zero system errors/timeouts; pending checkout acceptance is reported separately from confirmation. [M4 evidence](docs/testing/m4-performance-baseline.md). **M3 complete:** 71 controlled PostgreSQL concurrency/recovery cases passed twice, 108 full regressions and nine Chromium flows passed; production build, typecheck, formatting and inventory/history reconciliation verified. [M3 evidence](docs/testing/m3-concurrency-and-recovery.md). M1 accepted and complete. **M2 complete:** 27 PostgreSQL integration tests, three client regression tests and five Chromium flows passed; production image, formatting and reconciliation verified. The complete 20-table schema, seeded identity/profile, buyer/admin API and UI, hybrid inventory, idempotency, simulated checkout, expiry/inbox/compensation worker and reconciliation are present. See [M2 evidence](docs/testing/m2-booking-slice.md) and the [progress tracker](docs/implementation-plan.md).
 
 **Product update:** Focused booking popups, category discovery, promotional banners, required booking contact phone, configurable arc layouts, venue management and an admin booking desk are implemented and verified with 37 regression cases and eight Chromium flows. Rebuild with the commands below to apply the additive migration; existing data is preserved.
 
@@ -50,11 +50,21 @@ The nine browser tests create a fresh fictional event/performance per run, so th
 
 Reconcile the running demo with `docker compose run --rm --no-deps api npm run db:reconcile`. It uses a single read-only REPEATABLE READ snapshot and reports discrepancies without repairing inventory. Inspect process state with `docker compose ps` and sanitized logs with `docker compose logs api worker web`. `docker compose down` stops the demo and preserves its named database volume.
 
+## Reproduce the single-instance baseline
+
+```bash
+bash scripts/perf/run-m4.sh
+python3 scripts/perf/summarize-m4.py
+docker compose -f compose.m4.yaml down -v
+```
+
+The runner uses a separate guarded disposable database and volume, one API and one worker. See [M4 evidence](docs/testing/m4-performance-baseline.md) for exact warmup/mix/repetitions, resource observation, source/image hashes, raw results, observed defects and generator limits. Run the optional resource observer in another terminal before starting. Its raw collection can be retained under `docs/testing/m4/raw`; the summarizer validates per-run data without requiring that optional observer file. M5, Redis and multi-instance work are separate future milestones.
+
 ## Development and limits
 
 Node 24, npm workspaces and exact dependencies are pinned in the lockfile. `npm run dev:api`, `npm run dev:web`, and `npm run worker` support development. For host processes set `DATABASE_URL` to a reachable PostgreSQL instance and `API_INTERNAL_URL=http://localhost:3001`; Compose uses the internal `db`/`api` service names. Migration command: `npm run db:migrate`. The initial history migration is intentionally irreversible; add forward migrations rather than dropping booking history.
 
-The local simulator accepts trusted **server configuration** `SIMULATOR_SCENARIO=success`, `failure`, or `late_success`. Restart API/worker after changing environment configuration; already committed outcomes retain their original outcome/due time. Late success is scheduled after the hold's unchanged deadline. No real money, cancellation/refunds, public signup, OTP/SMS, Redis, cloud resources or AI subsystem is included. M3 supplies the [controlled concurrency/crash/lock-boundary evidence](docs/testing/m3-concurrency-and-recovery.md); M4/M5 own measured scaling. No throughput or latency target is claimed.
+The local simulator accepts trusted **server configuration** `SIMULATOR_SCENARIO=success`, `failure`, or `late_success`. Restart API/worker after changing environment configuration; already committed outcomes retain their original outcome/due time. Late success is scheduled after the hold's unchanged deadline. No real money, cancellation/refunds, public signup, OTP/SMS, Redis, cloud resources or AI subsystem is included. M3 supplies the [controlled concurrency/crash/lock-boundary evidence](docs/testing/m3-concurrency-and-recovery.md); [M4 records the single-instance measurements](docs/testing/m4-performance-baseline.md); M5 remains unstarted. No throughput or latency target is claimed.
 
 ## Design and history
 

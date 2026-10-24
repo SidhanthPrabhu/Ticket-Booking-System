@@ -47,3 +47,7 @@ At this update, the original handoff is the only previously tracked project file
 ## M2 inventory update — 2026-10-23
 
 Retain apps/, packages/, db/, tests/, scripts/, package manifests/lockfile, TypeScript/Jest/Playwright/formatter configuration, Dockerfile/Compose files and sanitized .env.example alongside the original docs. M2 verification belongs in docs/testing/m2-booking-slice.md. The private generated .env, node_modules, compiled output, browser screenshots/reports and database volume remain local/ignored. git status confirms no generated files or environment values are included. The original handoff is still the only tracked file because no staging/commit/push was requested; all intended new source/docs remain visible as untracked changes.
+
+## M4 reviewed evidence — 2026-10-24
+
+Retain the sanitized compressed raw baseline/recovery requests, SQL/wait/plan/transition/resource observations and useful execution logs under `docs/testing/m4/`, together with reviewed JSON, source/evidence manifests and the report. The initial smoke failure and delayed recovery attempt remain alongside qualified runs. These modest compressed files are the raw basis of measured claims, not database dumps or user/session data. Local working logs remain ignored under `artifacts/m4/`. No staging/commit/push is implied by retention.

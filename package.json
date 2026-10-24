@@ -19,10 +19,11 @@
     "dev:api": "npm run dev -w @ticketflow/api",
     "dev:web": "npm run dev -w @ticketflow/web",
     "worker": "npm run worker -w @ticketflow/api",
-    "format": "prettier --write \"apps/**/*.{ts,tsx,css,json}\" \"packages/**/*.{ts,json}\" \"db/scripts/*.ts\" \"tests/**/*.ts\" \"*.{json,cjs,yaml,ts}\" \"scripts/*.mjs\"",
-    "format:check": "prettier --check \"apps/**/*.{ts,tsx,css,json}\" \"packages/**/*.{ts,json}\" \"db/scripts/*.ts\" \"tests/**/*.ts\" \"*.{json,cjs,yaml,ts}\" \"scripts/*.mjs\"",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,css,json}\" \"packages/**/*.{ts,json}\" \"db/scripts/*.ts\" \"tests/**/*.ts\" \"*.{json,cjs,yaml,ts}\" \"scripts/**/*.{mjs,ts}\"",
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,css,json}\" \"packages/**/*.{ts,json}\" \"db/scripts/*.ts\" \"tests/**/*.ts\" \"*.{json,cjs,yaml,ts}\" \"scripts/**/*.{mjs,ts}\"",
     "test:browser": "playwright test",
-    "env:init": "node scripts/init-env.mjs"
+    "env:init": "node scripts/init-env.mjs",
+    "perf:m4": "tsx scripts/perf/m4.ts baseline"
   },
   "dependencies": {
     "@nestjs/common": "11.2.8",

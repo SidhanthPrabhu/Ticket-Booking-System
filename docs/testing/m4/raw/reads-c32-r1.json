@@ -1,0 +1,206 @@
+{
+  "name": "reads-c32-r1",
+  "recorded_at": "2026-10-24T13:25:28.615Z",
+  "profile": "reads",
+  "concurrency": 32,
+  "repetition": 1,
+  "admission_ms": 30000,
+  "warmup_ms": 5000,
+  "model": "closed, zero think time; sequential requests within each journey; no automatic retries",
+  "initial": {
+    "users": 513,
+    "sessions": 512,
+    "events": 48,
+    "performances": 48,
+    "inventory_pools": 96,
+    "performance_seats": 11520,
+    "holds": 0,
+    "bookings": 0,
+    "payment_attempts": 0,
+    "simulator_outcomes": 0,
+    "payment_events": 0,
+    "compensations": 0,
+    "transition_history": 0,
+    "idempotency_records": 0,
+    "holds_by_state": [],
+    "bookings_by_status": []
+  },
+  "warmup": {
+    "requests": 1725,
+    "drain": {
+      "ms": 1.3892429999978049,
+      "backlog": {
+        "attempts": 0,
+        "inbox": 0,
+        "compensation": 0,
+        "live": 0
+      }
+    }
+  },
+  "before": {
+    "users": 513,
+    "sessions": 512,
+    "events": 48,
+    "performances": 48,
+    "inventory_pools": 96,
+    "performance_seats": 11520,
+    "holds": 0,
+    "bookings": 0,
+    "payment_attempts": 0,
+    "simulator_outcomes": 0,
+    "payment_events": 0,
+    "compensations": 0,
+    "transition_history": 0,
+    "idempotency_records": 0,
+    "holds_by_state": [],
+    "bookings_by_status": []
+  },
+  "at_window_end": {
+    "users": 513,
+    "sessions": 512,
+    "events": 48,
+    "performances": 48,
+    "inventory_pools": 96,
+    "performance_seats": 11520,
+    "holds": 0,
+    "bookings": 0,
+    "payment_attempts": 0,
+    "simulator_outcomes": 0,
+    "payment_events": 0,
+    "compensations": 0,
+    "transition_history": 0,
+    "idempotency_records": 0,
+    "holds_by_state": [],
+    "bookings_by_status": []
+  },
+  "final": {
+    "users": 513,
+    "sessions": 512,
+    "events": 48,
+    "performances": 48,
+    "inventory_pools": 96,
+    "performance_seats": 11520,
+    "holds": 0,
+    "bookings": 0,
+    "payment_attempts": 0,
+    "simulator_outcomes": 0,
+    "payment_events": 0,
+    "compensations": 0,
+    "transition_history": 0,
+    "idempotency_records": 0,
+    "holds_by_state": [],
+    "bookings_by_status": []
+  },
+  "drain": {
+    "ms": 1.6216010000061942,
+    "backlog": {
+      "attempts": 0,
+      "inbox": 0,
+      "compensation": 0,
+      "live": 0
+    }
+  },
+  "elapsed_ms": 30085.088650000005,
+  "admitted_iterations": 10621,
+  "requests": 10621,
+  "http_responses_per_second": 353.03203269769983,
+  "successful_http_per_second": 353.03203269769983,
+  "accepted_pending_checkouts": 0,
+  "confirmed_bookings_during_window": 0,
+  "confirmed_bookings_after_drain": 0,
+  "latency_ms": {
+    "n": 10621,
+    "p50": 83.22871100000339,
+    "p95": 160.5707689999981,
+    "p99": 200.3111510000017,
+    "max": 398.7954279999976
+  },
+  "by_operation": {
+    "promotions/success": {
+      "n": 1062,
+      "p50": 51.95600700000068,
+      "p95": 111.97175899999274,
+      "p99": 157.74580699999933,
+      "max": 281.42945399999735
+    },
+    "catalog/success": {
+      "n": 1063,
+      "p50": 52.96138300000166,
+      "p95": 113.21093600000313,
+      "p99": 160.16043399999035,
+      "max": 284.0065600000089
+    },
+    "availability/success": {
+      "n": 6372,
+      "p50": 88.01904099999228,
+      "p95": 165.57286600000225,
+      "p99": 201.04317300000548,
+      "max": 377.6310109999904
+    },
+    "map/success": {
+      "n": 1062,
+      "p50": 87.82742399998824,
+      "p95": 162.83442299999297,
+      "p99": 203.0322870000091,
+      "max": 366.47611399999005
+    },
+    "event/success": {
+      "n": 1062,
+      "p50": 98.98835300000792,
+      "p95": 180.65435400001297,
+      "p99": 217.78016999999818,
+      "max": 398.7954279999976
+    }
+  },
+  "classifications": {
+    "success": 10621
+  },
+  "statuses": {
+    "200": 10621
+  },
+  "codes": {},
+  "database_delta": {
+    "xact_commit": 12398,
+    "xact_rollback": 0,
+    "blks_read": 10,
+    "blks_hit": 1814922,
+    "tup_returned": 95229267,
+    "tup_fetched": 75724,
+    "tup_inserted": 0,
+    "tup_updated": 0,
+    "tup_deleted": 0,
+    "temp_files": 0,
+    "temp_bytes": 0,
+    "deadlocks": 0,
+    "blk_read_time": 0.11299999999999955,
+    "blk_write_time": 0.2839999999999918
+  },
+  "lock_samples": 282,
+  "samples_with_lock_waiters": 0,
+  "max_lock_waiters": 0,
+  "max_active_backends": 6,
+  "generator": {
+    "cpu_us": {
+      "user": 16920186,
+      "system": 1587509
+    },
+    "event_loop_utilization": 0.4470400716221467,
+    "event_loop_delay_ms": {
+      "p50": 10.305535,
+      "p99": 50.888703,
+      "max": 79.888383
+    },
+    "rss_bytes": 153419776
+  },
+  "pending_to_confirmed_ms": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+  },
+  "reconciliation": {
+    "consistent": true,
+    "violations": []
+  }
+}

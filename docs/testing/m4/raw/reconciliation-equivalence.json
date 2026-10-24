@@ -1,0 +1,97 @@
+{
+  "counts": {
+    "users": 513,
+    "sessions": 512,
+    "events": 48,
+    "performances": 48,
+    "inventory_pools": 96,
+    "performance_seats": 11520,
+    "holds": 882,
+    "bookings": 426,
+    "payment_attempts": 426,
+    "simulator_outcomes": 426,
+    "payment_events": 426,
+    "compensations": 0,
+    "transition_history": 4746,
+    "idempotency_records": 1794,
+    "holds_by_state": [
+      {
+        "state": "CONFIRMED",
+        "n": 426
+      },
+      {
+        "state": "RELEASED",
+        "n": 456
+      }
+    ],
+    "bookings_by_status": [
+      {
+        "status": "CONFIRMED",
+        "n": 426,
+        "tickets": 852
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "valid",
+      "before_ms": 8544.186553,
+      "after_ms": 99.29888500000015,
+      "identical_violations": []
+    },
+    {
+      "name": "missing-root",
+      "before_ms": 9396.604596,
+      "after_ms": 241.24942700000247,
+      "identical_violations": [
+        {
+          "invariant": "history_chain",
+          "id": "1d66ad43-e626-4e3a-ab8b-cb0e0c9937e2"
+        },
+        {
+          "invariant": "history_current",
+          "id": "1d66ad43-e626-4e3a-ab8b-cb0e0c9937e2"
+        }
+      ]
+    },
+    {
+      "name": "unreachable-edge",
+      "before_ms": 16811.826471,
+      "after_ms": 111.20089100000041,
+      "identical_violations": [
+        {
+          "invariant": "history_chain",
+          "id": "1d66ad43-e626-4e3a-ab8b-cb0e0c9937e2"
+        },
+        {
+          "invariant": "history_current",
+          "id": "1d66ad43-e626-4e3a-ab8b-cb0e0c9937e2"
+        },
+        {
+          "invariant": "history_transition",
+          "id": "1d66ad43-e626-4e3a-ab8b-cb0e0c9937e2"
+        }
+      ]
+    },
+    {
+      "name": "duplicate-edge",
+      "before_ms": 10798.689588000001,
+      "after_ms": 128.94653900000412,
+      "identical_violations": [
+        {
+          "invariant": "history_chain",
+          "id": "1d66ad43-e626-4e3a-ab8b-cb0e0c9937e2"
+        },
+        {
+          "invariant": "history_current",
+          "id": "1d66ad43-e626-4e3a-ab8b-cb0e0c9937e2"
+        },
+        {
+          "invariant": "history_duplicate",
+          "id": "1d66ad43-e626-4e3a-ab8b-cb0e0c9937e2"
+        }
+      ]
+    }
+  ],
+  "mutations_rolled_back": true
+}

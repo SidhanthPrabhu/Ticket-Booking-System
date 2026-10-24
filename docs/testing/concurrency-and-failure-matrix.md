@@ -73,3 +73,7 @@ For each run record exact revision, environment/dependency versions, fixture, sy
 The full [schema review](../database-schema.md) adds field-level and composite-FK scenarios C-40–C-45.
 
 These historical walkthroughs remain design evidence. Current executed results are in the scenario rows and the linked M3 report, including exact barriers, repetitions, failed attempts and limits. Future notification/AI parts of C-38 are deferred; no throughput or host/database power-loss guarantee is implied.
+
+## M4 verifier follow-up
+
+[M4](m4-performance-baseline.md) exposed a three-second reconciliation timeout at 882 holds/4,746 history rows. Aggregate/join history checks replace repeated correlated scans without changing C-39's causal-path rules or the snapshot/timeout. The full 108-case regression (including C-39 corruption/tied-time checks), scaled old/new corruption-equivalence checks, nine Chromium flows and every M4 load/recovery reconciliation passed afterward. This supplements the historical M3 evidence; it does not rewrite its executed snapshot or add a throughput promise to this failure matrix.

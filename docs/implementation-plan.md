@@ -1,6 +1,6 @@
 # Implementation plan and progress
 
-Updated: 2026-10-24. Current milestone: **M3 — Controlled concurrency and recovery (Done)**. M2 and the ADR-007 product extension are complete. M4 has not started.
+Updated: 2026-10-24. Current milestone: **M4 — Single-instance performance baseline (Done)**. M3, M2 and the ADR-007 product extension are complete.
 
 The user authorized moving to M1 on 2026-10-23 after accepting the scope/stack and adding the seat-map requirement. The M0 planning baseline is carried forward; unsupplied scheduling/budget constraints and numerical performance SLOs are deferred, not silently filled in. The user approved all eight revised M1 checklist items on 2026-10-23. M1 is complete. M2 source, migrations and UI are implemented; runtime and packaged-demo verification passed as recorded below.
 
@@ -8,7 +8,7 @@ The user authorized moving to M1 on 2026-10-23 after accepting the scope/stack a
 
 Maintain [the milestone learning guide](learning-guides.md) as part of milestone work. Add preparation at milestone start, update it when new concepts or hurdles are covered, and review it before marking that milestone Done. Use articles, online guides and YouTube lectures only; no books or book chapters. Include a reading order, what to focus on, relevant project code/design and a small understanding checkpoint. Record the update in the journal. Project completion does not imply the user has studied the resources.
 
-As of 2026-10-24, M0–M2 resources are backfilled, M3 resources now cover its executed concurrency/recovery work and actual hurdles, and M4–M9 remain explicitly future/deferred topics. Project completion does not imply personal reading or mastery.
+As of 2026-10-24, M0–M2 resources are backfilled, M3 resources cover its executed concurrency/recovery work, M4 resources cover the executed baseline and actual SQL/orchestration hurdles, and M5–M9 remain explicitly future/deferred topics. Project completion does not imply personal reading or mastery.
 
 ## Post-M2 dependency maintenance — 2026-10-24
 
@@ -37,7 +37,7 @@ M0 handoff: accepted choices and rationale remain in the decision records. Seat-
 | M1 | Resolve D-04; domain/state model, inventory invariants, error/API contracts, auth boundary, hybrid seat/standing schema and lock protocol, and race/crash matrix | Done — revised schema and all lifecycle rules approved 2026-10-23 |
 | M2 | Minimal catalog → hold → simulated checkout → persisted booking UI/API with tiered seat map and standing quantities; ownership tests | Done — 27 PostgreSQL + 3 client tests, 5 Chromium flows, clean build and reconciliation |
 | M3 | Real-database concurrency, idempotency, expiry/payment races, restart, overlapping seat-set conflicts, standing capacity, and reconciliation tests | Done — 71 M3 PostgreSQL cases passed twice; 108 full regressions, 9 Chromium flows, build/type/format, inventory/history reconciliation; [evidence](testing/m3-concurrency-and-recovery.md) |
-| M4 | One-instance baseline with raw results, workload/hardware disclosure, and inventory reconciliation | Not started |
+| M4 | One-instance baseline with raw results, workload/hardware disclosure, and inventory reconciliation | Done — 18 load runs + 3 repeated recovery trials; 116,532 responses, zero system errors/timeouts; per-run inventory/history reconciliation; [evidence](testing/m4-performance-baseline.md) |
 | M5 | Multi-instance tests; evaluate Redis caching/shared rate limiting with measured benefit and outage tests | Not started |
 | M6 | D-05 accepted, versioned policy corpus, evaluated retrieval and cited answers | Not started |
 | M7 | Evaluated, permission-controlled buyer concierge and explicitly approved booking actions | Not started |
@@ -59,7 +59,7 @@ The design walkthrough covers overlapping seats, lock-wait expiry, late success 
 
 ## Next action
 
-M3 is complete. M4 remains Not started and requires a new user request. Preserve ADR-007 and the demo database; no commit/push has been requested.
+M4 is complete. M5 remains Not started and requires a new user request. Preserve ADR-007 and the demo database; no Redis, multi-instance/cloud work or commit/push is authorized by M4.
 
 ## Scope revision — 2026-10-23
 
@@ -108,3 +108,20 @@ User-authorized scope is recorded in [ADR-007](adr/007-event-studio-and-booking-
 | Matrix, hurdles, journal, learning guide and cleanup | Done — reviewed actual evidence and failed attempts; disposable tmpfs databases/networks removed; existing demo volume untouched |
 
 [Full M3 evidence](testing/m3-concurrency-and-recovery.md), [reviewed machine-readable results](testing/m3-results.json), [source manifest](testing/m3-source.sha256) and [matrix](testing/concurrency-and-failure-matrix.md) record boundaries/repetitions/limits. These are application-process correctness tests, not PostgreSQL host-power-loss or scaling claims. Future notification/AI checks in C-38 remain deferred until those components exist. Accepted decisions including ADR-007 are preserved; no M4, cloud, commit or push work was performed.
+
+## M4 deliverables and exit checks
+
+| Check | Current status / evidence |
+| --- | --- |
+| Inspect existing work, accepted design and M3 evidence | Done — clean starting tree at `444cb6f`; accepted decisions retained |
+| Reproducible isolated single-instance stack and dataset | Implemented — `compose.m4.yaml`, `scripts/perf/run-m4.sh`, guarded `scripts/perf/m4.ts`; demo volume and pre-existing test DB preserved |
+| Repeated reads, seated/standing holds, checkout and hot contention | Done — 3 repetitions × 3 profiles × 2 concurrency levels; 116,532 raw responses retained |
+| Natural-deadline expiry and stopped-worker recovery | Done — 3 repeated trials, each 64 expired holds/32 expired bookings/32 completed compensations; initial delayed trial also retained |
+| Separate conflicts/errors, pending acceptance/confirmation | Implemented — exact-code classification, raw statuses and settled database counters |
+| Database activity, lock waits, generator limits, dataset/software/hardware disclosure | Implemented — SQL snapshots, sampled waits, resource observations and environment record |
+| Inventory and durable-history reconciliation after every measured run | Done — 18 load + 18 warmup + 3 final recovery + 3 worker-stopped snapshots all clean |
+| Investigate observed bottlenecks/fix defects | Done — H-016 query fix verified at baseline scale; H-017 dependency-free bounded runner verified by repeated recovery; before/after evidence retained |
+| Correctness and packaged feature checks after implementation change | Passed — 108 regressions, 9 Chromium flows with per-flow reconciliation, build/type/format and scaled default-timeout reconciliation |
+| Reviewed results, raw retention, exact commands/hashes, learning/hurdles/journal/ignore update | Done — [M4 report](testing/m4-performance-baseline.md), reviewed JSON, raw evidence, manifests and maintained learning/hurdles/journal/ignore records |
+
+M4 marked Done only after all repetitions, reconciliation, evidence review and cleanup checks passed. The disposable M4 stacks/volume are removed; original demo volume and pre-existing M2 test database remain. M5/Redis/multiple API instances/cloud/commit/push remain outside this request.

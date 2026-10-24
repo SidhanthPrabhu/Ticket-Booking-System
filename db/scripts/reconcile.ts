@@ -17,10 +17,18 @@ export async function reconcile(db: Database) {
  SELECT kind,id,to_state,ARRAY[history_id] AS path FROM audit WHERE from_state IS NULL
  UNION ALL SELECT a.kind,a.id,a.to_state,c.path||a.history_id FROM chains c JOIN audit a
  ON a.kind=c.kind AND a.id=c.id AND a.from_state=c.to_state WHERE NOT a.history_id=ANY(c.path)
+ ), audit_counts AS (
+ SELECT kind,id,count(*) AS total,count(*) FILTER(WHERE from_state IS NULL) AS roots FROM audit GROUP BY kind,id
+ ), reachable AS (
+ SELECT DISTINCT kind,id,unnest(path) AS history_id FROM chains
+ ), reachable_counts AS (
+ SELECT kind,id,count(*) AS total FROM reachable GROUP BY kind,id
+ ), complete AS (
+ SELECT DISTINCT c.kind,c.id,c.to_state FROM chains c JOIN audit_counts a ON a.kind=c.kind AND a.id=c.id WHERE cardinality(c.path)=a.total
  )
- SELECT 'history_current' AS invariant,e.id FROM entities e WHERE NOT EXISTS(SELECT 1 FROM chains c WHERE c.kind=e.kind AND c.id=e.id AND c.to_state=e.state AND cardinality(c.path)=(SELECT count(*) FROM audit a WHERE a.kind=e.kind AND a.id=e.id))
- UNION ALL SELECT 'history_chain',e.id FROM entities e WHERE (SELECT count(*) FROM audit a WHERE a.kind=e.kind AND a.id=e.id AND a.from_state IS NULL)<>1
- OR EXISTS(SELECT 1 FROM audit a WHERE a.kind=e.kind AND a.id=e.id AND NOT EXISTS(SELECT 1 FROM chains c WHERE c.kind=e.kind AND c.id=e.id AND a.history_id=ANY(c.path)))
+ SELECT 'history_current' AS invariant,e.id FROM entities e LEFT JOIN complete c ON c.kind=e.kind AND c.id=e.id AND c.to_state=e.state WHERE c.id IS NULL
+ UNION ALL SELECT 'history_chain',e.id FROM entities e LEFT JOIN audit_counts a ON a.kind=e.kind AND a.id=e.id LEFT JOIN reachable_counts r ON r.kind=e.kind AND r.id=e.id
+ WHERE coalesce(a.roots,0)<>1 OR coalesce(r.total,0)<>coalesce(a.total,0)
  UNION ALL SELECT 'history_duplicate',id FROM audit GROUP BY kind,id,from_state,to_state HAVING count(*)>1
  UNION ALL SELECT 'history_transition',id FROM audit WHERE NOT coalesce((
  (kind='HOLD' AND ((from_state IS NULL AND to_state='ACTIVE') OR (from_state='ACTIVE' AND to_state IN ('CHECKOUT_PENDING','RELEASED','EXPIRED')) OR (from_state='CHECKOUT_PENDING' AND to_state IN ('CONFIRMED','RELEASED','EXPIRED')))) OR

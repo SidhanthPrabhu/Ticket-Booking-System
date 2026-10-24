@@ -1,0 +1,444 @@
+{
+  "name": "recovery-r3",
+  "repetition": 3,
+  "fixture": {
+    "initial": {
+      "users": 513,
+      "sessions": 512,
+      "events": 1,
+      "performances": 1,
+      "inventory_pools": 2,
+      "performance_seats": 240,
+      "holds": 0,
+      "bookings": 0,
+      "payment_attempts": 0,
+      "simulator_outcomes": 0,
+      "payment_events": 0,
+      "compensations": 0,
+      "transition_history": 0,
+      "idempotency_records": 0,
+      "holds_by_state": [],
+      "bookings_by_status": []
+    },
+    "overdue": {
+      "users": 513,
+      "sessions": 512,
+      "events": 1,
+      "performances": 1,
+      "inventory_pools": 2,
+      "performance_seats": 240,
+      "holds": 64,
+      "bookings": 32,
+      "payment_attempts": 32,
+      "simulator_outcomes": 32,
+      "payment_events": 0,
+      "compensations": 0,
+      "transition_history": 160,
+      "idempotency_records": 96,
+      "holds_by_state": [
+        {
+          "state": "ACTIVE",
+          "n": 32
+        },
+        {
+          "state": "CHECKOUT_PENDING",
+          "n": 32
+        }
+      ],
+      "bookings_by_status": [
+        {
+          "status": "PENDING",
+          "n": 32,
+          "tickets": 64
+        }
+      ]
+    },
+    "records": [
+      {
+        "hold": "be804a78-48ee-438d-a0b7-ea553f925821",
+        "booking": "1d66c57d-8b9e-43f6-953e-93dc9928f124",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "40c1cadc-c817-4dcb-974e-38e899a1045a",
+        "booking": "cf0e50e1-1110-4fac-b3f6-dabc3bbfe399",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "5b01078d-51de-4a2f-99ef-eba09ce7f16c",
+        "booking": "8cbe10f6-8b5b-4c13-807f-a2f1ac98e6b9",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "dcbf6f24-6271-483f-ae19-b0fd41146d91",
+        "booking": "be5bb7be-db68-4294-bae7-5e9e9bd015fe",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "09c4f4b7-0cad-4ff2-a4d3-95095581b8ca",
+        "booking": "96125223-19ca-4c0f-8444-564b6791ac1f",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "6318219a-3cc0-43c3-98f2-bf882f6b5b2c",
+        "booking": "70869e40-62c7-48c6-a0e2-091e16632cca",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "087ee5b7-bd41-4d47-95a4-f091e7dc5fc8",
+        "booking": "2acdbd85-4b73-4995-b936-6d80a0e61b68",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "f1690512-04c2-4968-b9d5-4d74ea8fe0c9",
+        "booking": "aa831348-2f9a-445c-a7a0-6df1c325fd6c",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "4bcd5375-5682-44ee-a284-3306b5a50d35",
+        "booking": "8dab8d48-1450-4249-801a-29e09fb89549",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "e3278dc1-34e0-4251-bf6f-5277aaa3c15d",
+        "booking": "98460bf9-f525-4702-a6c4-31bc5a39b845",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "a6164f10-baef-4a74-81dc-66dc3e51231d",
+        "booking": "50d23cc2-bd6e-448e-8855-92f7ab98cef3",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "f0f2ad8e-f09e-4fc3-a3d4-3d13ff63f3d6",
+        "booking": "48cc4a87-c3e9-4c62-97cb-d64e5c80ca5c",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "e18147c5-55bd-45d8-bf60-3db56f369b1c",
+        "booking": "1285f8cd-d309-4078-a01f-9bdfc6095f56",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "9314e213-ba8e-4b60-8c91-673288589f48",
+        "booking": "787c6281-cfac-41a1-8513-c54648a86be2",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "151cfccb-4c01-43d9-8efa-975d14ce78e0",
+        "booking": "c7a1d020-9173-4ab6-a8ea-27fd6899eb4c",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "71d712f4-d1b3-4fb8-bfee-a223ed126a35",
+        "booking": "32d5b1ae-0b98-4012-8720-a683886deada",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "612ebc52-a237-4a02-bc0c-e1b3961c76bf",
+        "booking": "e1a8f6a8-68a1-4ea8-9ec8-4d3638894a0c",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "18667701-14fd-451e-a088-ba342ea85934",
+        "booking": "d43b7b3c-53dc-46da-91c8-2bbf7d178910",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "e7e80f24-ae04-4408-8332-01d372328a91",
+        "booking": "b6bd5254-635f-4574-83f6-161250c36ff9",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "1ff281e6-c44e-43a3-8a21-fc1f797a7ad3",
+        "booking": "e7cf7926-f2b2-4bfc-bf90-0277bd7055cd",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "2ae51af5-040f-43d0-91ad-46d7ed034596",
+        "booking": "5a21fcbb-ea9e-42e0-a3be-36e81d6f811f",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "604a0810-8acb-425d-9560-301bc9c504c3",
+        "booking": "f5f22ad5-a603-4fcf-b922-74ce50a9a1e8",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "1403da58-2759-42a8-ba31-2e512aa956a5",
+        "booking": "f1e80962-7680-4fb2-bcf0-722e07d41057",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "65d67b9a-06ed-48ac-8bfa-0ced8bcc2357",
+        "booking": "fea50d01-0068-4cf7-b6fa-58fee6d0d5b0",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "5f980764-ae88-4ab6-8dbb-d48c77224fd3",
+        "booking": "87ac85db-ef86-4588-82d1-c6b199035b9a",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "d19c492a-8601-47f2-b23a-831e91646ec6",
+        "booking": "575487e1-f9d3-4f36-9f08-ad44c9b8f403",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "618dab0d-1a4a-450c-9d4e-839ad03bfb78",
+        "booking": "e39bd5c4-f230-4a03-b882-544abfb5fac1",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "3c67affe-eccb-43a4-bcab-cad7961b9499",
+        "booking": "e246714b-65a9-4016-8965-d6f11b8649c6",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "b2854b30-fae1-4424-92ca-2a444066a2e5",
+        "booking": "b77a4b23-9881-4006-821b-4a702b3776f9",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "95fcdd31-8ea4-4906-8266-17fbbe1527d5",
+        "booking": "e82bd691-cc0f-4f7e-8d36-2ff179355ec5",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "baeb6780-7ea4-4abc-a716-fb96f9e57ccf",
+        "booking": "2f269075-32ab-4451-b9fc-c7c55ff5fba3",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "3156602c-d3fe-4998-841d-a9351d2a020d",
+        "booking": "4b42046b-17ce-448b-aa47-2dfa1809dd82",
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "e11afaa9-259b-46b9-928c-36c6626837de",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "1c7df960-e982-41b5-969a-a16328344b6f",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "78c851ed-d8fb-47d2-baf6-73b0df4bbeee",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "3b56e0e3-a0fe-4310-81ce-853268a65292",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "0b80cdde-c801-450c-a935-ff8ff3178d57",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "59e1d9bb-b3f8-49bb-b1b6-f1ced5525c03",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "40173824-2296-468a-a5b7-189b57ca0472",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "cbaa660b-5c49-4955-a530-0c36ab8f457a",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "5d59807f-7ecd-4067-b52d-3337d309ba89",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "c728422b-b6b5-4a81-a2ed-489a4b963d63",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "73b9ff2c-5211-425b-869c-01faaa844438",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "b355c755-dc60-4ad3-9aa8-7af37ae0b31c",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "a8ec8075-9224-46fd-b76a-ebe70dcbd7a2",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "7619cf98-024c-4214-98f5-4afcf333dc1d",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "54b127f8-5a2d-43e0-8950-e0759cb9fc7d",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "516e1015-ebbb-45fd-aeff-03cc124f6c36",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "57fb59b7-0063-4952-92c3-81acbb3c41f5",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "6f12e8c1-6259-45ca-ab5d-2a0201218601",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "870e8659-aa03-46c2-b862-e57bd76bb867",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "02e49c75-c539-439c-8b70-ccc88b02e634",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "ddf08ab4-7708-452b-ad5d-7e2b0e67908e",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "a4e10f5c-2013-479c-bc25-d82950e3051d",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "f4cdd6c0-f71c-4654-af52-eeeba66ea62b",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "71a7bf9c-84f7-40a2-be87-01b6f6a8b6f5",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "1000b7d6-b3b2-4adc-b4a3-972fcc6e7106",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "f7b062fa-8140-47f7-80ed-ed77625e635c",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "4fea56ee-aa0c-4edd-8006-7e3d5e4b00fc",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "480f4b49-2643-4260-a92e-7d3e2e51a466",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "3b77adac-f3dc-44c7-9360-6feba4d024cd",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "c4b215d8-3fb6-498e-901b-1414a2cc3c00",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "d86a9666-993d-4f70-9e18-9bc1a0b377cd",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      },
+      {
+        "hold": "86c5a706-4da0-4739-8d29-f4598aed7774",
+        "booking": null,
+        "expires_at": "2026-10-24T13:40:14.144Z"
+      }
+    ],
+    "ready_at": "2026-10-24T13:40:14.218Z",
+    "enqueue_ms": 19519.864244999997,
+    "accepted_pending_checkouts": 32,
+    "worker_stopped": true
+  },
+  "final": {
+    "users": 513,
+    "sessions": 512,
+    "events": 1,
+    "performances": 1,
+    "inventory_pools": 2,
+    "performance_seats": 240,
+    "holds": 64,
+    "bookings": 32,
+    "payment_attempts": 32,
+    "simulator_outcomes": 32,
+    "payment_events": 32,
+    "compensations": 32,
+    "transition_history": 416,
+    "idempotency_records": 96,
+    "holds_by_state": [
+      {
+        "state": "EXPIRED",
+        "n": 64
+      }
+    ],
+    "bookings_by_status": [
+      {
+        "status": "EXPIRED",
+        "n": 32,
+        "tickets": 64
+      }
+    ]
+  },
+  "drain": {
+    "ms": 2858.266492,
+    "backlog": {
+      "attempts": 0,
+      "inbox": 0,
+      "compensation": 0,
+      "live": 0
+    }
+  },
+  "observed_finish_ms": 2927.138797,
+  "expiry_lag_ms": {
+    "n": 64,
+    "p50": 216221,
+    "p95": 216626,
+    "p99": 216669,
+    "max": 216669
+  },
+  "compensation_lag_ms": {
+    "n": 32,
+    "p50": 217924,
+    "p95": 218108,
+    "p99": 218117,
+    "max": 218117
+  },
+  "accepted_pending_checkouts": 32,
+  "confirmed_bookings": 0,
+  "expired_bookings": 32,
+  "completed_compensations": 32,
+  "reconciliation": {
+    "consistent": true,
+    "violations": []
+  }
+}

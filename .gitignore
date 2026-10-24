@@ -64,3 +64,7 @@ Desktop.ini
 *.swp
 *.swo
 *~
+
+# M4 reviewed raw evidence belongs in docs/testing/m4/raw (compressed/sanitized).
+# Local execution logs, Docker snapshots and temporary control files remain ignored.
+/artifacts/m4/

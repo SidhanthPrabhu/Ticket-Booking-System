@@ -127,11 +127,26 @@ Checkpoint for M3: trace a last-seat race from IPC gates through pg_blocking_pid
 
 Source checks: the PostgreSQL isolation, statistics/system-information and date/time guides, AWS retry article and Node child-process documentation were checked for topic fit during M3. The versioned Node 24 link returned HTTP 200 using the Node tooling container after the web fetch was unavailable. The optional CMU lecture links retain the earlier course-link/playback qualification below. No book or personal learning-completion claim was added.
 
+## M4 — Reproducible performance baseline
+
+Coverage: implemented and executed on 2026-10-24: 18 load runs, three repeated natural-deadline recovery trials, per-run reconciliation and measured query/runner corrections. [M4 evidence](testing/m4-performance-baseline.md) retains raw results and limitations. Suggested route: workload model → SQL statistics → plans → generator limits. These are project resources, not evidence of personal study.
+
+| Concept | Resource and format | Focus | TicketFlow checkpoint |
+| --- | --- | --- | --- |
+| Closed versus open arrival models | [Open and closed models — Grafana k6](https://grafana.com/docs/k6/latest/using-k6/scenarios/concepts/open-vs-closed/) · documentation guide | Completion-dependent arrival rate and coordinated omission | Explain why the M4 fixed-concurrency driver cannot establish a fixed-arrival-rate capacity or production SLO |
+| Query activity | [pg_stat_statements — PostgreSQL 18](https://www.postgresql.org/docs/18/pgstatstatements.html) · documentation guide | Normalized statement counts, execution time, blocks and resets | Separate measurement-window SQL from setup, drain and reconciliation; execution time is not client latency |
+| Query plans | [Using EXPLAIN — PostgreSQL 18](https://www.postgresql.org/docs/18/using-explain.html) · documentation guide | Actual versus estimated rows, loops, buffers and instrumentation overhead | Compare availability/worker scans with SQL totals; inspect the repeated audit scans in [H-016](hurdles.md#h-016-reconciliation-exceeded-its-bounded-timeout-at-baseline-scale) |
+| Generator overhead | [Performance measurement APIs — Node.js 24](https://nodejs.org/docs/latest-v24.x/api/perf_hooks.html) · documentation guide | Monotonic timing, event-loop delay and utilization | Relate generator CPU/event-loop samples to the same-host baseline limitations |
+| Repeated CTE scans and JIT overhead | [WITH queries — PostgreSQL 18](https://www.postgresql.org/docs/18/queries-with.html), then optional [When to JIT](https://www.postgresql.org/docs/18/jit-decision.html) · documentation guides | Materialization, recursive paths, repeated scans and cost-based compilation | Compare the preserved before/after reconciliation plans; explain why grouping counts once preserved missing/duplicate/unreachable-history detection without raising the timeout |
+
+Optional after the core route: [Control startup order — Docker](https://docs.docker.com/compose/how-tos/startup-order/) and [Compose up CLI reference](https://docs.docker.com/reference/cli/docker/compose/up/) · documentation guides. Focus on one-time job dependencies and `--no-deps`; explain [H-017](hurdles.md#h-017-recovery-orchestration-waited-on-a-completed-migration-dependency), the retained delayed trial, and why a bounded dependency-free worker restart improves experimental control without changing booking behavior.
+
+Links opened and checked for topic fit on 2026-10-24. Reuse M3's PostgreSQL lock/statistics guides for sampled waits. No performance target is inferred.
+
 ## Future milestones — add resources as the work is covered
 
 | Milestone | Topics to curate when that milestone starts or introduces them | Resource status |
 | --- | --- | --- |
-| M4 | Workload models, throughput/latency percentiles, lock waits, database query plans, reproducible baselines | Not yet curated |
 | M5 | Multiple API instances, cache staleness/invalidation, shared rate limiting, Redis outage behavior | Not yet curated |
 | M6 | Retrieval, embeddings, chunking, versioned policy corpora, citations and retrieval evaluation | Not yet curated |
 | M7 | Tool permissions, explicit booking-action approval, prompt injection boundaries and agent evaluation | Not yet curated |
@@ -149,7 +164,7 @@ Source checks: the PostgreSQL isolation, statistics/system-information and date/
 ## Source check and update history
 
 - 2026-10-24: Backfilled M0–M2 and added M3 preparation. Article/documentation pages were opened and reviewed for topic fit. The three YouTube URLs come from the [official CMU Fall 2024 course schedule](https://15445.courses.cs.cmu.edu/fall2024/schedule.html), which identifies the lectures and creator. Direct YouTube fetches were unavailable in the browsing tool; playback and full lecture contents were not independently verified. No books or textbook readings from the course schedule are assigned here.
-- Next update: at M3 start and completion, and whenever its new concepts or encountered hurdles require additional reading.
+- Next update: at M5 start/completion if authorized, and whenever new concepts or encountered hurdles require additional reading.
 - 2026-10-24: Added dependency-maintenance resources for H-009 after opening the official npm audit/overrides/install-scripts documentation, Zod migration guide and the two linked advisories. Resources explain the actual maintenance work without changing milestone or personal-study status.
 
 - 2026-10-24: Added event-studio resources after opening MDN dialog, PostgreSQL table-change and OWASP authorization/MFA pages. These explain the implemented extension, not a claim of SMS verification or completion of personal study.
@@ -157,3 +172,7 @@ Source checks: the PostgreSQL isolation, statistics/system-information and date/
 - 2026-10-24: Reviewed the official PostgreSQL date/time-type and MDN SVG-position guides for booking-cursor precision and scalable seat geometry. Added both to the extension reading route.
 
 - 2026-10-24 M3 close: reviewed the executed process/lock/clock/retry/history concepts and added primary documentation links/checkpoints. M3 project coverage is complete; M4–M9 remain future/deferred and personal study status remains unassessed.
+
+- 2026-10-24 M4 close: reviewed executed closed-loop workloads, nearest-rank percentiles, SQL/wait sampling, worker settlement/backlogs, generator limits, CTE/JIT reconciliation cost and Compose dependency orchestration. Opened official Grafana, PostgreSQL, Node and Docker resources for topic fit. M4 project coverage is complete; M5–M9 remain future/deferred. No books or personal mastery claim.
+
+M4 checkpoint: explain why 3,883 accepted pending checkouts and 2,665 confirmations at end snapshots describe different work; account for all 3,883 after drain. Compare per-operation/conflict latency with aggregate HTTP throughput. Use H-016's scaled before/after plans to explain the timeout without changing causal-history semantics, and H-017's retained delayed trial to explain why recovery lag includes orchestration. Identify what the same-host closed generator, warm buffers and 100 ms wait samples cannot establish.
