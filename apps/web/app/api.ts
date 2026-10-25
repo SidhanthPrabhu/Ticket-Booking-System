@@ -69,11 +69,11 @@ export async function domain<T>(path: string, body: unknown): Promise<T> {
     sessionStorage.removeItem('tf_pending');
     return result;
   } catch (e) {
-    // An auth/CSRF rejection cannot resolve a prior request whose response was lost.
+    // Auth, CSRF or rate rejection cannot resolve a prior request whose response was lost.
     if (
       e instanceof RequestError &&
       !e.retryable &&
-      !['UNAUTHENTICATED', 'FORBIDDEN', 'CSRF_REJECTED'].includes(e.code)
+      !['UNAUTHENTICATED', 'FORBIDDEN', 'CSRF_REJECTED', 'RATE_LIMITED'].includes(e.code)
     )
       sessionStorage.removeItem('tf_pending');
     throw e;

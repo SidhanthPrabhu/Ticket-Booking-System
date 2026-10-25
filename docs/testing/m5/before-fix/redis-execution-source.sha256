@@ -1,0 +1,3 @@
+e7cc8dad68bfb41ed094b3ef370ad39b9a3883197a9fde1c9479e3a30fd57d84  scripts/perf/m5.ts
+63d97f25a8430cbc5669bedfcb602f6dedd6cfd1d2c2c70f890500a117247348  scripts/perf/run-m5-redis.sh
+cb0b82274817b2cb57d58b0910ef19ddc85d51d5e9e87e0a8642946e0bfcecc9  compose.m5.yaml

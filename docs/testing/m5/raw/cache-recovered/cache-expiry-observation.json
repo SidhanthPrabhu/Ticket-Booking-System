@@ -1,0 +1,16 @@
+{
+  "deadlines": [
+    {
+      "key": "tf:catalog:v1:0:1554dbf7b68936d66f4905e69dbb7aa7e27b54dc6fe1c25e2c8b2e41c9c232d3",
+      "ttl": 4922,
+      "until": 1792907531395
+    }
+  ],
+  "observed_elapsed_ms": 4926.297003999998,
+  "wall_start": 1792907526470,
+  "wall_end": 1792907531397,
+  "redis_time": [
+    "1792907531",
+    "397428"
+  ]
+}

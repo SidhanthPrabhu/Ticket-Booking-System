@@ -26,6 +26,8 @@ import { NestFactory } from '@nestjs/core';
 import { Request, Response, json } from 'express';
 import { randomUUID } from 'node:crypto';
 import { map } from 'rxjs/operators';
+import { lastValueFrom, of } from 'rxjs';
+import { RedisExperiments } from './redis-experiments';
 import { Database, DomainError, fail } from './db';
 import { Identity, publicProfile } from './identity';
 import { Catalog } from './catalog';
@@ -101,6 +103,7 @@ class BookingController {
   constructor(
     @Inject(Identity) private identity: Identity,
     @Inject(Booking) private booking: Booking,
+    @Inject(RedisExperiments) private experiments: RedisExperiments,
   ) {}
   @Post('holds') async create(
     @Req() req: HttpRequest,
@@ -109,6 +112,8 @@ class BookingController {
   ) {
     const u = await this.identity.require(req, 'BUYER');
     await this.identity.validateMutation(req);
+    key(req);
+    res.setHeader('X-Rate-Limit', await this.experiments.limit(u.id));
     return send(res, await this.booking.create(u.id, key(req), body, req.requestId));
   }
   @Get('holds/:id') async hold(@Req() req: Request, @Param('id') id: string) {
@@ -296,7 +301,13 @@ class Errors implements ExceptionFilter {
       status = 400;
       code = 'INVALID_REQUEST';
       message = 'Invalid JSON body.';
-    } else if (['ECONNREFUSED', 'ECONNRESET', '57P01', '53300'].includes(error.code)) {
+    } else if (
+      ['ECONNREFUSED', 'ECONNRESET', '57P01', '53300'].includes(error.code) ||
+      [
+        'timeout exceeded when trying to connect',
+        'Connection terminated due to connection timeout',
+      ].includes(error.message)
+    ) {
       status = 503;
       code = 'DEPENDENCY_UNAVAILABLE';
       message = 'The database is unavailable.';
@@ -311,6 +322,7 @@ class Errors implements ExceptionFilter {
         }),
       );
     if (status === 503) res.setHeader('Retry-After', '1');
+    if (status === 429) res.setHeader('Retry-After', String(details?.retry_after_seconds ?? 1));
     res.status(status).json({
       request_id: req.requestId,
       error: { code, message, retryable: status === 503, ...(details ? { details } : {}) },
@@ -333,8 +345,35 @@ class Envelope implements NestInterceptor {
     );
   }
 }
+@Injectable()
+class CatalogCache implements NestInterceptor {
+  constructor(@Inject(RedisExperiments) private experiments: RedisExperiments) {}
+  async intercept(context: ExecutionContext, next: CallHandler) {
+    const req = context.switchToHttp().getRequest<Request>();
+    const res = context.switchToHttp().getResponse<Response>();
+    if (
+      req.method === 'GET' &&
+      req.originalUrl.length <= 2048 &&
+      /^\/api\/v1\/(events(?:\/[0-9a-f-]+)?|promotions|performances\/[0-9a-f-]+\/map)$/.test(
+        req.path,
+      )
+    ) {
+      return of(
+        await this.experiments.catalog(
+          req.originalUrl,
+          () => lastValueFrom(next.handle()),
+          (status) => res.setHeader('X-Catalog-Cache', status),
+        ),
+      );
+    }
+    const body = await lastValueFrom(next.handle());
+    if (['POST', 'PUT'].includes(req.method) && req.path.startsWith('/api/v1/admin/'))
+      await this.experiments.invalidate();
+    return of(body);
+  }
+}
 @Global()
-@Module({ providers: [Database], exports: [Database] })
+@Module({ providers: [Database, RedisExperiments], exports: [Database, RedisExperiments] })
 class DatabaseModule {}
 @Module({
   providers: [Identity],
@@ -361,6 +400,7 @@ export async function createApp() {
   app.use((req: HttpRequest, res: Response, next: () => void) => {
     req.requestId = randomUUID();
     res.setHeader('X-Request-Id', req.requestId);
+    if (process.env.API_INSTANCE_ID) res.setHeader('X-API-Instance', process.env.API_INSTANCE_ID);
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     next();
@@ -371,7 +411,7 @@ export async function createApp() {
     (req.path.startsWith('/api/v1/admin/') ? adminJson : buyerJson)(req, res, next),
   );
   app.useGlobalFilters(new Errors());
-  app.useGlobalInterceptors(new Envelope());
+  app.useGlobalInterceptors(new Envelope(), new CatalogCache(app.get(RedisExperiments)));
   app.enableShutdownHooks();
   await app.init();
   return app;

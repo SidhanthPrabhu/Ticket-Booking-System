@@ -77,3 +77,30 @@ test('paise remain exact in displayed and entered INR prices', async () => {
   expect(paise('750.50')).toBe(75050);
   expect(() => paise('750.005')).toThrow('at most two decimal places');
 });
+
+test('uncertain hold keeps its exact key through rate rejection before replay', async () => {
+  const { domain, pending } = await import('../apps/web/app/api');
+  fetchMock
+    .mockResolvedValueOnce(response(200, { csrf_token: 'csrf' }))
+    .mockRejectedValueOnce(new TypeError('Response lost'));
+  await expect(domain('/holds', { selection: 'fixture' })).rejects.toThrow('Response lost');
+  const original = pending();
+  fetchMock.mockResolvedValueOnce(
+    response(429, {
+      error: { code: 'RATE_LIMITED', message: 'Wait before retrying.', retryable: false },
+    }),
+  );
+  await expect(domain('/holds', { selection: 'fixture' })).rejects.toMatchObject({
+    code: 'RATE_LIMITED',
+  });
+  expect(pending()).toEqual(original);
+  fetchMock.mockResolvedValueOnce(response(201, { hold_id: 'previously-committed-hold' }));
+  await expect(domain('/holds', { selection: 'fixture' })).resolves.toEqual({
+    hold_id: 'previously-committed-hold',
+  });
+  expect(pending()).toBeNull();
+  const calls = fetchMock.mock.calls.filter(([, options]) => options?.method === 'POST');
+  expect(calls).toHaveLength(3);
+  for (const [, options] of calls)
+    expect((options!.headers as Record<string, string>)['Idempotency-Key']).toBe(original!.key);
+});

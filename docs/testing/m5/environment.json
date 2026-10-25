@@ -1,0 +1,73 @@
+{
+  "starting_head": "9353c6313ffd482f3cd4c9ca26f36ac48630a20b",
+  "initial_tree": "clean",
+  "remote_main_verified": true,
+  "host_kernel": "6.18.54.1-microsoft-standard-WSL2",
+  "cpu": "AMD Ryzen 5 5500U with Radeon Graphics",
+  "logical_cpus": 12,
+  "memory": [
+    "MemTotal:        3660600 kB",
+    "SwapTotal:       1048576 kB"
+  ],
+  "dependencies": {
+    "@nestjs/common": "11.2.8",
+    "@nestjs/core": "11.2.8",
+    "@nestjs/platform-express": "11.2.8",
+    "argon2": "0.45.1",
+    "libphonenumber-js": "1.13.15",
+    "next": "16.4.2",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "redis": "5.12.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "4.6.7"
+  },
+  "dev_dependencies": {
+    "@playwright/test": "1.64.1",
+    "@types/express": "5.0.6",
+    "@types/jest": "30.0.0",
+    "@types/node": "24.19.2",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/supertest": "7.2.1",
+    "jest": "30.5.2",
+    "node-pg-migrate": "8.0.4",
+    "prettier": "3.9.10",
+    "supertest": "7.3.1",
+    "ts-jest": "29.4.15",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  },
+  "initial_running_containers": [],
+  "topology": "explicit round-robin request routing from same-host driver over Docker bridge, no affinity/retries; no proxy, TLS or WAN",
+  "notes": "CPU quotas are shared-host limits, not reservations. See compose.m5.yaml and measured metadata for enforced limits.",
+  "docker": "29.3.1",
+  "compose": "5.1.1",
+  "storage": "Docker local volume on WSL2 ext4 virtual disk; physical drive/thermal state uncontrolled",
+  "measured_image": "sha256:bf7c5f5b57ef2dc70a48c5d9e509cf4734462bf305a9bfc847d4b093b8afe972",
+  "release_image": "sha256:dc33d086b51529eadbef9ca949fe7563c8485d5681990b7c41ad819b956c9b1a",
+  "measured_source_manifest": "measured-source.sha256",
+  "measured_to_current_mapping": {
+    "apps/web/app/api.ts": "docs/testing/m5/measured-web-api.ts.txt",
+    "tests/client-retry.test.ts": "docs/testing/m5/measured-client-retry.test.ts.txt",
+    "scripts/perf/summarize-m5.py": "docs/testing/m5/measured-summarize-m5.py.txt",
+    "apps/web/next-env.d.ts": "docs/testing/m5/measured-next-env.d.ts.txt"
+  },
+  "release_server_js_matches_measured": true,
+  "redis_default_demo": "not provisioned; experimental flags off",
+  "paid_cloud_resources": false,
+  "commit_push": false,
+  "cleanup": {
+    "verified": true,
+    "remaining_running_containers": 0,
+    "remaining_m5_networks": 0,
+    "demo_volume": "ticketflow_postgres_data preserved",
+    "disposable_m5_volume": "ticketflow-m5_m5_data removed",
+    "local_measured_image": "ticketflow:m5-measured retained",
+    "git_staged_changes": 0,
+    "commit_push": false
+  }
+}

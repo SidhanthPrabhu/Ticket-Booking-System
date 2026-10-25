@@ -1,0 +1,401 @@
+{
+  "cohort": "limiter-recovered",
+  "repetition": 1,
+  "initial": {
+    "users": 513,
+    "sessions": 512,
+    "events": 1,
+    "performances": 1,
+    "inventory_pools": 2,
+    "performance_seats": 2,
+    "holds": 0,
+    "bookings": 0,
+    "payment_attempts": 0,
+    "simulator_outcomes": 0,
+    "payment_events": 0,
+    "compensations": 0,
+    "transition_history": 0,
+    "idempotency_records": 0,
+    "holds_by_state": [],
+    "bookings_by_status": []
+  },
+  "snapshot": {
+    "users": 513,
+    "sessions": 512,
+    "events": 1,
+    "performances": 1,
+    "inventory_pools": 2,
+    "performance_seats": 2,
+    "holds": 1,
+    "bookings": 0,
+    "payment_attempts": 0,
+    "simulator_outcomes": 0,
+    "payment_events": 0,
+    "compensations": 0,
+    "transition_history": 1,
+    "idempotency_records": 13,
+    "holds_by_state": [
+      {
+        "state": "ACTIVE",
+        "n": 1
+      }
+    ],
+    "bookings_by_status": []
+  },
+  "elapsed_ms": 624.8602799999999,
+  "requests": 100,
+  "shared_budget_probe": {
+    "requests": [
+      {
+        "status": 201,
+        "limiter": "allowed",
+        "api": 0
+      },
+      {
+        "status": 409,
+        "limiter": "allowed",
+        "api": 1
+      },
+      {
+        "status": 409,
+        "limiter": "allowed",
+        "api": 0
+      },
+      {
+        "status": 409,
+        "limiter": "allowed",
+        "api": 1
+      },
+      {
+        "status": 409,
+        "limiter": "allowed",
+        "api": 0
+      },
+      {
+        "status": 409,
+        "limiter": "allowed",
+        "api": 1
+      },
+      {
+        "status": 409,
+        "limiter": "allowed",
+        "api": 0
+      },
+      {
+        "status": 409,
+        "limiter": "allowed",
+        "api": 1
+      },
+      {
+        "status": 409,
+        "limiter": "allowed",
+        "api": 0
+      },
+      {
+        "status": 409,
+        "limiter": "allowed",
+        "api": 1
+      },
+      {
+        "status": 429,
+        "limiter": null,
+        "api": 0
+      },
+      {
+        "status": 429,
+        "limiter": null,
+        "api": 1
+      }
+    ],
+    "counter": "12",
+    "ttl_ms": 9534
+  },
+  "limiter_counts": {
+    "allowed": 10,
+    "disabled": 0,
+    "fail-open": 3
+  },
+  "latency_ms": {
+    "n": 100,
+    "p50": 471.1475840000003,
+    "p95": 554.095225,
+    "p99": 577.0336690000004,
+    "max": 581.2899299999999
+  },
+  "outcomes": {
+    "success": 1,
+    "business_conflict": 12,
+    "rate_limited": 87,
+    "system_error": 0
+  },
+  "routing": [
+    "http://api:3001/api/v1",
+    "http://api-b:3001/api/v1"
+  ],
+  "instance_counts": {
+    "api-a": 50,
+    "api-b": 50
+  },
+  "statements": [
+    {
+      "query": "SELECT role,account_status FROM users WHERE id=$1 FOR NO KEY UPDATE",
+      "calls": 13,
+      "total_exec_time": 1516.1353960000001,
+      "rows": 13
+    },
+    {
+      "query": "INSERT INTO idempotency_records(id,buyer_id,operation,key,request_fingerprint) VALUES($1,$2,$3,$4,$5) ON CONFLICT(buyer_id,operation,key) DO NOTHING",
+      "calls": 13,
+      "total_exec_time": 9.459874000000001,
+      "rows": 13
+    },
+    {
+      "query": "SELECT u.*,s.id AS session_id,s.csrf_token_hash FROM sessions s JOIN users u ON u.id=s.user_id\n   WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp() AND u.account_status=$2",
+      "calls": 200,
+      "total_exec_time": 9.289397,
+      "rows": 200
+    },
+    {
+      "query": "UPDATE idempotency_records SET response_status=$1,response_body=$2,completed_at=clock_timestamp() WHERE id=$3",
+      "calls": 13,
+      "total_exec_time": 3.395731000000001,
+      "rows": 13
+    },
+    {
+      "query": "INSERT INTO hold_items(id,hold_id,pool_id,allocation_mode,performance_seat_id,quantity,section_label_snapshot,tier_label_snapshot,row_label_snapshot,seat_label_snapshot) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
+      "calls": 1,
+      "total_exec_time": 1.823498,
+      "rows": 1
+    },
+    {
+      "query": "INSERT INTO transition_history(id,target_kind,hold_id,actor_kind,actor_user_id,from_state,to_state,reason_code,request_id,source_payment_event_id) VALUES(gen_random_uuid(),$1,$2,$3,$4,$5,$6,$7,$8,$9)",
+      "calls": 1,
+      "total_exec_time": 1.5718310000000002,
+      "rows": 1
+    },
+    {
+      "query": "INSERT INTO holds(id,created_at,buyer_id,performance_id,pool_id,allocation_mode,quantity,state,unit_price_minor,subtotal_minor,total_minor,currency,expires_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$11,$8,$9,$9,$12,$10,$2)",
+      "calls": 1,
+      "total_exec_time": 1.126007,
+      "rows": 1
+    },
+    {
+      "query": "SELECT * FROM idempotency_records WHERE buyer_id=$1 AND operation=$2 AND key=$3 FOR UPDATE",
+      "calls": 13,
+      "total_exec_time": 0.512356,
+      "rows": 13
+    },
+    {
+      "query": "SELECT * FROM inventory_pools WHERE id=$1 FOR UPDATE",
+      "calls": 13,
+      "total_exec_time": 0.428464,
+      "rows": 13
+    },
+    {
+      "query": "SELECT * FROM performances WHERE id=$1",
+      "calls": 13,
+      "total_exec_time": 0.35773400000000005,
+      "rows": 13
+    },
+    {
+      "query": "UPDATE inventory_pools SET available=available-$1,held=held+$1,updated_at=$2 WHERE id=$3",
+      "calls": 1,
+      "total_exec_time": 0.291466,
+      "rows": 1
+    },
+    {
+      "query": "SELECT id FROM holds WHERE buyer_id=$1 AND performance_id=$2 AND state IN ($3 /*, ... */)",
+      "calls": 13,
+      "total_exec_time": 0.275144,
+      "rows": 12
+    },
+    {
+      "query": "SET LOCAL statement_timeout=$1",
+      "calls": 13,
+      "total_exec_time": 0.21891699999999997,
+      "rows": 0
+    },
+    {
+      "query": "SET LOCAL idle_in_transaction_session_timeout=$1",
+      "calls": 13,
+      "total_exec_time": 0.178371,
+      "rows": 0
+    },
+    {
+      "query": "SELECT id FROM holds WHERE buyer_id=$1 AND performance_id=$2 AND state IN ($3 /*, ... */) AND expires_at<=clock_timestamp()",
+      "calls": 13,
+      "total_exec_time": 0.177046,
+      "rows": 0
+    },
+    {
+      "query": "SET LOCAL lock_timeout=$1",
+      "calls": 13,
+      "total_exec_time": 0.17312999999999998,
+      "rows": 0
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM sessions",
+      "calls": 1,
+      "total_exec_time": 0.163417,
+      "rows": 1
+    },
+    {
+      "query": "SELECT pg_stat_statements_reset()",
+      "calls": 1,
+      "total_exec_time": 0.129522,
+      "rows": 1
+    },
+    {
+      "query": "SELECT clock_timestamp() AS now",
+      "calls": 13,
+      "total_exec_time": 0.11170100000000001,
+      "rows": 13
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM users",
+      "calls": 1,
+      "total_exec_time": 0.077253,
+      "rows": 1
+    },
+    {
+      "query": "SELECT id FROM payment_events WHERE processing_state=$1 ORDER BY received_at,id LIMIT $2",
+      "calls": 1,
+      "total_exec_time": 0.061751,
+      "rows": 0
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM transition_history",
+      "calls": 1,
+      "total_exec_time": 0.044052,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM idempotency_records",
+      "calls": 1,
+      "total_exec_time": 0.041767,
+      "rows": 1
+    },
+    {
+      "query": "SELECT state,count(*)::int AS n FROM holds GROUP BY state ORDER BY state",
+      "calls": 1,
+      "total_exec_time": 0.033897,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM holds",
+      "calls": 1,
+      "total_exec_time": 0.03379,
+      "rows": 1
+    },
+    {
+      "query": "SELECT id FROM holds WHERE state IN ($1 /*, ... */) AND expires_at<=clock_timestamp() ORDER BY expires_at,id LIMIT $2",
+      "calls": 1,
+      "total_exec_time": 0.030581999999999998,
+      "rows": 0
+    },
+    {
+      "query": "SELECT s.label AS section_label,t.label AS tier_label FROM sections s JOIN tiers t ON t.id=$1 WHERE s.id=$2",
+      "calls": 1,
+      "total_exec_time": 0.029359,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM inventory_pools",
+      "calls": 1,
+      "total_exec_time": 0.027024,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM performances",
+      "calls": 1,
+      "total_exec_time": 0.025877999999999998,
+      "rows": 1
+    },
+    {
+      "query": "SELECT id FROM compensations WHERE state=$1 ORDER BY created_at,id LIMIT $2",
+      "calls": 1,
+      "total_exec_time": 0.025593,
+      "rows": 0
+    },
+    {
+      "query": "SELECT id FROM simulator_outcomes WHERE first_delivered_at IS NULL AND due_at<=clock_timestamp() ORDER BY due_at,id LIMIT $1",
+      "calls": 1,
+      "total_exec_time": 0.025497,
+      "rows": 0
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM performance_seats",
+      "calls": 1,
+      "total_exec_time": 0.022068,
+      "rows": 1
+    },
+    {
+      "query": "COMMIT",
+      "calls": 13,
+      "total_exec_time": 0.02132,
+      "rows": 0
+    },
+    {
+      "query": "BEGIN",
+      "calls": 13,
+      "total_exec_time": 0.020867000000000004,
+      "rows": 0
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM events",
+      "calls": 1,
+      "total_exec_time": 0.020469,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM simulator_outcomes",
+      "calls": 1,
+      "total_exec_time": 0.018016,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM payment_events",
+      "calls": 1,
+      "total_exec_time": 0.017691000000000002,
+      "rows": 1
+    },
+    {
+      "query": "SELECT coalesce(sum(quantity),$1)::int AS n FROM holds WHERE buyer_id=$2 AND performance_id=$3 AND state IN ($4 /*, ... */)",
+      "calls": 1,
+      "total_exec_time": 0.01768,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM compensations",
+      "calls": 1,
+      "total_exec_time": 0.015091,
+      "rows": 1
+    },
+    {
+      "query": "SELECT status,count(*)::int AS n,sum(quantity)::int AS tickets FROM bookings GROUP BY status ORDER BY status",
+      "calls": 1,
+      "total_exec_time": 0.014628,
+      "rows": 0
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM payment_attempts",
+      "calls": 1,
+      "total_exec_time": 0.014617999999999999,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM bookings",
+      "calls": 1,
+      "total_exec_time": 0.012249000000000001,
+      "rows": 1
+    }
+  ],
+  "redis": {
+    "info": "# Server\r\nredis_version:7.4.2\r\nredis_git_sha1:00000000\r\nredis_git_dirty:0\r\nredis_build_id:9bc0dc34e778d2e\r\nredis_mode:standalone\r\nos:Linux 6.18.54.1-microsoft-standard-WSL2 x86_64\r\narch_bits:64\r\nmonotonic_clock:POSIX clock_gettime\r\nmultiplexing_api:epoll\r\natomicvar_api:c11-builtin\r\ngcc_version:12.2.0\r\nprocess_id:1\r\nprocess_supervised:no\r\nrun_id:95ae4a4cdfd3566a8514e477ca3df8ed39ddbb3d\r\ntcp_port:6379\r\nserver_time_usec:1792907085801119\r\nuptime_in_seconds:7\r\nuptime_in_days:0\r\nhz:10\r\nconfigured_hz:10\r\nlru_clock:14522189\r\nexecutable:/data/redis-server\r\nconfig_file:\r\nio_threads_active:0\r\nlistener0:name=tcp,bind=*,bind=-::*,port=6379\r\n\r\n# Clients\r\nconnected_clients:4\r\ncluster_connections:0\r\nmaxclients:10000\r\nclient_recent_max_input_buffer:20480\r\nclient_recent_max_output_buffer:0\r\nblocked_clients:0\r\ntracking_clients:0\r\npubsub_clients:0\r\nwatching_clients:0\r\nclients_in_timeout_table:0\r\ntotal_watched_keys:0\r\ntotal_blocking_keys:0\r\ntotal_blocking_keys_on_nokey:0\r\n\r\n# Memory\r\nused_memory:1236640\r\nused_memory_human:1.18M\r\nused_memory_rss:11440128\r\nused_memory_rss_human:10.91M\r\nused_memory_peak:1236640\r\nused_memory_peak_human:1.18M\r\nused_memory_peak_perc:100.19%\r\nused_memory_overhead:994360\r\nused_memory_startup:946440\r\nused_memory_dataset:242280\r\nused_memory_dataset_perc:83.49%\r\nallocator_allocated:1950320\r\nallocator_active:2306048\r\nallocator_resident:6803456\r\nallocator_muzzy:0\r\ntotal_system_memory:3748454400\r\ntotal_system_memory_human:3.49G\r\nused_memory_lua:34816\r\nused_memory_vm_eval:34816\r\nused_memory_lua_human:34.00K\r\nused_memory_scripts_eval:312\r\nnumber_of_cached_scripts:1\r\nnumber_of_functions:0\r\nnumber_of_libraries:0\r\nused_memory_vm_functions:32768\r\nused_memory_vm_total:67584\r\nused_memory_vm_total_human:66.00K\r\nused_memory_functions:192\r\nused_memory_scripts:504\r\nused_memory_scripts_human:504B\r\nmaxmemory:67108864\r\nmaxmemory_human:64.00M\r\nmaxmemory_policy:noeviction\r\nallocator_frag_ratio:1.17\r\nallocator_frag_bytes:247760\r\nallocator_rss_ratio:2.95\r\nallocator_rss_bytes:4497408\r\nrss_overhead_ratio:1.68\r\nrss_overhead_bytes:4636672\r\nmem_fragmentation_ratio:9.57\r\nmem_fragmentation_bytes:10244160\r\nmem_not_counted_for_evict:0\r\nmem_replication_backlog:0\r\nmem_total_replication_buffers:0\r\nmem_clients_slaves:0\r\nmem_clients_normal:46728\r\nmem_cluster_links:0\r\nmem_aof_buffer:0\r\nmem_allocator:jemalloc-5.3.0\r\nmem_overhead_db_hashtable_rehashing:0\r\nactive_defrag_running:0\r\nlazyfree_pending_objects:0\r\nlazyfreed_objects:0\r\n\r\n# Persistence\r\nloading:0\r\nasync_loading:0\r\ncurrent_cow_peak:0\r\ncurrent_cow_size:0\r\ncurrent_cow_size_age:0\r\ncurrent_fork_perc:0.00\r\ncurrent_save_keys_processed:0\r\ncurrent_save_keys_total:0\r\nrdb_changes_since_last_save:115\r\nrdb_bgsave_in_progress:0\r\nrdb_last_save_time:1792907078\r\nrdb_last_bgsave_status:ok\r\nrdb_last_bgsave_time_sec:-1\r\nrdb_current_bgsave_time_sec:-1\r\nrdb_saves:0\r\nrdb_last_cow_size:0\r\nrdb_last_load_keys_expired:0\r\nrdb_last_load_keys_loaded:0\r\naof_enabled:0\r\naof_rewrite_in_progress:0\r\naof_rewrite_scheduled:0\r\naof_last_rewrite_time_sec:-1\r\naof_current_rewrite_time_sec:-1\r\naof_last_bgrewrite_status:ok\r\naof_rewrites:0\r\naof_rewrites_consecutive_failures:0\r\naof_last_write_status:ok\r\naof_last_cow_size:0\r\nmodule_fork_in_progress:0\r\nmodule_fork_last_cow_size:0\r\n\r\n# Stats\r\ntotal_connections_received:6\r\ntotal_commands_processed:354\r\ninstantaneous_ops_per_sec:212\r\ntotal_net_input_bytes:27273\r\ntotal_net_output_bytes:1861\r\ntotal_net_repl_input_bytes:0\r\ntotal_net_repl_output_bytes:0\r\ninstantaneous_input_kbps:16.13\r\ninstantaneous_output_kbps:1.09\r\ninstantaneous_input_repl_kbps:0.00\r\ninstantaneous_output_repl_kbps:0.00\r\nrejected_connections:0\r\nsync_full:0\r\nsync_partial_ok:0\r\nsync_partial_err:0\r\nexpired_subkeys:0\r\nexpired_keys:0\r\nexpired_stale_perc:0.00\r\nexpired_time_cap_reached_count:0\r\nexpire_cycle_cpu_milliseconds:0\r\nevicted_keys:0\r\nevicted_clients:0\r\nevicted_scripts:0\r\ntotal_eviction_exceeded_time:0\r\ncurrent_eviction_exceeded_time:0\r\nkeyspace_hits:114\r\nkeyspace_misses:0\r\npubsub_channels:0\r\npubsub_patterns:0\r\npubsubshard_channels:0\r\nlatest_fork_usec:0\r\ntotal_forks:0\r\nmigrate_cached_sockets:0\r\nslave_expires_tracked_keys:0\r\nactive_defrag_hits:0\r\nactive_defrag_misses:0\r\nactive_defrag_key_hits:0\r\nactive_defrag_key_misses:0\r\ntotal_active_defrag_time:0\r\ncurrent_active_defrag_time:0\r\ntracking_total_keys:0\r\ntracking_total_items:0\r\ntracking_total_prefixes:0\r\nunexpected_error_replies:0\r\ntotal_error_replies:0\r\ndump_payload_sanitizations:0\r\ntotal_reads_processed:57\r\ntotal_writes_processed:54\r\nio_threaded_reads_processed:0\r\nio_threaded_writes_processed:0\r\nclient_query_buffer_limit_disconnections:0\r\nclient_output_buffer_limit_disconnections:0\r\nreply_buffer_shrinks:4\r\nreply_buffer_expands:0\r\neventloop_cycles:139\r\neventloop_duration_sum:39906\r\neventloop_duration_cmd_sum:3808\r\ninstantaneous_eventloop_cycles_per_sec:39\r\ninstantaneous_eventloop_duration_usec:293\r\nacl_access_denied_auth:0\r\nacl_access_denied_cmd:0\r\nacl_access_denied_key:0\r\nacl_access_denied_channel:0\r\n\r\n# Replication\r\nrole:master\r\nconnected_slaves:0\r\nmaster_failover_state:no-failover\r\nmaster_replid:2bebd03ec9594fd1eedbed83caed44d3b711bcbc\r\nmaster_replid2:0000000000000000000000000000000000000000\r\nmaster_repl_offset:0\r\nsecond_repl_offset:-1\r\nrepl_backlog_active:0\r\nrepl_backlog_size:1048576\r\nrepl_backlog_first_byte_offset:0\r\nrepl_backlog_histlen:0\r\n\r\n# CPU\r\nused_cpu_sys:0.067874\r\nused_cpu_user:0.072116\r\nused_cpu_sys_children:0.001041\r\nused_cpu_user_children:0.010541\r\nused_cpu_sys_main_thread:0.059450\r\nused_cpu_user_main_thread:0.072189\r\n\r\n# Modules\r\n\r\n# Errorstats\r\n\r\n# Cluster\r\ncluster_enabled:0\r\n\r\n# Keyspace\r\ndb0:keys=1,expires=1,avg_ttl=9903,subexpiry=0\r\n",
+    "keys": 1
+  },
+  "reconciliation": {
+    "consistent": true,
+    "violations": []
+  }
+}

@@ -82,7 +82,7 @@ Booking is created at checkout, not during a bare hold. A terminal hold never re
 Use READ COMMITTED for mutations with explicit row locks. Every mutation path (API, worker, payment handler) follows this order:
 
 1. For buyer API mutations, reserve/lock the scoped idempotency record. Identical retries wait for and replay the committed response; conflicting payloads return conflict. Workers do not acquire these rows later.
-2. Lock the buyer row. It serializes the one-hold rule and cumulative six-ticket check across API instances.
+2. Lock the buyer row with `FOR NO KEY UPDATE`. It serializes the one-hold rule and cumulative six-ticket check across API instances.
 3. Lock the inventory_pool row. For future multi-pool work, sort IDs; current design permits only one pool.
 4. Lock the hold if it exists, then selected/current-owned performance_seat rows sorted by ID.
 5. Lock existing payment_attempt, booking, inbox/compensation records in that order, where relevant. Checkout also validates expected_profile_version while holding the buyer lock and copies contact fields into the new booking. No inbox/attempt claim lock is taken before the buyer/pool locks.
@@ -126,3 +126,6 @@ Unknown payments remain pending until a durable simulator outcome is recovered; 
 The locking proposal follows [PostgreSQL row locks and deadlocks](https://www.postgresql.org/docs/18/explicit-locking.html). `clock_timestamp()` differs from transaction-start timestamps; see [PostgreSQL current date/time](https://www.postgresql.org/docs/18/functions-datetime.html). Cross-table assertions need more than row CHECKs; see [PostgreSQL constraints](https://www.postgresql.org/docs/18/ddl-constraints.html). All statements in a transaction must use [one node-postgres client](https://node-postgres.com/features/transactions).
 
 M2 provides initial runtime evidence for this design; it does not complete concurrency/crash proof. The [matrix](testing/concurrency-and-failure-matrix.md) specifies required evidence.
+
+
+M5 lock-mode clarification: buyer-row non-key locks are compatible with FK KEY SHARE taken by idempotency/session/history INSERTs. Competing buyer mutations still serialize. Using FOR UPDATE here created a reproducible FK-lock upgrade cycle under simultaneous same-buyer requests (H-019). Buyer primary keys/email remain immutable through these runtime paths; a future key-edit/delete operation requires reviewing these lock assumptions. Inventory pool/hold/seat locks retain their existing modes.

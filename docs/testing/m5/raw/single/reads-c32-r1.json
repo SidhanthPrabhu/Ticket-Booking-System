@@ -1,0 +1,225 @@
+{
+  "name": "reads-c32-r1",
+  "recorded_at": "2026-10-25T05:13:53.161Z",
+  "cohort": "single",
+  "routing": [
+    "http://api:3001/api/v1"
+  ],
+  "instance_counts": {
+    "api-a": 10142
+  },
+  "cache_counts": {
+    "hit": 0,
+    "miss": 0,
+    "bypass": 0,
+    "disabled": 4058
+  },
+  "profile": "reads",
+  "concurrency": 32,
+  "repetition": 1,
+  "admission_ms": 30000,
+  "warmup_ms": 5000,
+  "model": "closed, zero think time; sequential requests within each journey; no automatic retries",
+  "initial": {
+    "users": 513,
+    "sessions": 512,
+    "events": 48,
+    "performances": 48,
+    "inventory_pools": 96,
+    "performance_seats": 11520,
+    "holds": 0,
+    "bookings": 0,
+    "payment_attempts": 0,
+    "simulator_outcomes": 0,
+    "payment_events": 0,
+    "compensations": 0,
+    "transition_history": 0,
+    "idempotency_records": 0,
+    "holds_by_state": [],
+    "bookings_by_status": []
+  },
+  "warmup": {
+    "requests": 1295,
+    "drain": {
+      "ms": 2.6214709999985644,
+      "backlog": {
+        "attempts": 0,
+        "inbox": 0,
+        "compensation": 0,
+        "live": 0
+      }
+    }
+  },
+  "before": {
+    "users": 513,
+    "sessions": 512,
+    "events": 48,
+    "performances": 48,
+    "inventory_pools": 96,
+    "performance_seats": 11520,
+    "holds": 0,
+    "bookings": 0,
+    "payment_attempts": 0,
+    "simulator_outcomes": 0,
+    "payment_events": 0,
+    "compensations": 0,
+    "transition_history": 0,
+    "idempotency_records": 0,
+    "holds_by_state": [],
+    "bookings_by_status": []
+  },
+  "at_window_end": {
+    "users": 513,
+    "sessions": 512,
+    "events": 48,
+    "performances": 48,
+    "inventory_pools": 96,
+    "performance_seats": 11520,
+    "holds": 0,
+    "bookings": 0,
+    "payment_attempts": 0,
+    "simulator_outcomes": 0,
+    "payment_events": 0,
+    "compensations": 0,
+    "transition_history": 0,
+    "idempotency_records": 0,
+    "holds_by_state": [],
+    "bookings_by_status": []
+  },
+  "final": {
+    "users": 513,
+    "sessions": 512,
+    "events": 48,
+    "performances": 48,
+    "inventory_pools": 96,
+    "performance_seats": 11520,
+    "holds": 0,
+    "bookings": 0,
+    "payment_attempts": 0,
+    "simulator_outcomes": 0,
+    "payment_events": 0,
+    "compensations": 0,
+    "transition_history": 0,
+    "idempotency_records": 0,
+    "holds_by_state": [],
+    "bookings_by_status": []
+  },
+  "drain": {
+    "ms": 1.4345010000033653,
+    "backlog": {
+      "attempts": 0,
+      "inbox": 0,
+      "compensation": 0,
+      "live": 0
+    }
+  },
+  "elapsed_ms": 30112.298548000002,
+  "admitted_iterations": 10142,
+  "requests": 10142,
+  "http_responses_per_second": 336.8059061925584,
+  "successful_http_per_second": 336.8059061925584,
+  "accepted_pending_checkouts": 0,
+  "confirmed_bookings_during_window": 0,
+  "confirmed_bookings_after_drain": 0,
+  "latency_ms": {
+    "n": 10142,
+    "p50": 87.36004500000126,
+    "p95": 168.80443200000082,
+    "p99": 209.22596799999883,
+    "max": 283.39094099999784
+  },
+  "by_operation": {
+    "promotions/success": {
+      "n": 1015,
+      "p50": 54.365311999998085,
+      "p95": 116.09542400000646,
+      "p99": 163.7511580000064,
+      "max": 194.36611000000266
+    },
+    "catalog/success": {
+      "n": 1015,
+      "p50": 54.90016699999978,
+      "p95": 117.07250800000111,
+      "p99": 167.70229200000176,
+      "max": 187.69627899999978
+    },
+    "map/success": {
+      "n": 1014,
+      "p50": 90.8307730000015,
+      "p95": 176.44067799999902,
+      "p99": 209.05480199999874,
+      "max": 268.6437869999936
+    },
+    "availability/success": {
+      "n": 6084,
+      "p50": 91.19783499999903,
+      "p95": 173.08314199999586,
+      "p99": 211.52090300000418,
+      "max": 283.39094099999784
+    },
+    "event/success": {
+      "n": 1014,
+      "p50": 101.49018599999908,
+      "p95": 193.88939899999968,
+      "p99": 223.12221500000305,
+      "max": 277.4260760000034
+    }
+  },
+  "classifications": {
+    "success": 10142
+  },
+  "statuses": {
+    "200": 10142
+  },
+  "codes": {},
+  "redis_before": {
+    "enabled": false
+  },
+  "redis_after": {
+    "enabled": false
+  },
+  "database_delta": {
+    "xact_commit": 11512,
+    "xact_rollback": 0,
+    "blks_read": 10,
+    "blks_hit": 1666102,
+    "tup_returned": 88112840,
+    "tup_fetched": 67112,
+    "tup_inserted": 0,
+    "tup_updated": 0,
+    "tup_deleted": 0,
+    "temp_files": 0,
+    "temp_bytes": 0,
+    "deadlocks": 0,
+    "blk_read_time": 2.218999999999994,
+    "blk_write_time": 0.18400000000019645
+  },
+  "lock_samples": 282,
+  "samples_with_lock_waiters": 0,
+  "max_lock_waiters": 0,
+  "max_active_backends": 7,
+  "generator": {
+    "cpu_us": {
+      "user": 17508250,
+      "system": 1530129
+    },
+    "event_loop_utilization": 0.4870626958174219,
+    "event_loop_delay_ms": {
+      "p50": 10.346495,
+      "p99": 52.199423,
+      "max": 81.199103
+    },
+    "rss_bytes": 159944704
+  },
+  "pending_to_confirmed_ms": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+  },
+  "reconciliation": {
+    "consistent": true,
+    "violations": []
+  }
+}

@@ -143,9 +143,10 @@ export class Identity {
       csrf = random();
     await this.db.transaction(async (c) => {
       const locked = (
-        await c.query('SELECT account_status,password_hash FROM users WHERE id=$1 FOR UPDATE', [
-          user.id,
-        ])
+        await c.query(
+          'SELECT account_status,password_hash FROM users WHERE id=$1 FOR NO KEY UPDATE',
+          [user.id],
+        )
       ).rows[0];
       if (locked.account_status !== 'ACTIVE' || locked.password_hash !== user.password_hash)
         fail(401, 'UNAUTHENTICATED', 'Sign in again.');
@@ -193,7 +194,8 @@ export class Identity {
       phone = parsed.number;
     }
     return this.db.transaction(async (c) => {
-      const u = (await c.query('SELECT * FROM users WHERE id=$1 FOR UPDATE', [userId])).rows[0];
+      const u = (await c.query('SELECT * FROM users WHERE id=$1 FOR NO KEY UPDATE', [userId]))
+        .rows[0];
       if (u.account_status !== 'ACTIVE') fail(401, 'UNAUTHENTICATED', 'Sign in to continue.');
       if (u.profile_version !== input.expected_profile_version)
         fail(409, 'PROFILE_CHANGED', 'Contact information changed; reload it before saving.');

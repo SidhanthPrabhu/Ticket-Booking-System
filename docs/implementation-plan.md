@@ -1,6 +1,6 @@
 # Implementation plan and progress
 
-Updated: 2026-10-24. Current milestone: **M4 — Single-instance performance baseline (Done)**. M3, M2 and the ADR-007 product extension are complete.
+Updated: 2026-10-25. Current milestone: **M5 — Multi-instance and Redis evaluation (Done)**. M4, M3, M2 and the ADR-007 product extension are complete.
 
 The user authorized moving to M1 on 2026-10-23 after accepting the scope/stack and adding the seat-map requirement. The M0 planning baseline is carried forward; unsupplied scheduling/budget constraints and numerical performance SLOs are deferred, not silently filled in. The user approved all eight revised M1 checklist items on 2026-10-23. M1 is complete. M2 source, migrations and UI are implemented; runtime and packaged-demo verification passed as recorded below.
 
@@ -8,7 +8,7 @@ The user authorized moving to M1 on 2026-10-23 after accepting the scope/stack a
 
 Maintain [the milestone learning guide](learning-guides.md) as part of milestone work. Add preparation at milestone start, update it when new concepts or hurdles are covered, and review it before marking that milestone Done. Use articles, online guides and YouTube lectures only; no books or book chapters. Include a reading order, what to focus on, relevant project code/design and a small understanding checkpoint. Record the update in the journal. Project completion does not imply the user has studied the resources.
 
-As of 2026-10-24, M0–M2 resources are backfilled, M3 resources cover its executed concurrency/recovery work, M4 resources cover the executed baseline and actual SQL/orchestration hurdles, and M5–M9 remain explicitly future/deferred topics. Project completion does not imply personal reading or mastery.
+As of 2026-10-24, M0–M2 resources are backfilled, M3 resources cover its executed concurrency/recovery work, M4 resources cover the executed baseline and actual SQL/orchestration hurdles, M5 resources cover its executed experiments, and M6–M9 remain explicitly future/deferred topics. Project completion does not imply personal reading or mastery.
 
 ## Post-M2 dependency maintenance — 2026-10-24
 
@@ -38,7 +38,7 @@ M0 handoff: accepted choices and rationale remain in the decision records. Seat-
 | M2 | Minimal catalog → hold → simulated checkout → persisted booking UI/API with tiered seat map and standing quantities; ownership tests | Done — 27 PostgreSQL + 3 client tests, 5 Chromium flows, clean build and reconciliation |
 | M3 | Real-database concurrency, idempotency, expiry/payment races, restart, overlapping seat-set conflicts, standing capacity, and reconciliation tests | Done — 71 M3 PostgreSQL cases passed twice; 108 full regressions, 9 Chromium flows, build/type/format, inventory/history reconciliation; [evidence](testing/m3-concurrency-and-recovery.md) |
 | M4 | One-instance baseline with raw results, workload/hardware disclosure, and inventory reconciliation | Done — 18 load runs + 3 repeated recovery trials; 116,532 responses, zero system errors/timeouts; per-run inventory/history reconciliation; [evidence](testing/m4-performance-baseline.md) |
-| M5 | Multi-instance tests; evaluate Redis caching/shared rate limiting with measured benefit and outage tests | Not started |
+| M5 | Multi-instance tests; evaluate Redis caching/shared rate limiting with measured benefit and outage tests | Done — 45 load trials, 12 limiter bursts, 3 recovery trials; [evidence](testing/m5-multi-instance-and-redis.md) |
 | M6 | D-05 accepted, versioned policy corpus, evaluated retrieval and cited answers | Not started |
 | M7 | Evaluated, permission-controlled buyer concierge and explicitly approved booking actions | Not started |
 | M8 | Optional forecasting with suitable data and baseline evaluation | Deferred |
@@ -59,7 +59,7 @@ The design walkthrough covers overlapping seats, lock-wait expiry, late success 
 
 ## Next action
 
-M4 is complete. M5 remains Not started and requires a new user request. Preserve ADR-007 and the demo database; no Redis, multi-instance/cloud work or commit/push is authorized by M4.
+M5 completed on 2026-10-25 after a comparable no-Redis multi-API baseline, separate cache/limiter experiments, failure/recovery checks and final source/evidence review. Preserve ADR-007 and demo data. M6, paid/cloud resources and commit/push remain outside scope.
 
 ## Scope revision — 2026-10-23
 
@@ -125,3 +125,22 @@ User-authorized scope is recorded in [ADR-007](adr/007-event-studio-and-booking-
 | Reviewed results, raw retention, exact commands/hashes, learning/hurdles/journal/ignore update | Done — [M4 report](testing/m4-performance-baseline.md), reviewed JSON, raw evidence, manifests and maintained learning/hurdles/journal/ignore records |
 
 M4 marked Done only after all repetitions, reconciliation, evidence review and cleanup checks passed. The disposable M4 stacks/volume are removed; original demo volume and pre-existing M2 test database remain. M5/Redis/multiple API instances/cloud/commit/push remain outside this request.
+
+## M5 deliverables and exit — 2026-10-25
+
+| Check | Executed evidence |
+| --- | --- |
+| Git/design/M3/M4 review, isolation and demo preservation | Passed — M4 committed/pushed at `9353c63`; clean initial tree; guarded disposable M5 database |
+| Comparable no-Redis one/two-API behavior and resources | Passed — single, dual equal-total and dual added-resource controls; request routing reaches both instances |
+| Cross-instance authentication, ownership, replay, buyer/contact rules and contention | Passed — production-container checks, bootstrap on A/login on B/revocation, 72 process concurrency cases |
+| Repeated load/cache/limiter/outage attribution | Passed — 45 load trials, 296,966 responses, zero system errors/timeouts; 10,967 accepted pending checkouts all confirmed after drain |
+| Cache stale/invalidation/privacy/unavailable/recovery | Passed — public-only prototype, observed expiry/stale envelope rejection, generation invalidation, outage trials, same-API-process reconnect; no adoption benefit established |
+| Shared limiter and explicit failure policy | Passed — 12 bursts/1,200 requests, 502 expected 429s, shared budget probes; fail-open incidence and normal-load cost retained; product default off |
+| PostgreSQL durable expiry/recovery with Redis absent | Passed — three trials, 192 expired holds, 96 expired bookings/late successes/completed compensations, zero confirmations |
+| Inventory/history reconciliation and raw review | Passed — 108 primary snapshots plus correctness/CLI checks; independent complete-matrix validation |
+| Defect investigation and before/after evidence | Passed — H-018 interceptor, H-019 FK buyer-lock/pool classification, H-020 uncertain-key/429; failed attempts/source/traces retained; complete matrix repeated after server fix |
+| Final package/regressions/UI/static checks | Passed — 111/111 regressions, 9/9 Chromium, build/app+harness types/formatting; final server JS byte-identical to measured server |
+| Resources, commands, source/evidence, learning/hurdles/journal/ignore | Passed — 71 delivered/57 measured source hashes, 766 evidence hashes, complete raw validation, 252 local links, ignore/whitespace checks and milestone resources reviewed |
+| Cleanup | Passed — disposable stacks/volume removed, demo volume intact; no running containers, no staging/commit/push/cloud/M6 work |
+
+[Report](testing/m5-multi-instance-and-redis.md), [reviewed results](testing/m5-results.json), [checks](testing/m5/checks.json) and [raw evidence](testing/m5/raw) distinguish final-source trials, pre-fix results and deliberately failed probes. Catalog caching is not adopted; shared limiting remains an optional evaluation prototype. Default demo stays PostgreSQL-only. Numerical settings remain experiments, not accepted product policy. M5 is Done after all execution, evidence, documentation and cleanup checks passed. M6 remains Not started.

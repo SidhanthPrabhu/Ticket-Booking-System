@@ -1097,3 +1097,26 @@ test('C-25 lost committed release response replays without freeing inventory twi
     (await db.query('SELECT available,held FROM inventory_pools WHERE id=$1', [seated.id])).rows[0],
   ).toEqual({ available: 24, held: 0 });
 });
+
+test('M5 simultaneous idempotency FK locks do not deadlock buyer-lock acquisition', async () => {
+  await b.ready('buyer@example.test');
+  await Promise.all([
+    a.arm([{ name: 'idempotency.beforeBuyer', wait: true }]),
+    b.arm([{ name: 'idempotency.beforeBuyer', wait: true }]),
+  ]);
+  const first = a.http('POST', '/holds', body(standing, [], 2));
+  const second = b.http('POST', '/holds', body(standing, [], 2));
+  const gates = await Promise.all([
+    a.point('idempotency.beforeBuyer'),
+    b.point('idempotency.beforeBuyer'),
+  ]);
+  expect(gates[0].pid).not.toBe(gates[1].pid);
+  // Both INSERTs have completed and hold FK KEY SHARE locks before either buyer lock.
+  a.resume('idempotency.beforeBuyer');
+  b.resume('idempotency.beforeBuyer');
+  const outcomes = await Promise.all([first, second]);
+  expect(outcomes.map((r) => r.status).sort()).toEqual([201, 409]);
+  expect(outcomes.find((r) => r.status === 409)?.body.error.code).toBe('ACTIVE_HOLD_EXISTS');
+  expect(await count('holds')).toBe(1);
+  expect(await count('idempotency_records')).toBe(2);
+});

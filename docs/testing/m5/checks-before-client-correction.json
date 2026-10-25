@@ -1,0 +1,1201 @@
+{
+  "regression": {
+    "passed": 110,
+    "failed": 0,
+    "success": true,
+    "reported_seconds": 250.247,
+    "test_results": [
+      {
+        "name": "tests/concurrency.integration.test.ts",
+        "status": "passed",
+        "tests": [
+          {
+            "name": "C-01/C-04 last-seat race, independent API processes (repetition 1)",
+            "status": "passed",
+            "duration_ms": 7054
+          },
+          {
+            "name": "C-01/C-04 last-seat race, independent API processes (repetition 2)",
+            "status": "passed",
+            "duration_ms": 5840
+          },
+          {
+            "name": "C-01/C-04 last-seat race, independent API processes (repetition 3)",
+            "status": "passed",
+            "duration_ms": 4236
+          },
+          {
+            "name": "C-02 overlapping [A,B]/[B,C] selection rolls back entire loser (repetition 1)",
+            "status": "passed",
+            "duration_ms": 3692
+          },
+          {
+            "name": "C-02 overlapping [A,B]/[B,C] selection rolls back entire loser (repetition 2)",
+            "status": "passed",
+            "duration_ms": 2737
+          },
+          {
+            "name": "C-02 overlapping [A,B]/[B,C] selection rolls back entire loser (repetition 3)",
+            "status": "passed",
+            "duration_ms": 1249
+          },
+          {
+            "name": "C-03 standing 3+3 exceeds capacity five (repetition 1)",
+            "status": "passed",
+            "duration_ms": 2997
+          },
+          {
+            "name": "C-03 standing 3+3 exceeds capacity five (repetition 2)",
+            "status": "passed",
+            "duration_ms": 2663
+          },
+          {
+            "name": "C-03 standing 3+3 exceeds capacity five (repetition 3)",
+            "status": "passed",
+            "duration_ms": 2455
+          },
+          {
+            "name": "C-05/C-06 simultaneous create idempotency: same payload",
+            "status": "passed",
+            "duration_ms": 2851
+          },
+          {
+            "name": "C-05/C-06 simultaneous create idempotency: changed payload",
+            "status": "passed",
+            "duration_ms": 2456
+          },
+          {
+            "name": "C-05/C-06 concurrent checkout uses one booking/attempt/outcome: same-key",
+            "status": "passed",
+            "duration_ms": 2781
+          },
+          {
+            "name": "C-05/C-06 concurrent checkout uses one booking/attempt/outcome: different-key",
+            "status": "passed",
+            "duration_ms": 3858
+          },
+          {
+            "name": "C-06 checkout fingerprint covers changed price, profile, and target hold",
+            "status": "passed",
+            "duration_ms": 3989
+          },
+          {
+            "name": "C-09 one buyer racing across pools retains only one live hold",
+            "status": "passed",
+            "duration_ms": 2897
+          },
+          {
+            "name": "C-10 five confirmed tickets plus concurrent final-ticket requests cannot exceed six",
+            "status": "passed",
+            "duration_ms": 2087
+          },
+          {
+            "name": "C-11 confirmation/expiry race: payment-first",
+            "status": "passed",
+            "duration_ms": 2215
+          },
+          {
+            "name": "C-11 confirmation/expiry race: expiry-first",
+            "status": "passed",
+            "duration_ms": 2097
+          },
+          {
+            "name": "C-12 database deadline passes during pool lock wait: checkout",
+            "status": "passed",
+            "duration_ms": 2772
+          },
+          {
+            "name": "C-12 database deadline passes during pool lock wait: payment",
+            "status": "passed",
+            "duration_ms": 2850
+          },
+          {
+            "name": "C-12 database deadline passes during pool lock wait: release",
+            "status": "passed",
+            "duration_ms": 2941
+          },
+          {
+            "name": "C-13 exact persisted deadline equality (isolated decision clock): checkout",
+            "status": "passed",
+            "duration_ms": 2202
+          },
+          {
+            "name": "C-13 exact persisted deadline equality (isolated decision clock): payment",
+            "status": "passed",
+            "duration_ms": 2461
+          },
+          {
+            "name": "C-13 exact persisted deadline equality (isolated decision clock): release",
+            "status": "passed",
+            "duration_ms": 2397
+          },
+          {
+            "name": "C-13 exact persisted deadline equality (isolated decision clock): expiry",
+            "status": "passed",
+            "duration_ms": 2251
+          },
+          {
+            "name": "C-14/C-30 stopped worker retains stale allocation; restart releases once; old key replays original",
+            "status": "passed",
+            "duration_ms": 3757
+          },
+          {
+            "name": "C-15/C-16 checkout near deadline keeps it; late success after resale only compensates",
+            "status": "passed",
+            "duration_ms": 2220
+          },
+          {
+            "name": "C-26 two worker processes compete for expiry",
+            "status": "passed",
+            "duration_ms": 2044
+          },
+          {
+            "name": "C-26 two worker processes compete for inbox",
+            "status": "passed",
+            "duration_ms": 1092
+          },
+          {
+            "name": "C-26 two worker processes compete for compensation",
+            "status": "passed",
+            "duration_ms": 2103
+          },
+          {
+            "name": "C-29 buyer release competes with checkout",
+            "status": "passed",
+            "duration_ms": 2386
+          },
+          {
+            "name": "C-29 buyer release competes with release",
+            "status": "passed",
+            "duration_ms": 2376
+          },
+          {
+            "name": "C-29 buyer release competes with expiry",
+            "status": "passed",
+            "duration_ms": 2288
+          },
+          {
+            "name": "C-24 SIGKILL mid-allocation at create.seatsWritten rolls back writes/history/key",
+            "status": "passed",
+            "duration_ms": 2397
+          },
+          {
+            "name": "C-24 SIGKILL mid-allocation at transaction.beforeCommit rolls back writes/history/key",
+            "status": "passed",
+            "duration_ms": 2520
+          },
+          {
+            "name": "C-22/C-24 SIGKILL checkout at transaction.beforeCommit recovers one durable workflow",
+            "status": "passed",
+            "duration_ms": 2840
+          },
+          {
+            "name": "C-22/C-24 SIGKILL checkout at transaction.committed recovers one durable workflow",
+            "status": "passed",
+            "duration_ms": 2702
+          },
+          {
+            "name": "C-23 SIGKILL after inbox receipt before delivery acknowledgment causes safe redelivery",
+            "status": "passed",
+            "duration_ms": 2308
+          },
+          {
+            "name": "C-24 SIGKILL finalization at payment.attemptWritten preserves atomic state/history",
+            "status": "passed",
+            "duration_ms": 2175
+          },
+          {
+            "name": "C-24 SIGKILL finalization at transaction.beforeCommit preserves atomic state/history",
+            "status": "passed",
+            "duration_ms": 2206
+          },
+          {
+            "name": "C-24 SIGKILL finalization at transaction.committed preserves atomic state/history",
+            "status": "passed",
+            "duration_ms": 1988
+          },
+          {
+            "name": "C-27 SIGKILL compensation at transaction.beforeCommit recovers exactly once",
+            "status": "passed",
+            "duration_ms": 2301
+          },
+          {
+            "name": "C-27 SIGKILL compensation at transaction.committed recovers exactly once",
+            "status": "passed",
+            "duration_ms": 872
+          },
+          {
+            "name": "C-25 committed create HTTP response lost by process kill; same-key retry/owner GET recover",
+            "status": "passed",
+            "duration_ms": 2380
+          },
+          {
+            "name": "C-25 committed checkout HTTP response lost by process kill; same-key retry/owner GET recover",
+            "status": "passed",
+            "duration_ms": 2377
+          },
+          {
+            "name": "C-28 actual lock timeout returns bounded 503/Retry-After and leaves key reusable",
+            "status": "passed",
+            "duration_ms": 3141
+          },
+          {
+            "name": "C-28 real PostgreSQL serialization failure retries the entire allocation with a fresh snapshot",
+            "status": "passed",
+            "duration_ms": 2719
+          },
+          {
+            "name": "C-28 real two-backend deadlock is detected and retried within three attempts",
+            "status": "passed",
+            "duration_ms": 2666
+          },
+          {
+            "name": "C-28 retry budget exhaustion using isolated SQL fault 40001 rolls back all three allocations",
+            "status": "passed",
+            "duration_ms": 2574
+          },
+          {
+            "name": "C-28 retry budget exhaustion using isolated SQL fault 40P01 rolls back all three allocations",
+            "status": "passed",
+            "duration_ms": 2700
+          },
+          {
+            "name": "C-28 retried checkout rechecks deadline after an aborted transaction",
+            "status": "passed",
+            "duration_ms": 2328
+          },
+          {
+            "name": "C-41 concurrent contact edit/checkout serializes: profile first",
+            "status": "passed",
+            "duration_ms": 2264
+          },
+          {
+            "name": "C-41 concurrent contact edit/checkout serializes: checkout first",
+            "status": "passed",
+            "duration_ms": 2387
+          },
+          {
+            "name": "C-19/C-20 contradictory amount event quarantines without altering success",
+            "status": "passed",
+            "duration_ms": 2070
+          },
+          {
+            "name": "C-19/C-20 contradictory currency event quarantines without altering success",
+            "status": "passed",
+            "duration_ms": 2133
+          },
+          {
+            "name": "C-19/C-20 contradictory reference event quarantines without altering success",
+            "status": "passed",
+            "duration_ms": 828
+          },
+          {
+            "name": "C-19/C-20 contradictory outcome event quarantines without altering success",
+            "status": "passed",
+            "duration_ms": 2160
+          },
+          {
+            "name": "C-17/C-18/C-19 concurrent duplicate delivery and changed same-ID payload retain one original/conflict",
+            "status": "passed",
+            "duration_ms": 2212
+          },
+          {
+            "name": "C-26 two polling workers discover the same expiry candidate before either acts",
+            "status": "passed",
+            "duration_ms": 2095
+          },
+          {
+            "name": "C-26 concurrent simulator delivery acknowledges one durable inbox receipt",
+            "status": "passed",
+            "duration_ms": 2228
+          },
+          {
+            "name": "C-12 create waiting for pool lock rechecks sales closure",
+            "status": "passed",
+            "duration_ms": 2706
+          },
+          {
+            "name": "C-28 real statement timeout rolls back provisional idempotency and allocation",
+            "status": "passed",
+            "duration_ms": 5917
+          },
+          {
+            "name": "C-10 six confirmed tickets at one performance do not consume another performance limit",
+            "status": "passed",
+            "duration_ms": 3003
+          },
+          {
+            "name": "C-38 committed booking survives loss of originating API and absent worker process",
+            "status": "passed",
+            "duration_ms": 2829
+          },
+          {
+            "name": "C-42 remaining composite membership chain rejects invalid tier, section and item provenance",
+            "status": "passed",
+            "duration_ms": 2443
+          },
+          {
+            "name": "C-39 reconciliation detects corrupted durable history as well as inventory",
+            "status": "passed",
+            "duration_ms": 2128
+          },
+          {
+            "name": "fault controls reject production mode and a pool constructed for another database",
+            "status": "passed",
+            "duration_ms": 2083
+          },
+          {
+            "name": "C-11/C-21 definitive failure competes with expiry: failure-first",
+            "status": "passed",
+            "duration_ms": 946
+          },
+          {
+            "name": "C-11/C-21 definitive failure competes with expiry: expiry-first",
+            "status": "passed",
+            "duration_ms": 2182
+          },
+          {
+            "name": "C-24 SIGKILL expiry after inventory writes rolls back the release before restart",
+            "status": "passed",
+            "duration_ms": 2172
+          },
+          {
+            "name": "C-25 lost committed release response replays without freeing inventory twice",
+            "status": "passed",
+            "duration_ms": 2322
+          },
+          {
+            "name": "M5 simultaneous idempotency FK locks do not deadlock buyer-lock acquisition",
+            "status": "passed",
+            "duration_ms": 2427
+          }
+        ]
+      },
+      {
+        "name": "tests/booking.integration.test.ts",
+        "status": "passed",
+        "tests": [
+          {
+            "name": "seated catalog \u2192 atomic hold \u2192 explicit checkout \u2192 persisted confirmation and snapshots",
+            "status": "passed",
+            "duration_ms": 1365
+          },
+          {
+            "name": "standing quantity confirms without seat rows and seed reruns preserve booking data",
+            "status": "passed",
+            "duration_ms": 1048
+          },
+          {
+            "name": "C-06 same key replays exact body, sorted seats canonicalize, changed quantity conflicts",
+            "status": "passed",
+            "duration_ms": 959
+          },
+          {
+            "name": "C-07 identical key strings are scoped to buyer and operation",
+            "status": "passed",
+            "duration_ms": 922
+          },
+          {
+            "name": "C-08 duplicates, count mismatch, standing seats, unknown mode and cross-pool seats reject atomically",
+            "status": "passed",
+            "duration_ms": 846
+          },
+          {
+            "name": "C-31 owner checks precede read, mutation and idempotent replay; admin does not inherit ownership",
+            "status": "passed",
+            "duration_ms": 1016
+          },
+          {
+            "name": "C-32 forged identity/role/success, missing CSRF, wrong Origin, untrusted login and missing keys reject",
+            "status": "passed",
+            "duration_ms": 922
+          },
+          {
+            "name": "C-40 optional international phone, owner versioning, idempotent desired state, stale/forbidden edits",
+            "status": "passed",
+            "duration_ms": 970
+          },
+          {
+            "name": "C-41 checkout rejects stale profile; later edits leave booking and venue snapshots unchanged",
+            "status": "passed",
+            "duration_ms": 1071
+          },
+          {
+            "name": "C-35 stale seat set conflicts all-or-nothing and deterministic failure is replayed",
+            "status": "passed",
+            "duration_ms": 954
+          },
+          {
+            "name": "price, total and one-live-hold rules cannot be bypassed",
+            "status": "passed",
+            "duration_ms": 979
+          },
+          {
+            "name": "six-ticket cumulative confirmed limit applies across pools, release permits a fresh selection",
+            "status": "passed",
+            "duration_ms": 1168
+          },
+          {
+            "name": "C-21 definitive failure releases full allocation; pending uncertainty does not invent failure",
+            "status": "passed",
+            "duration_ms": 971
+          },
+          {
+            "name": "overdue GET is read-only; checkout commits expiry with its replayable error",
+            "status": "passed",
+            "duration_ms": 982
+          },
+          {
+            "name": "late success after expiry and resale creates compensation without reclaiming seats",
+            "status": "passed",
+            "duration_ms": 1102
+          },
+          {
+            "name": "inbox duplicate/conflicting/unknown deliveries preserve original event and normalized quarantine",
+            "status": "passed",
+            "duration_ms": 1074
+          },
+          {
+            "name": "pre-checkout release repeats safely; checkout pending release is rejected; old create key never reallocates",
+            "status": "passed",
+            "duration_ms": 1032
+          },
+          {
+            "name": "C-33 admin atomic draft replacement, stale version, publish replay and frozen configuration",
+            "status": "passed",
+            "duration_ms": -145
+          },
+          {
+            "name": "C-42 actual composite foreign keys and mode checks reject inconsistent relationships",
+            "status": "passed",
+            "duration_ms": 1056
+          },
+          {
+            "name": "C-44 typed audit targets, matching kinds and actor constraints are enforced by PostgreSQL",
+            "status": "passed",
+            "duration_ms": 977
+          },
+          {
+            "name": "C-45 public DTOs and operation summaries contain no contact, password, session or holder identity",
+            "status": "passed",
+            "duration_ms": 1018
+          },
+          {
+            "name": "logout revokes server session, repeated logout stays safe, disabled accounts cannot act",
+            "status": "passed",
+            "duration_ms": 880
+          },
+          {
+            "name": "worker tick discovers durable due work after application restart and stays idempotent",
+            "status": "passed",
+            "duration_ms": 2144
+          },
+          {
+            "name": "bounded input parsing, readiness and cursor errors return sanitized envelopes",
+            "status": "passed",
+            "duration_ms": 1208
+          },
+          {
+            "name": "near-start hold caps the deadline and closing new sales does not invalidate an existing hold",
+            "status": "passed",
+            "duration_ms": 2704
+          },
+          {
+            "name": "C-34 identical seat labels at two performances have independent ownership; cross-performance IDs reject",
+            "status": "passed",
+            "duration_ms": 1372
+          },
+          {
+            "name": "required textual fields, typed multi-target audits, and payment/hold membership reject invalid rows",
+            "status": "passed",
+            "duration_ms": 1384
+          },
+          {
+            "name": "new bookings require a phone; profile correction works and saved contact survives later removal",
+            "status": "passed",
+            "duration_ms": 1417
+          },
+          {
+            "name": "promotions are admin-only, versioned, labeled, filtered to published upcoming shows and removable",
+            "status": "passed",
+            "duration_ms": 1494
+          },
+          {
+            "name": "venue directory validates fields and timezone; draft arc layout supports chosen capacity and freezes on publication",
+            "status": "passed",
+            "duration_ms": 1044
+          },
+          {
+            "name": "admin booking desk restricts buyer contacts and supports event/performance filters and stable pagination",
+            "status": "passed",
+            "duration_ms": 1089
+          },
+          {
+            "name": "historical null-phone booking snapshots can still settle and be read after the contact-policy migration",
+            "status": "passed",
+            "duration_ms": 965
+          },
+          {
+            "name": "M5 exhausted database pool returns a retryable dependency failure",
+            "status": "passed",
+            "duration_ms": 4017
+          }
+        ]
+      },
+      {
+        "name": "tests/client-retry.test.ts",
+        "status": "passed",
+        "tests": [
+          {
+            "name": "uncertain request retains its exact key across expired auth and CSRF renewal",
+            "status": "passed",
+            "duration_ms": 88
+          },
+          {
+            "name": "definitive business rejection ends a pending action; logout refreshes the pre-login CSRF flow",
+            "status": "passed",
+            "duration_ms": 4
+          },
+          {
+            "name": "paise remain exact in displayed and entered INR prices",
+            "status": "passed",
+            "duration_ms": 22
+          }
+        ]
+      },
+      {
+        "name": "tests/layout.test.ts",
+        "status": "passed",
+        "tests": [
+          {
+            "name": "arc layouts preserve exact capacity, distinct IDs and valid bounds across small, large and standing-only venues",
+            "status": "passed",
+            "duration_ms": 50
+          },
+          {
+            "name": "invalid tier counts and excessively tall layouts fail before persistence",
+            "status": "passed",
+            "duration_ms": 21
+          }
+        ]
+      }
+    ]
+  },
+  "chromium": {
+    "passed": 9,
+    "failed": 0,
+    "seconds": 40.2,
+    "per_flow_reconciliation": true
+  },
+  "packaged_source": "matches working tree",
+  "build": "passed",
+  "app_typecheck": "passed",
+  "formatting": "passed",
+  "strict_harness_typecheck": "passed",
+  "regression_reconciliation": {
+    "consistent": true,
+    "violations": []
+  },
+  "browser_reconciliation": {
+    "consistent": true,
+    "violations": []
+  },
+  "pre_fix_checks": {
+    "regression": {
+      "passed": 108,
+      "failed": 0,
+      "success": true,
+      "duration_seconds": 234.196,
+      "test_results": [
+        {
+          "name": "tests/concurrency.integration.test.ts",
+          "status": "passed",
+          "tests": [
+            {
+              "name": "C-01/C-04 last-seat race, independent API processes (repetition 1)",
+              "status": "passed",
+              "duration_ms": 5542
+            },
+            {
+              "name": "C-01/C-04 last-seat race, independent API processes (repetition 2)",
+              "status": "passed",
+              "duration_ms": 4145
+            },
+            {
+              "name": "C-01/C-04 last-seat race, independent API processes (repetition 3)",
+              "status": "passed",
+              "duration_ms": 2483
+            },
+            {
+              "name": "C-02 overlapping [A,B]/[B,C] selection rolls back entire loser (repetition 1)",
+              "status": "passed",
+              "duration_ms": 2301
+            },
+            {
+              "name": "C-02 overlapping [A,B]/[B,C] selection rolls back entire loser (repetition 2)",
+              "status": "passed",
+              "duration_ms": 2256
+            },
+            {
+              "name": "C-02 overlapping [A,B]/[B,C] selection rolls back entire loser (repetition 3)",
+              "status": "passed",
+              "duration_ms": 2413
+            },
+            {
+              "name": "C-03 standing 3+3 exceeds capacity five (repetition 1)",
+              "status": "passed",
+              "duration_ms": 2236
+            },
+            {
+              "name": "C-03 standing 3+3 exceeds capacity five (repetition 2)",
+              "status": "passed",
+              "duration_ms": 2368
+            },
+            {
+              "name": "C-03 standing 3+3 exceeds capacity five (repetition 3)",
+              "status": "passed",
+              "duration_ms": 2465
+            },
+            {
+              "name": "C-05/C-06 simultaneous create idempotency: same payload",
+              "status": "passed",
+              "duration_ms": 2804
+            },
+            {
+              "name": "C-05/C-06 simultaneous create idempotency: changed payload",
+              "status": "passed",
+              "duration_ms": 1643
+            },
+            {
+              "name": "C-05/C-06 concurrent checkout uses one booking/attempt/outcome: same-key",
+              "status": "passed",
+              "duration_ms": 2901
+            },
+            {
+              "name": "C-05/C-06 concurrent checkout uses one booking/attempt/outcome: different-key",
+              "status": "passed",
+              "duration_ms": 2745
+            },
+            {
+              "name": "C-06 checkout fingerprint covers changed price, profile, and target hold",
+              "status": "passed",
+              "duration_ms": 2180
+            },
+            {
+              "name": "C-09 one buyer racing across pools retains only one live hold",
+              "status": "passed",
+              "duration_ms": 2653
+            },
+            {
+              "name": "C-10 five confirmed tickets plus concurrent final-ticket requests cannot exceed six",
+              "status": "passed",
+              "duration_ms": 2448
+            },
+            {
+              "name": "C-11 confirmation/expiry race: payment-first",
+              "status": "passed",
+              "duration_ms": 2409
+            },
+            {
+              "name": "C-11 confirmation/expiry race: expiry-first",
+              "status": "passed",
+              "duration_ms": 2268
+            },
+            {
+              "name": "C-12 database deadline passes during pool lock wait: checkout",
+              "status": "passed",
+              "duration_ms": 2703
+            },
+            {
+              "name": "C-12 database deadline passes during pool lock wait: payment",
+              "status": "passed",
+              "duration_ms": 2773
+            },
+            {
+              "name": "C-12 database deadline passes during pool lock wait: release",
+              "status": "passed",
+              "duration_ms": 2734
+            },
+            {
+              "name": "C-13 exact persisted deadline equality (isolated decision clock): checkout",
+              "status": "passed",
+              "duration_ms": 2778
+            },
+            {
+              "name": "C-13 exact persisted deadline equality (isolated decision clock): payment",
+              "status": "passed",
+              "duration_ms": 2098
+            },
+            {
+              "name": "C-13 exact persisted deadline equality (isolated decision clock): release",
+              "status": "passed",
+              "duration_ms": 2525
+            },
+            {
+              "name": "C-13 exact persisted deadline equality (isolated decision clock): expiry",
+              "status": "passed",
+              "duration_ms": 2321
+            },
+            {
+              "name": "C-14/C-30 stopped worker retains stale allocation; restart releases once; old key replays original",
+              "status": "passed",
+              "duration_ms": 3541
+            },
+            {
+              "name": "C-15/C-16 checkout near deadline keeps it; late success after resale only compensates",
+              "status": "passed",
+              "duration_ms": 2325
+            },
+            {
+              "name": "C-26 two worker processes compete for expiry",
+              "status": "passed",
+              "duration_ms": 2087
+            },
+            {
+              "name": "C-26 two worker processes compete for inbox",
+              "status": "passed",
+              "duration_ms": 2068
+            },
+            {
+              "name": "C-26 two worker processes compete for compensation",
+              "status": "passed",
+              "duration_ms": 2114
+            },
+            {
+              "name": "C-29 buyer release competes with checkout",
+              "status": "passed",
+              "duration_ms": 2367
+            },
+            {
+              "name": "C-29 buyer release competes with release",
+              "status": "passed",
+              "duration_ms": 2646
+            },
+            {
+              "name": "C-29 buyer release competes with expiry",
+              "status": "passed",
+              "duration_ms": 2416
+            },
+            {
+              "name": "C-24 SIGKILL mid-allocation at create.seatsWritten rolls back writes/history/key",
+              "status": "passed",
+              "duration_ms": 2609
+            },
+            {
+              "name": "C-24 SIGKILL mid-allocation at transaction.beforeCommit rolls back writes/history/key",
+              "status": "passed",
+              "duration_ms": 2433
+            },
+            {
+              "name": "C-22/C-24 SIGKILL checkout at transaction.beforeCommit recovers one durable workflow",
+              "status": "passed",
+              "duration_ms": 1657
+            },
+            {
+              "name": "C-22/C-24 SIGKILL checkout at transaction.committed recovers one durable workflow",
+              "status": "passed",
+              "duration_ms": 2941
+            },
+            {
+              "name": "C-23 SIGKILL after inbox receipt before delivery acknowledgment causes safe redelivery",
+              "status": "passed",
+              "duration_ms": 2273
+            },
+            {
+              "name": "C-24 SIGKILL finalization at payment.attemptWritten preserves atomic state/history",
+              "status": "passed",
+              "duration_ms": 3113
+            },
+            {
+              "name": "C-24 SIGKILL finalization at transaction.beforeCommit preserves atomic state/history",
+              "status": "passed",
+              "duration_ms": 2460
+            },
+            {
+              "name": "C-24 SIGKILL finalization at transaction.committed preserves atomic state/history",
+              "status": "passed",
+              "duration_ms": 2209
+            },
+            {
+              "name": "C-27 SIGKILL compensation at transaction.beforeCommit recovers exactly once",
+              "status": "passed",
+              "duration_ms": 2189
+            },
+            {
+              "name": "C-27 SIGKILL compensation at transaction.committed recovers exactly once",
+              "status": "passed",
+              "duration_ms": 2269
+            },
+            {
+              "name": "C-25 committed create HTTP response lost by process kill; same-key retry/owner GET recover",
+              "status": "passed",
+              "duration_ms": 2283
+            },
+            {
+              "name": "C-25 committed checkout HTTP response lost by process kill; same-key retry/owner GET recover",
+              "status": "passed",
+              "duration_ms": 2490
+            },
+            {
+              "name": "C-28 actual lock timeout returns bounded 503/Retry-After and leaves key reusable",
+              "status": "passed",
+              "duration_ms": 3281
+            },
+            {
+              "name": "C-28 real PostgreSQL serialization failure retries the entire allocation with a fresh snapshot",
+              "status": "passed",
+              "duration_ms": 2683
+            },
+            {
+              "name": "C-28 real two-backend deadlock is detected and retried within three attempts",
+              "status": "passed",
+              "duration_ms": 3015
+            },
+            {
+              "name": "C-28 retry budget exhaustion using isolated SQL fault 40001 rolls back all three allocations",
+              "status": "passed",
+              "duration_ms": 1680
+            },
+            {
+              "name": "C-28 retry budget exhaustion using isolated SQL fault 40P01 rolls back all three allocations",
+              "status": "passed",
+              "duration_ms": 2298
+            },
+            {
+              "name": "C-28 retried checkout rechecks deadline after an aborted transaction",
+              "status": "passed",
+              "duration_ms": 2043
+            },
+            {
+              "name": "C-41 concurrent contact edit/checkout serializes: profile first",
+              "status": "passed",
+              "duration_ms": 2297
+            },
+            {
+              "name": "C-41 concurrent contact edit/checkout serializes: checkout first",
+              "status": "passed",
+              "duration_ms": 2307
+            },
+            {
+              "name": "C-19/C-20 contradictory amount event quarantines without altering success",
+              "status": "passed",
+              "duration_ms": 2069
+            },
+            {
+              "name": "C-19/C-20 contradictory currency event quarantines without altering success",
+              "status": "passed",
+              "duration_ms": 2141
+            },
+            {
+              "name": "C-19/C-20 contradictory reference event quarantines without altering success",
+              "status": "passed",
+              "duration_ms": 2428
+            },
+            {
+              "name": "C-19/C-20 contradictory outcome event quarantines without altering success",
+              "status": "passed",
+              "duration_ms": 2871
+            },
+            {
+              "name": "C-17/C-18/C-19 concurrent duplicate delivery and changed same-ID payload retain one original/conflict",
+              "status": "passed",
+              "duration_ms": 2570
+            },
+            {
+              "name": "C-26 two polling workers discover the same expiry candidate before either acts",
+              "status": "passed",
+              "duration_ms": 2074
+            },
+            {
+              "name": "C-26 concurrent simulator delivery acknowledges one durable inbox receipt",
+              "status": "passed",
+              "duration_ms": 2182
+            },
+            {
+              "name": "C-12 create waiting for pool lock rechecks sales closure",
+              "status": "passed",
+              "duration_ms": 2902
+            },
+            {
+              "name": "C-28 real statement timeout rolls back provisional idempotency and allocation",
+              "status": "passed",
+              "duration_ms": 4654
+            },
+            {
+              "name": "C-10 six confirmed tickets at one performance do not consume another performance limit",
+              "status": "passed",
+              "duration_ms": 2805
+            },
+            {
+              "name": "C-38 committed booking survives loss of originating API and absent worker process",
+              "status": "passed",
+              "duration_ms": 2728
+            },
+            {
+              "name": "C-42 remaining composite membership chain rejects invalid tier, section and item provenance",
+              "status": "passed",
+              "duration_ms": 2746
+            },
+            {
+              "name": "C-39 reconciliation detects corrupted durable history as well as inventory",
+              "status": "passed",
+              "duration_ms": 2389
+            },
+            {
+              "name": "fault controls reject production mode and a pool constructed for another database",
+              "status": "passed",
+              "duration_ms": 2229
+            },
+            {
+              "name": "C-11/C-21 definitive failure competes with expiry: failure-first",
+              "status": "passed",
+              "duration_ms": 2172
+            },
+            {
+              "name": "C-11/C-21 definitive failure competes with expiry: expiry-first",
+              "status": "passed",
+              "duration_ms": 2119
+            },
+            {
+              "name": "C-24 SIGKILL expiry after inventory writes rolls back the release before restart",
+              "status": "passed",
+              "duration_ms": 2091
+            },
+            {
+              "name": "C-25 lost committed release response replays without freeing inventory twice",
+              "status": "passed",
+              "duration_ms": 2381
+            }
+          ]
+        },
+        {
+          "name": "tests/booking.integration.test.ts",
+          "status": "passed",
+          "tests": [
+            {
+              "name": "seated catalog \u2192 atomic hold \u2192 explicit checkout \u2192 persisted confirmation and snapshots",
+              "status": "passed",
+              "duration_ms": 323
+            },
+            {
+              "name": "standing quantity confirms without seat rows and seed reruns preserve booking data",
+              "status": "passed",
+              "duration_ms": 962
+            },
+            {
+              "name": "C-06 same key replays exact body, sorted seats canonicalize, changed quantity conflicts",
+              "status": "passed",
+              "duration_ms": 879
+            },
+            {
+              "name": "C-07 identical key strings are scoped to buyer and operation",
+              "status": "passed",
+              "duration_ms": 966
+            },
+            {
+              "name": "C-08 duplicates, count mismatch, standing seats, unknown mode and cross-pool seats reject atomically",
+              "status": "passed",
+              "duration_ms": 976
+            },
+            {
+              "name": "C-31 owner checks precede read, mutation and idempotent replay; admin does not inherit ownership",
+              "status": "passed",
+              "duration_ms": 1058
+            },
+            {
+              "name": "C-32 forged identity/role/success, missing CSRF, wrong Origin, untrusted login and missing keys reject",
+              "status": "passed",
+              "duration_ms": 857
+            },
+            {
+              "name": "C-40 optional international phone, owner versioning, idempotent desired state, stale/forbidden edits",
+              "status": "passed",
+              "duration_ms": 928
+            },
+            {
+              "name": "C-41 checkout rejects stale profile; later edits leave booking and venue snapshots unchanged",
+              "status": "passed",
+              "duration_ms": 1020
+            },
+            {
+              "name": "C-35 stale seat set conflicts all-or-nothing and deterministic failure is replayed",
+              "status": "passed",
+              "duration_ms": 1230
+            },
+            {
+              "name": "price, total and one-live-hold rules cannot be bypassed",
+              "status": "passed",
+              "duration_ms": 1072
+            },
+            {
+              "name": "six-ticket cumulative confirmed limit applies across pools, release permits a fresh selection",
+              "status": "passed",
+              "duration_ms": 1101
+            },
+            {
+              "name": "C-21 definitive failure releases full allocation; pending uncertainty does not invent failure",
+              "status": "passed",
+              "duration_ms": 953
+            },
+            {
+              "name": "overdue GET is read-only; checkout commits expiry with its replayable error",
+              "status": "passed",
+              "duration_ms": 990
+            },
+            {
+              "name": "late success after expiry and resale creates compensation without reclaiming seats",
+              "status": "passed",
+              "duration_ms": 1119
+            },
+            {
+              "name": "inbox duplicate/conflicting/unknown deliveries preserve original event and normalized quarantine",
+              "status": "passed",
+              "duration_ms": 982
+            },
+            {
+              "name": "pre-checkout release repeats safely; checkout pending release is rejected; old create key never reallocates",
+              "status": "passed",
+              "duration_ms": 1222
+            },
+            {
+              "name": "C-33 admin atomic draft replacement, stale version, publish replay and frozen configuration",
+              "status": "passed",
+              "duration_ms": 1255
+            },
+            {
+              "name": "C-42 actual composite foreign keys and mode checks reject inconsistent relationships",
+              "status": "passed",
+              "duration_ms": 1198
+            },
+            {
+              "name": "C-44 typed audit targets, matching kinds and actor constraints are enforced by PostgreSQL",
+              "status": "passed",
+              "duration_ms": 1049
+            },
+            {
+              "name": "C-45 public DTOs and operation summaries contain no contact, password, session or holder identity",
+              "status": "passed",
+              "duration_ms": 999
+            },
+            {
+              "name": "logout revokes server session, repeated logout stays safe, disabled accounts cannot act",
+              "status": "passed",
+              "duration_ms": 902
+            },
+            {
+              "name": "worker tick discovers durable due work after application restart and stays idempotent",
+              "status": "passed",
+              "duration_ms": 2144
+            },
+            {
+              "name": "bounded input parsing, readiness and cursor errors return sanitized envelopes",
+              "status": "passed",
+              "duration_ms": 978
+            },
+            {
+              "name": "near-start hold caps the deadline and closing new sales does not invalidate an existing hold",
+              "status": "passed",
+              "duration_ms": 2524
+            },
+            {
+              "name": "C-34 identical seat labels at two performances have independent ownership; cross-performance IDs reject",
+              "status": "passed",
+              "duration_ms": 1073
+            },
+            {
+              "name": "required textual fields, typed multi-target audits, and payment/hold membership reject invalid rows",
+              "status": "passed",
+              "duration_ms": 1169
+            },
+            {
+              "name": "new bookings require a phone; profile correction works and saved contact survives later removal",
+              "status": "passed",
+              "duration_ms": 1165
+            },
+            {
+              "name": "promotions are admin-only, versioned, labeled, filtered to published upcoming shows and removable",
+              "status": "passed",
+              "duration_ms": 925
+            },
+            {
+              "name": "venue directory validates fields and timezone; draft arc layout supports chosen capacity and freezes on publication",
+              "status": "passed",
+              "duration_ms": 15
+            },
+            {
+              "name": "admin booking desk restricts buyer contacts and supports event/performance filters and stable pagination",
+              "status": "passed",
+              "duration_ms": 1218
+            },
+            {
+              "name": "historical null-phone booking snapshots can still settle and be read after the contact-policy migration",
+              "status": "passed",
+              "duration_ms": 965
+            }
+          ]
+        },
+        {
+          "name": "tests/client-retry.test.ts",
+          "status": "passed",
+          "tests": [
+            {
+              "name": "uncertain request retains its exact key across expired auth and CSRF renewal",
+              "status": "passed",
+              "duration_ms": 52
+            },
+            {
+              "name": "definitive business rejection ends a pending action; logout refreshes the pre-login CSRF flow",
+              "status": "passed",
+              "duration_ms": 4
+            },
+            {
+              "name": "paise remain exact in displayed and entered INR prices",
+              "status": "passed",
+              "duration_ms": 16
+            }
+          ]
+        },
+        {
+          "name": "tests/layout.test.ts",
+          "status": "passed",
+          "tests": [
+            {
+              "name": "arc layouts preserve exact capacity, distinct IDs and valid bounds across small, large and standing-only venues",
+              "status": "passed",
+              "duration_ms": 39
+            },
+            {
+              "name": "invalid tier counts and excessively tall layouts fail before persistence",
+              "status": "passed",
+              "duration_ms": 14
+            }
+          ]
+        }
+      ]
+    },
+    "chromium": {
+      "passed": 9,
+      "failed": 0,
+      "seconds": 53.2,
+      "per_flow_reconciliation": true
+    },
+    "packaged_source": "matches working tree",
+    "build": "passed",
+    "app_typecheck": "passed",
+    "formatting": "passed",
+    "strict_harness_typecheck": "passed before later test-only fixture instrumentation; closing repeat pending",
+    "regression_reconciliation": {
+      "consistent": true,
+      "violations": []
+    },
+    "browser_reconciliation": {
+      "consistent": true,
+      "violations": []
+    }
+  },
+  "after_lock_fix_build": "passed",
+  "after_lock_fix_reconciliation": {
+    "consistent": true,
+    "violations": []
+  }
+}

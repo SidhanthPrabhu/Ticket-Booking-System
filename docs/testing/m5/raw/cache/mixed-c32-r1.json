@@ -1,0 +1,331 @@
+{
+  "name": "mixed-c32-r1",
+  "recorded_at": "2026-10-25T05:35:38.225Z",
+  "cohort": "cache",
+  "routing": [
+    "http://api:3001/api/v1",
+    "http://api-b:3001/api/v1"
+  ],
+  "instance_counts": {
+    "api-a": 2112,
+    "api-b": 2112
+  },
+  "cache_counts": {
+    "hit": 789,
+    "miss": 243,
+    "bypass": 44,
+    "disabled": 0
+  },
+  "profile": "mixed",
+  "concurrency": 32,
+  "repetition": 1,
+  "admission_ms": 30000,
+  "warmup_ms": 5000,
+  "model": "closed, zero think time; sequential requests within each journey; no automatic retries",
+  "initial": {
+    "users": 513,
+    "sessions": 512,
+    "events": 48,
+    "performances": 48,
+    "inventory_pools": 96,
+    "performance_seats": 11520,
+    "holds": 0,
+    "bookings": 0,
+    "payment_attempts": 0,
+    "simulator_outcomes": 0,
+    "payment_events": 0,
+    "compensations": 0,
+    "transition_history": 0,
+    "idempotency_records": 0,
+    "holds_by_state": [],
+    "bookings_by_status": []
+  },
+  "warmup": {
+    "requests": 545,
+    "drain": {
+      "ms": 3037.6199660000057,
+      "backlog": {
+        "attempts": 0,
+        "inbox": 0,
+        "compensation": 0,
+        "live": 0
+      }
+    }
+  },
+  "before": {
+    "users": 513,
+    "sessions": 512,
+    "events": 48,
+    "performances": 48,
+    "inventory_pools": 96,
+    "performance_seats": 11520,
+    "holds": 136,
+    "bookings": 68,
+    "payment_attempts": 68,
+    "simulator_outcomes": 68,
+    "payment_events": 68,
+    "compensations": 0,
+    "transition_history": 748,
+    "idempotency_records": 272,
+    "holds_by_state": [
+      {
+        "state": "CONFIRMED",
+        "n": 68
+      },
+      {
+        "state": "RELEASED",
+        "n": 68
+      }
+    ],
+    "bookings_by_status": [
+      {
+        "status": "CONFIRMED",
+        "n": 68,
+        "tickets": 136
+      }
+    ]
+  },
+  "at_window_end": {
+    "users": 513,
+    "sessions": 512,
+    "events": 48,
+    "performances": 48,
+    "inventory_pools": 96,
+    "performance_seats": 11520,
+    "holds": 1174,
+    "bookings": 570,
+    "payment_attempts": 570,
+    "simulator_outcomes": 570,
+    "payment_events": 520,
+    "compensations": 0,
+    "transition_history": 5788,
+    "idempotency_records": 2382,
+    "holds_by_state": [
+      {
+        "state": "CHECKOUT_PENDING",
+        "n": 125
+      },
+      {
+        "state": "CONFIRMED",
+        "n": 445
+      },
+      {
+        "state": "RELEASED",
+        "n": 604
+      }
+    ],
+    "bookings_by_status": [
+      {
+        "status": "CONFIRMED",
+        "n": 445,
+        "tickets": 890
+      },
+      {
+        "status": "PENDING",
+        "n": 125,
+        "tickets": 250
+      }
+    ]
+  },
+  "final": {
+    "users": 513,
+    "sessions": 512,
+    "events": 48,
+    "performances": 48,
+    "inventory_pools": 96,
+    "performance_seats": 11520,
+    "holds": 1174,
+    "bookings": 570,
+    "payment_attempts": 570,
+    "simulator_outcomes": 570,
+    "payment_events": 570,
+    "compensations": 0,
+    "transition_history": 6338,
+    "idempotency_records": 2382,
+    "holds_by_state": [
+      {
+        "state": "CONFIRMED",
+        "n": 570
+      },
+      {
+        "state": "RELEASED",
+        "n": 604
+      }
+    ],
+    "bookings_by_status": [
+      {
+        "status": "CONFIRMED",
+        "n": 570,
+        "tickets": 1140
+      }
+    ]
+  },
+  "drain": {
+    "ms": 4658.930573000005,
+    "backlog": {
+      "attempts": 0,
+      "inbox": 0,
+      "compensation": 0,
+      "live": 0
+    }
+  },
+  "elapsed_ms": 30447.597253999993,
+  "admitted_iterations": 2684,
+  "requests": 4224,
+  "http_responses_per_second": 138.7301587301796,
+  "successful_http_per_second": 137.61348605100676,
+  "accepted_pending_checkouts": 502,
+  "confirmed_bookings_during_window": 377,
+  "confirmed_bookings_after_drain": 502,
+  "latency_ms": {
+    "n": 4224,
+    "p50": 165.1013559999992,
+    "p95": 667.5119450000057,
+    "p99": 1025.8492079999996,
+    "max": 1373.0436219999974
+  },
+  "by_operation": {
+    "promotions/success": {
+      "n": 269,
+      "p50": 47.31327899999451,
+      "p95": 164.3602760000067,
+      "p99": 279.13392900000326,
+      "max": 453.2609870000015
+    },
+    "catalog/success": {
+      "n": 269,
+      "p50": 37.285393000012846,
+      "p95": 128.2919910000055,
+      "p99": 289.44767000000866,
+      "max": 485.4480679999979
+    },
+    "event/success": {
+      "n": 269,
+      "p50": 70.67319299999508,
+      "p95": 317.1546559999988,
+      "p99": 568.5864960000035,
+      "max": 687.592856999996
+    },
+    "availability/success": {
+      "n": 536,
+      "p50": 114.98191300001054,
+      "p95": 347.71444500000507,
+      "p99": 490.10735900000145,
+      "max": 672.108189000006
+    },
+    "map/success": {
+      "n": 269,
+      "p50": 74.65419499999552,
+      "p95": 346.5620609999896,
+      "p99": 470.0937189999968,
+      "max": 526.5194099999935
+    },
+    "hold_seated/business_conflict": {
+      "n": 34,
+      "p50": 228.66362300000037,
+      "p95": 602.8418670000101,
+      "p99": 753.6963070000056,
+      "max": 753.6963070000056
+    },
+    "hold_seated/success": {
+      "n": 502,
+      "p50": 309.72763999999734,
+      "p95": 762.787559000004,
+      "p99": 1043.3208809999924,
+      "max": 1294.3816829999996
+    },
+    "hold_standing/success": {
+      "n": 536,
+      "p50": 288.1296310000034,
+      "p95": 782.5402719999984,
+      "p99": 1142.4372300000105,
+      "max": 1256.1378459999978
+    },
+    "release/success": {
+      "n": 536,
+      "p50": 301.0083630000008,
+      "p95": 798.25003499999,
+      "p99": 1157.3894760000112,
+      "max": 1366.3142999999982
+    },
+    "checkout/success": {
+      "n": 502,
+      "p50": 365.60046699999657,
+      "p95": 893.24863799999,
+      "p99": 1213.1811949999974,
+      "max": 1373.0436219999974
+    },
+    "booking_status/success": {
+      "n": 502,
+      "p50": 122.00113499999861,
+      "p95": 400.24055800000497,
+      "p99": 601.209268000006,
+      "max": 734.0122490000067
+    }
+  },
+  "classifications": {
+    "success": 4190,
+    "business_conflict": 34
+  },
+  "statuses": {
+    "200": 2650,
+    "201": 1038,
+    "202": 502,
+    "409": 34
+  },
+  "codes": {
+    "SEATS_UNAVAILABLE": 34
+  },
+  "redis_before": {
+    "info": "# Server\r\nredis_version:7.4.2\r\nredis_git_sha1:00000000\r\nredis_git_dirty:0\r\nredis_build_id:9bc0dc34e778d2e\r\nredis_mode:standalone\r\nos:Linux 6.18.54.1-microsoft-standard-WSL2 x86_64\r\narch_bits:64\r\nmonotonic_clock:POSIX clock_gettime\r\nmultiplexing_api:epoll\r\natomicvar_api:c11-builtin\r\ngcc_version:12.2.0\r\nprocess_id:1\r\nprocess_supervised:no\r\nrun_id:2342c543cfe78b1f6555c388fc4d344c17cff1ad\r\ntcp_port:6379\r\nserver_time_usec:1792906504017212\r\nuptime_in_seconds:71\r\nuptime_in_days:0\r\nhz:10\r\nconfigured_hz:10\r\nlru_clock:14521607\r\nexecutable:/data/redis-server\r\nconfig_file:\r\nio_threads_active:0\r\nlistener0:name=tcp,bind=*,bind=-::*,port=6379\r\n\r\n# Clients\r\nconnected_clients:4\r\ncluster_connections:0\r\nmaxclients:10000\r\nclient_recent_max_input_buffer:40960\r\nclient_recent_max_output_buffer:20504\r\nblocked_clients:0\r\ntracking_clients:0\r\npubsub_clients:0\r\nwatching_clients:0\r\nclients_in_timeout_table:0\r\ntotal_watched_keys:0\r\ntotal_blocking_keys:0\r\ntotal_blocking_keys_on_nokey:0\r\n\r\n# Memory\r\nused_memory:1265944\r\nused_memory_human:1.21M\r\nused_memory_rss:11997184\r\nused_memory_rss_human:11.44M\r\nused_memory_peak:2321664\r\nused_memory_peak_human:2.21M\r\nused_memory_peak_perc:54.53%\r\nused_memory_overhead:953072\r\nused_memory_startup:946216\r\nused_memory_dataset:312872\r\nused_memory_dataset_perc:97.86%\r\nallocator_allocated:1964720\r\nallocator_active:2314240\r\nallocator_resident:7835648\r\nallocator_muzzy:0\r\ntotal_system_memory:3748454400\r\ntotal_system_memory_human:3.49G\r\nused_memory_lua:31744\r\nused_memory_vm_eval:31744\r\nused_memory_lua_human:31.00K\r\nused_memory_scripts_eval:0\r\nnumber_of_cached_scripts:0\r\nnumber_of_functions:0\r\nnumber_of_libraries:0\r\nused_memory_vm_functions:32768\r\nused_memory_vm_total:64512\r\nused_memory_vm_total_human:63.00K\r\nused_memory_functions:192\r\nused_memory_scripts:192\r\nused_memory_scripts_human:192B\r\nmaxmemory:67108864\r\nmaxmemory_human:64.00M\r\nmaxmemory_policy:noeviction\r\nallocator_frag_ratio:1.18\r\nallocator_frag_bytes:273488\r\nallocator_rss_ratio:3.39\r\nallocator_rss_bytes:5521408\r\nrss_overhead_ratio:1.53\r\nrss_overhead_bytes:4161536\r\nmem_fragmentation_ratio:9.79\r\nmem_fragmentation_bytes:10771320\r\nmem_not_counted_for_evict:0\r\nmem_replication_backlog:0\r\nmem_total_replication_buffers:0\r\nmem_clients_slaves:0\r\nmem_clients_normal:5784\r\nmem_cluster_links:0\r\nmem_aof_buffer:0\r\nmem_allocator:jemalloc-5.3.0\r\nmem_overhead_db_hashtable_rehashing:0\r\nactive_defrag_running:0\r\nlazyfree_pending_objects:0\r\nlazyfreed_objects:50\r\n\r\n# Persistence\r\nloading:0\r\nasync_loading:0\r\ncurrent_cow_peak:0\r\ncurrent_cow_size:0\r\ncurrent_cow_size_age:0\r\ncurrent_fork_perc:0.00\r\ncurrent_save_keys_processed:0\r\ncurrent_save_keys_total:0\r\nrdb_changes_since_last_save:549\r\nrdb_bgsave_in_progress:0\r\nrdb_last_save_time:1792906433\r\nrdb_last_bgsave_status:ok\r\nrdb_last_bgsave_time_sec:-1\r\nrdb_current_bgsave_time_sec:-1\r\nrdb_saves:0\r\nrdb_last_cow_size:0\r\nrdb_last_load_keys_expired:0\r\nrdb_last_load_keys_loaded:0\r\naof_enabled:0\r\naof_rewrite_in_progress:0\r\naof_rewrite_scheduled:0\r\naof_last_rewrite_time_sec:-1\r\naof_current_rewrite_time_sec:-1\r\naof_last_bgrewrite_status:ok\r\naof_rewrites:0\r\naof_rewrites_consecutive_failures:0\r\naof_last_write_status:ok\r\naof_last_cow_size:0\r\nmodule_fork_in_progress:0\r\nmodule_fork_last_cow_size:0\r\n\r\n# Stats\r\ntotal_connections_received:8\r\ntotal_commands_processed:7731\r\ninstantaneous_ops_per_sec:0\r\ntotal_net_input_bytes:8459048\r\ntotal_net_output_bytes:32863391\r\ntotal_net_repl_input_bytes:0\r\ntotal_net_repl_output_bytes:0\r\ninstantaneous_input_kbps:0.00\r\ninstantaneous_output_kbps:0.00\r\ninstantaneous_input_repl_kbps:0.00\r\ninstantaneous_output_repl_kbps:0.00\r\nrejected_connections:0\r\nsync_full:0\r\nsync_partial_ok:0\r\nsync_partial_err:0\r\nexpired_subkeys:0\r\nexpired_keys:293\r\nexpired_stale_perc:7.33\r\nexpired_time_cap_reached_count:0\r\nexpire_cycle_cpu_milliseconds:7\r\nevicted_keys:0\r\nevicted_clients:0\r\nevicted_scripts:0\r\ntotal_eviction_exceeded_time:0\r\ncurrent_eviction_exceeded_time:0\r\nkeyspace_hits:3188\r\nkeyspace_misses:4022\r\npubsub_channels:0\r\npubsub_patterns:0\r\npubsubshard_channels:0\r\nlatest_fork_usec:0\r\ntotal_forks:0\r\nmigrate_cached_sockets:0\r\nslave_expires_tracked_keys:0\r\nactive_defrag_hits:0\r\nactive_defrag_misses:0\r\nactive_defrag_key_hits:0\r\nactive_defrag_key_misses:0\r\ntotal_active_defrag_time:0\r\ncurrent_active_defrag_time:0\r\ntracking_total_keys:0\r\ntracking_total_items:0\r\ntracking_total_prefixes:0\r\nunexpected_error_replies:0\r\ntotal_error_replies:0\r\ndump_payload_sanitizations:0\r\ntotal_reads_processed:4569\r\ntotal_writes_processed:4414\r\nio_threaded_reads_processed:0\r\nio_threaded_writes_processed:0\r\nclient_query_buffer_limit_disconnections:0\r\nclient_output_buffer_limit_disconnections:0\r\nreply_buffer_shrinks:13\r\nreply_buffer_expands:27\r\neventloop_cycles:5238\r\neventloop_duration_sum:902525\r\neventloop_duration_cmd_sum:63061\r\ninstantaneous_eventloop_cycles_per_sec:9\r\ninstantaneous_eventloop_duration_usec:403\r\nacl_access_denied_auth:0\r\nacl_access_denied_cmd:0\r\nacl_access_denied_key:0\r\nacl_access_denied_channel:0\r\n\r\n# Replication\r\nrole:master\r\nconnected_slaves:0\r\nmaster_failover_state:no-failover\r\nmaster_replid:a072cec5ade0673c6ad5fc9a95facef0a520e000\r\nmaster_replid2:0000000000000000000000000000000000000000\r\nmaster_repl_offset:0\r\nsecond_repl_offset:-1\r\nrepl_backlog_active:0\r\nrepl_backlog_size:1048576\r\nrepl_backlog_first_byte_offset:0\r\nrepl_backlog_histlen:0\r\n\r\n# CPU\r\nused_cpu_sys:0.511022\r\nused_cpu_user:0.652952\r\nused_cpu_sys_children:0.011871\r\nused_cpu_user_children:0.001952\r\nused_cpu_sys_main_thread:0.504237\r\nused_cpu_user_main_thread:0.648305\r\n\r\n# Modules\r\n\r\n# Errorstats\r\n\r\n# Cluster\r\ncluster_enabled:0\r\n\r\n# Keyspace\r\ndb0:keys=3,expires=3,avg_ttl=2182,subexpiry=0\r\n",
+    "keys": 3
+  },
+  "redis_after": {
+    "info": "# Server\r\nredis_version:7.4.2\r\nredis_git_sha1:00000000\r\nredis_git_dirty:0\r\nredis_build_id:9bc0dc34e778d2e\r\nredis_mode:standalone\r\nos:Linux 6.18.54.1-microsoft-standard-WSL2 x86_64\r\narch_bits:64\r\nmonotonic_clock:POSIX clock_gettime\r\nmultiplexing_api:epoll\r\natomicvar_api:c11-builtin\r\ngcc_version:12.2.0\r\nprocess_id:1\r\nprocess_supervised:no\r\nrun_id:2342c543cfe78b1f6555c388fc4d344c17cff1ad\r\ntcp_port:6379\r\nserver_time_usec:1792906538257335\r\nuptime_in_seconds:105\r\nuptime_in_days:0\r\nhz:10\r\nconfigured_hz:10\r\nlru_clock:14521642\r\nexecutable:/data/redis-server\r\nconfig_file:\r\nio_threads_active:0\r\nlistener0:name=tcp,bind=*,bind=-::*,port=6379\r\n\r\n# Clients\r\nconnected_clients:4\r\ncluster_connections:0\r\nmaxclients:10000\r\nclient_recent_max_input_buffer:40960\r\nclient_recent_max_output_buffer:0\r\nblocked_clients:0\r\ntracking_clients:0\r\npubsub_clients:0\r\nwatching_clients:0\r\nclients_in_timeout_table:0\r\ntotal_watched_keys:0\r\ntotal_blocking_keys:0\r\ntotal_blocking_keys_on_nokey:0\r\n\r\n# Memory\r\nused_memory:1142520\r\nused_memory_human:1.09M\r\nused_memory_rss:12320768\r\nused_memory_rss_human:11.75M\r\nused_memory_peak:2321664\r\nused_memory_peak_human:2.21M\r\nused_memory_peak_perc:49.21%\r\nused_memory_overhead:952816\r\nused_memory_startup:946216\r\nused_memory_dataset:189704\r\nused_memory_dataset_perc:96.64%\r\nallocator_allocated:1815944\r\nallocator_active:2150400\r\nallocator_resident:7397376\r\nallocator_muzzy:0\r\ntotal_system_memory:3748454400\r\ntotal_system_memory_human:3.49G\r\nused_memory_lua:31744\r\nused_memory_vm_eval:31744\r\nused_memory_lua_human:31.00K\r\nused_memory_scripts_eval:0\r\nnumber_of_cached_scripts:0\r\nnumber_of_functions:0\r\nnumber_of_libraries:0\r\nused_memory_vm_functions:32768\r\nused_memory_vm_total:64512\r\nused_memory_vm_total_human:63.00K\r\nused_memory_functions:192\r\nused_memory_scripts:192\r\nused_memory_scripts_human:192B\r\nmaxmemory:67108864\r\nmaxmemory_human:64.00M\r\nmaxmemory_policy:noeviction\r\nallocator_frag_ratio:1.19\r\nallocator_frag_bytes:258424\r\nallocator_rss_ratio:3.44\r\nallocator_rss_bytes:5246976\r\nrss_overhead_ratio:1.67\r\nrss_overhead_bytes:4923392\r\nmem_fragmentation_ratio:11.18\r\nmem_fragmentation_bytes:11218328\r\nmem_not_counted_for_evict:0\r\nmem_replication_backlog:0\r\nmem_total_replication_buffers:0\r\nmem_clients_slaves:0\r\nmem_clients_normal:5784\r\nmem_cluster_links:0\r\nmem_aof_buffer:0\r\nmem_allocator:jemalloc-5.3.0\r\nmem_overhead_db_hashtable_rehashing:0\r\nactive_defrag_running:0\r\nlazyfree_pending_objects:0\r\nlazyfreed_objects:50\r\n\r\n# Persistence\r\nloading:0\r\nasync_loading:0\r\ncurrent_cow_peak:0\r\ncurrent_cow_size:0\r\ncurrent_cow_size_age:0\r\ncurrent_fork_perc:0.00\r\ncurrent_save_keys_processed:0\r\ncurrent_save_keys_total:0\r\nrdb_changes_since_last_save:810\r\nrdb_bgsave_in_progress:0\r\nrdb_last_save_time:1792906433\r\nrdb_last_bgsave_status:ok\r\nrdb_last_bgsave_time_sec:-1\r\nrdb_current_bgsave_time_sec:-1\r\nrdb_saves:0\r\nrdb_last_cow_size:0\r\nrdb_last_load_keys_expired:0\r\nrdb_last_load_keys_loaded:0\r\naof_enabled:0\r\naof_rewrite_in_progress:0\r\naof_rewrite_scheduled:0\r\naof_last_rewrite_time_sec:-1\r\naof_current_rewrite_time_sec:-1\r\naof_last_bgrewrite_status:ok\r\naof_rewrites:0\r\naof_rewrites_consecutive_failures:0\r\naof_last_write_status:ok\r\naof_last_cow_size:0\r\nmodule_fork_in_progress:0\r\nmodule_fork_last_cow_size:0\r\n\r\n# Stats\r\ntotal_connections_received:9\r\ntotal_commands_processed:10122\r\ninstantaneous_ops_per_sec:0\r\ntotal_net_input_bytes:13042039\r\ntotal_net_output_bytes:40224865\r\ntotal_net_repl_input_bytes:0\r\ntotal_net_repl_output_bytes:0\r\ninstantaneous_input_kbps:0.00\r\ninstantaneous_output_kbps:0.00\r\ninstantaneous_input_repl_kbps:0.00\r\ninstantaneous_output_repl_kbps:0.00\r\nrejected_connections:0\r\nsync_full:0\r\nsync_partial_ok:0\r\nsync_partial_err:0\r\nexpired_subkeys:0\r\nexpired_keys:535\r\nexpired_stale_perc:11.59\r\nexpired_time_cap_reached_count:0\r\nexpire_cycle_cpu_milliseconds:13\r\nevicted_keys:0\r\nevicted_clients:0\r\nevicted_scripts:0\r\ntotal_eviction_exceeded_time:0\r\ncurrent_eviction_exceeded_time:0\r\nkeyspace_hits:3994\r\nkeyspace_misses:5342\r\npubsub_channels:0\r\npubsub_patterns:0\r\npubsubshard_channels:0\r\nlatest_fork_usec:0\r\ntotal_forks:0\r\nmigrate_cached_sockets:0\r\nslave_expires_tracked_keys:0\r\nactive_defrag_hits:0\r\nactive_defrag_misses:0\r\nactive_defrag_key_hits:0\r\nactive_defrag_key_misses:0\r\ntotal_active_defrag_time:0\r\ncurrent_active_defrag_time:0\r\ntracking_total_keys:0\r\ntracking_total_items:0\r\ntracking_total_prefixes:0\r\nunexpected_error_replies:0\r\ntotal_error_replies:0\r\ndump_payload_sanitizations:0\r\ntotal_reads_processed:6582\r\ntotal_writes_processed:6274\r\nio_threaded_reads_processed:0\r\nio_threaded_writes_processed:0\r\nclient_query_buffer_limit_disconnections:0\r\nclient_output_buffer_limit_disconnections:0\r\nreply_buffer_shrinks:23\r\nreply_buffer_expands:55\r\neventloop_cycles:7582\r\neventloop_duration_sum:1310701\r\neventloop_duration_cmd_sum:85879\r\ninstantaneous_eventloop_cycles_per_sec:9\r\ninstantaneous_eventloop_duration_usec:397\r\nacl_access_denied_auth:0\r\nacl_access_denied_cmd:0\r\nacl_access_denied_key:0\r\nacl_access_denied_channel:0\r\n\r\n# Replication\r\nrole:master\r\nconnected_slaves:0\r\nmaster_failover_state:no-failover\r\nmaster_replid:a072cec5ade0673c6ad5fc9a95facef0a520e000\r\nmaster_replid2:0000000000000000000000000000000000000000\r\nmaster_repl_offset:0\r\nsecond_repl_offset:-1\r\nrepl_backlog_active:0\r\nrepl_backlog_size:1048576\r\nrepl_backlog_first_byte_offset:0\r\nrepl_backlog_histlen:0\r\n\r\n# CPU\r\nused_cpu_sys:0.732775\r\nused_cpu_user:0.912152\r\nused_cpu_sys_children:0.011871\r\nused_cpu_user_children:0.001952\r\nused_cpu_sys_main_thread:0.726958\r\nused_cpu_user_main_thread:0.905844\r\n\r\n# Modules\r\n\r\n# Errorstats\r\n\r\n# Cluster\r\ncluster_enabled:0\r\n\r\n# Keyspace\r\n",
+    "keys": 0
+  },
+  "database_delta": {
+    "xact_commit": 12793,
+    "xact_rollback": 0,
+    "blks_read": 0,
+    "blks_hit": 835561,
+    "tup_returned": 9458039,
+    "tup_fetched": 161392,
+    "tup_inserted": 12247,
+    "tup_updated": 8831,
+    "tup_deleted": 0,
+    "temp_files": 0,
+    "temp_bytes": 0,
+    "deadlocks": 0,
+    "blk_read_time": 0,
+    "blk_write_time": 70.47400000000016
+  },
+  "lock_samples": 295,
+  "samples_with_lock_waiters": 31,
+  "max_lock_waiters": 1,
+  "max_active_backends": 5,
+  "generator": {
+    "cpu_us": {
+      "user": 9808379,
+      "system": 950735
+    },
+    "event_loop_utilization": 0.28644643597935465,
+    "event_loop_delay_ms": {
+      "p50": 10.362879,
+      "p99": 14.303231,
+      "max": 72.744959
+    },
+    "rss_bytes": 161185792
+  },
+  "pending_to_confirmed_ms": {
+    "n": 502,
+    "p50": 4881.609,
+    "p95": 6048.058,
+    "p99": 6397.047,
+    "max": 6665.015
+  },
+  "reconciliation": {
+    "consistent": true,
+    "violations": []
+  }
+}

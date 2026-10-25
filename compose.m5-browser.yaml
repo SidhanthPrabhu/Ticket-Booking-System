@@ -1,0 +1,13 @@
+# Layer over compose.m3-browser.yaml with -p ticketflow-m5-browser.
+# Verify the exact packaged M5 image against the existing isolated Chromium flows.
+services:
+  migrate:
+    image: ticketflow:m5
+  seed:
+    image: ticketflow:m5
+  api:
+    image: ticketflow:m5
+  worker:
+    image: ticketflow:m5
+  web:
+    image: ticketflow:m5

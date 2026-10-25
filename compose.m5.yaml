@@ -1,0 +1,113 @@
+name: ticketflow-m5
+x-runtime: &runtime
+  image: ticketflow:m5
+  build: .
+  env_file: .env
+  init: true
+  environment: &environment
+    DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@perf-db:5432/ticketflow_m5
+    APP_ORIGIN: http://localhost:3000
+    NODE_ENV: production
+    SIMULATOR_SCENARIO: success
+    COOKIE_SECURE: 'false'
+    NEXT_TELEMETRY_DISABLED: '1'
+    REDIS_URL: redis://redis:6379
+    CATALOG_CACHE: ${M5_CACHE:-off}
+    HOLD_LIMITER: ${M5_LIMITER:-off}
+    HOLD_LIMIT_COUNT: '10'
+    HOLD_LIMIT_WINDOW_MS: ${M5_LIMIT_WINDOW_MS:-1000}
+services:
+  perf-db:
+    image: postgres:18-bookworm
+    cpus: 2
+    mem_limit: 768m
+    shm_size: 128m
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ticketflow_m5
+    command:
+      ['postgres', '-c', 'shared_preload_libraries=pg_stat_statements', '-c', 'track_io_timing=on']
+    volumes: ['m5_data:/var/lib/postgresql']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d ticketflow_m5']
+      interval: 1s
+      timeout: 3s
+      retries: 40
+  migrate:
+    <<: *runtime
+    command: ['npm', 'run', 'db:migrate']
+    depends_on:
+      perf-db: { condition: service_healthy }
+  api:
+    <<: *runtime
+    cpus: ${M5_API_CPUS:-0.5}
+    mem_limit: ${M5_API_MEMORY:-256m}
+    environment:
+      <<: *environment
+      API_INSTANCE_ID: api-a
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3001/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 3s
+      timeout: 2s
+      retries: 30
+  api-b:
+    <<: *runtime
+    cpus: ${M5_API_CPUS:-0.5}
+    mem_limit: ${M5_API_MEMORY:-256m}
+    environment:
+      <<: *environment
+      API_INSTANCE_ID: api-b
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  redis:
+    image: redis:7.4.2-bookworm
+    cpus: 0.25
+    mem_limit: 128m
+    command:
+      [
+        'redis-server',
+        '--save',
+        '',
+        '--appendonly',
+        'no',
+        '--maxmemory',
+        '64mb',
+        '--maxmemory-policy',
+        'noeviction',
+      ]
+  worker:
+    <<: *runtime
+    cpus: 0.5
+    mem_limit: 256m
+    command: ['npm', 'run', 'worker:production', '-w', '@ticketflow/api']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  load:
+    image: node:24-bookworm-slim
+    user: '1000:1000'
+    working_dir: /app
+    cpus: 1
+    mem_limit: 512m
+    env_file: .env
+    environment:
+      <<: *environment
+      M5_API_URLS: ${M5_API_URLS:-http://api:3001/api/v1,http://api-b:3001/api/v1}
+      M5_COHORT: ${M5_COHORT:-dual-equal}
+      M5_PROFILES: ${M5_PROFILES:-reads,mixed,contention}
+      M5_CONCURRENCIES: ${M5_CONCURRENCIES:-32}
+      M5_REPETITIONS: ${M5_REPETITIONS:-3}
+    volumes: ['.:/app']
+    depends_on:
+      api: { condition: service_healthy }
+    command: ['npx', '--no-install', 'tsx', 'scripts/perf/m5.ts', 'baseline']
+volumes:
+  m5_data:

@@ -1,0 +1,14 @@
+{
+  at: 1792899725402,
+  mono: 1838.463499,
+  cache: 'miss',
+  bodyTitle: 'M4 Event 1',
+  entries: [ { ttl: 4979, value: [Object] } ]
+}
+{
+  at: 1792899730561,
+  mono: 6997.641681,
+  cache: 'miss',
+  bodyTitle: 'M4 Event 1',
+  entries: [ { ttl: 4953, value: [Object] } ]
+}

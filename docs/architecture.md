@@ -13,7 +13,7 @@ Date: 2026-10-23. Status: D-03 accepted by the user’s “Approve all”; see [
 | Migrations | node-pg-migrate, using versioned SQL migrations | Keeps schema changes reviewable beside the transaction SQL |
 | Recovery | Separate worker entry point in the API codebase | Reuses booking services while allowing worker restarts and delayed-cleanup tests |
 | Tests | Jest, API integration tests against real PostgreSQL | Exercises database behavior; mocks alone cannot establish allocation correctness |
-| Load tests | k6 in M4–M5 | Reproducible contention and arrival-rate workloads |
+| Load tests | Retained Node/TypeScript HTTP driver in M4–M5 | Reproducible closed workloads, raw SQL/lock/settlement evidence; k6 was an earlier candidate |
 | Local packaging | Docker Compose and an npm-workspaces repository | Reproducible web/API/worker/database topology |
 
 M2 pins exact compatible dependency versions in package-lock.json. Node 24 container builds and PostgreSQL integration tests now provide initial runtime evidence; see [M2 verification](testing/m2-booking-slice.md).
@@ -96,3 +96,9 @@ Redis TTL notifications cannot be the sole expiry/recovery mechanism: delivery i
 ## M1 detailed design package
 
 The allocation note above is refined by [domain/state design](domain-and-state-machines.md), including buyer→pool→hold→sorted seats→payment/booking/inbox lock ordering and post-lock database time. [ADR-005](adr/005-hold-payment-lifecycle.md) records accepted fixed 10-minute holds, six-ticket cumulative limits, one-pool requests, failure/expiry rules, and simulated compensation. The [API](api-contract.md), [identity boundary](security-and-identity.md), and [failure matrix](testing/concurrency-and-failure-matrix.md) make these mechanisms reviewable before implementation. The [M1 approval checklist](m1-review.md) is accepted; no runtime validation has occurred.
+
+## M5 local evaluation
+
+The [M5 experiment](testing/m5-multi-instance-and-redis.md) adds an isolated Compose topology with explicitly routed API processes, then optional public catalog caching and shared authenticated hold-request counters. PostgreSQL remains authoritative for all inventory/deadline/payment/booking state. No Redis notifications, waiting-room semantics, broker or cloud deployment are introduced. Each API has its own pg pool, so equal aggregate CPU/memory does not imply equal connection counts. Cache and limiter trials were measured separately: equal-total API splitting did not help here; added API resources improved reads; cache adoption was not justified; shared limiting remains an optional prototype because of measured cost/fail-open tradeoffs. The final report retains source, raw results and limits. The original demo's optional flags remain off.
+
+M4/M5 actually use the retained Node/TypeScript HTTP harness, not the earlier candidate k6 tooling. Its closed model and generator limitations are documented with the raw samples.

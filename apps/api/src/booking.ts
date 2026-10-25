@@ -33,8 +33,9 @@ export class Booking {
       .rows[0];
     if (!root) fail(404, 'NOT_FOUND', 'Hold not found.');
     await this.db.checkpoint('flow.beforeBuyer', c, { holdId });
-    const user = (await c.query('SELECT * FROM users WHERE id=$1 FOR UPDATE', [root.buyer_id]))
-      .rows[0];
+    const user = (
+      await c.query('SELECT * FROM users WHERE id=$1 FOR NO KEY UPDATE', [root.buyer_id])
+    ).rows[0];
     const pool = (
       await c.query('SELECT * FROM inventory_pools WHERE id=$1 FOR UPDATE', [root.pool_id])
     ).rows[0];
@@ -152,7 +153,9 @@ export class Booking {
       ).rows[0];
       await this.db.checkpoint('idempotency.beforeBuyer', c, { operation, key });
       const buyer = (
-        await c.query('SELECT role,account_status FROM users WHERE id=$1 FOR UPDATE', [buyerId])
+        await c.query('SELECT role,account_status FROM users WHERE id=$1 FOR NO KEY UPDATE', [
+          buyerId,
+        ])
       ).rows[0];
       if (buyer?.account_status !== 'ACTIVE') fail(401, 'UNAUTHENTICATED', 'Sign in to continue.');
       if (buyer.role !== 'BUYER') fail(403, 'FORBIDDEN', 'Buyer access required.');

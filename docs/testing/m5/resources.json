@@ -1,0 +1,14 @@
+{
+  "scope": "entire collection including both source series, setup, warmup, drain, verification and idle periods; not per-window causal attribution",
+  "first_utc": "2026-10-25T03:45:28.989746+00:00",
+  "last_utc": "2026-10-25T05:53:25.894235+00:00",
+  "samples": 1796,
+  "cpu_peak_percent_one_core_units": {
+    "ticketflow-m5-redis-1": 3.13,
+    "ticketflow-m5-api-1": 107.87,
+    "ticketflow-m5-worker-1": 52.79,
+    "ticketflow-m5-api-b-1": 100.63,
+    "ticketflow-m5-perf-db-1": 209.28,
+    "generator": 105.51
+  }
+}

@@ -77,3 +77,7 @@ These historical walkthroughs remain design evidence. Current executed results a
 ## M4 verifier follow-up
 
 [M4](m4-performance-baseline.md) exposed a three-second reconciliation timeout at 882 holds/4,746 history rows. Aggregate/join history checks replace repeated correlated scans without changing C-39's causal-path rules or the snapshot/timeout. The full 108-case regression (including C-39 corruption/tied-time checks), scaled old/new corruption-equivalence checks, nine Chromium flows and every M4 load/recovery reconciliation passed afterward. This supplements the historical M3 evidence; it does not rewrite its executed snapshot or add a throughput promise to this failure matrix.
+
+## M5 extension — buyer FK lock compatibility
+
+M5 adds a deterministic simultaneous-idempotency-reservation case: two independent processes complete distinct idempotency INSERTs for the same buyer before either requests the buyer lock. This is a different interleaving from M3's ordered buyer races. Both FOR UPDATE upgrades returned 503 before the fix; FOR NO KEY UPDATE preserves buyer serialization while allowing FK KEY SHARE, yielding one 201 plus one ACTIVE_HOLD_EXISTS 409. H-019 retains the before/after process trace and source. A separate real exhausted-pool HTTP case verifies retryable dependency classification. Final M5 evidence also tests production-container routing/authentication and Redis failure boundaries; see [M5 protocol/results](m5-multi-instance-and-redis.md). Historical M3 source/results remain unchanged.

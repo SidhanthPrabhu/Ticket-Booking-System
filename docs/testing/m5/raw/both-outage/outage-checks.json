@@ -1,0 +1,41 @@
+{
+  "checks": [
+    "catalog DB bypass",
+    "authenticated hold fail-open",
+    "pending checkout confirmed without Redis",
+    "admin update succeeds despite unavailable invalidation"
+  ],
+  "counts": {
+    "users": 513,
+    "sessions": 513,
+    "events": 1,
+    "performances": 1,
+    "inventory_pools": 2,
+    "performance_seats": 2,
+    "holds": 1,
+    "bookings": 1,
+    "payment_attempts": 1,
+    "simulator_outcomes": 1,
+    "payment_events": 1,
+    "compensations": 0,
+    "transition_history": 9,
+    "idempotency_records": 2,
+    "holds_by_state": [
+      {
+        "state": "CONFIRMED",
+        "n": 1
+      }
+    ],
+    "bookings_by_status": [
+      {
+        "status": "CONFIRMED",
+        "n": 1,
+        "tickets": 2
+      }
+    ]
+  },
+  "reconciliation": {
+    "consistent": true,
+    "violations": []
+  }
+}

@@ -1,8 +1,8 @@
 # TicketFlow learning guides
 
-Updated: 2026-10-24. Maintained alongside the [milestone tracker](implementation-plan.md).
+Updated: 2026-10-25. Maintained alongside the [milestone tracker](implementation-plan.md).
 
-Articles, online documentation guides and YouTube lectures only; no books. Resources explain the concepts behind TicketFlow rather than just the framework commands. M0–M2 are backfilled below. M3 coverage is complete, and M4–M9 remain future topics. These labels describe project coverage, not whether you have personally studied a resource.
+Articles, online documentation guides and YouTube lectures only; no books. Resources explain the concepts behind TicketFlow rather than just the framework commands. M0–M2 are backfilled below. M3–M4 coverage is complete, M5 evaluation coverage is complete, and M6–M9 remain future/deferred topics. These labels describe project coverage, not whether you have personally studied a resource.
 
 ## How to use this list
 
@@ -143,11 +143,26 @@ Optional after the core route: [Control startup order — Docker](https://docs.d
 
 Links opened and checked for topic fit on 2026-10-24. Reuse M3's PostgreSQL lock/statistics guides for sampled waits. No performance target is inferred.
 
+## M5 — Multi-instance, public caches and shared rate limits
+
+Coverage: implemented and executed on 2026-10-25: 45 load trials, 12 limiter bursts, three durable recovery trials, stale/invalidation/outage/reconnect checks, and actual FK-lock/client retry corrections. Final package, documentation/hash and cleanup review passed; M5 is Done. Suggested route below; project progress does not imply personal study.
+
+| Concept | Resource and format | Focus | TicketFlow checkpoint |
+| --- | --- | --- | --- |
+| Shared cache and bounded age | [SET — Redis](https://redis.io/docs/latest/commands/set/) · documentation guide | Absolute PXAT expiry and cache-aside copies | Explain the five-second absolute age bound, generation key invalidation and why availability/allocation bypass the cache |
+| Atomic shared request counters | [INCR rate-limiter examples — Redis](https://redis.io/docs/latest/commands/incr/), [EVAL](https://redis.io/docs/latest/commands/eval/) · documentation guides | Counter-plus-expiry atomicity, window boundaries | Trace two API processes incrementing one authenticated buyer key; distinguish the experimental request budget from the accepted six-ticket rule |
+| Outages and reconnects | [node-redis production usage](https://redis.io/docs/latest/develop/clients/nodejs/produsage/) · documentation guide | Offline queue, reconnects and command deadlines | Explain bounded bypass/fail-open behavior, possible in-flight increments and why PostgreSQL recovery remains independent |
+| Foreign-key lock upgrades | [Row-level locks — PostgreSQL 18](https://www.postgresql.org/docs/18/explicit-locking.html#LOCKING-ROWS) · documentation guide | KEY SHARE versus NO KEY UPDATE compatibility | Trace H-019: both idempotency INSERTs complete before either buyer lock; explain why non-key locking preserves buyer serialization without the upgrade cycle |
+| Memory pressure | [Key eviction — Redis](https://redis.io/docs/latest/develop/reference/eviction/) · documentation guide | Memory bounds and eviction tradeoffs | Explain why limiter keys must not be silently evicted and why this isolated experiment uses noeviction |
+
+Optional after the core route: [Interceptors — NestJS](https://docs.nestjs.com/interceptors) · documentation guide. Focus on the Observable response contract, asynchronous interception and response mapping. Use H-018 to explain why returning a resolved plain body broke bootstrap responses, while returning an Observable preserved the outer request envelope. Opened and checked for topic fit on 2026-10-25.
+
+Official resource pages opened and checked on 2026-10-25. Reuse M4's closed-model, SQL statistics, generator overhead and lock guides for comparisons. No book readings. Cache/limiter parameters are experiments, with no new waiting-room or product fairness policy.
+
 ## Future milestones — add resources as the work is covered
 
 | Milestone | Topics to curate when that milestone starts or introduces them | Resource status |
 | --- | --- | --- |
-| M5 | Multiple API instances, cache staleness/invalidation, shared rate limiting, Redis outage behavior | Not yet curated |
 | M6 | Retrieval, embeddings, chunking, versioned policy corpora, citations and retrieval evaluation | Not yet curated |
 | M7 | Tool permissions, explicit booking-action approval, prompt injection boundaries and agent evaluation | Not yet curated |
 | M8 | Optional forecasting, data leakage, time-aware validation and baseline comparison | Deferred; curate only if pursued |
@@ -164,7 +179,7 @@ Links opened and checked for topic fit on 2026-10-24. Reuse M3's PostgreSQL lock
 ## Source check and update history
 
 - 2026-10-24: Backfilled M0–M2 and added M3 preparation. Article/documentation pages were opened and reviewed for topic fit. The three YouTube URLs come from the [official CMU Fall 2024 course schedule](https://15445.courses.cs.cmu.edu/fall2024/schedule.html), which identifies the lectures and creator. Direct YouTube fetches were unavailable in the browsing tool; playback and full lecture contents were not independently verified. No books or textbook readings from the course schedule are assigned here.
-- Next update: at M5 start/completion if authorized, and whenever new concepts or encountered hurdles require additional reading.
+- Next update: when M6 is explicitly authorized, or when a new encountered concept/hurdle needs resources.
 - 2026-10-24: Added dependency-maintenance resources for H-009 after opening the official npm audit/overrides/install-scripts documentation, Zod migration guide and the two linked advisories. Resources explain the actual maintenance work without changing milestone or personal-study status.
 
 - 2026-10-24: Added event-studio resources after opening MDN dialog, PostgreSQL table-change and OWASP authorization/MFA pages. These explain the implemented extension, not a claim of SMS verification or completion of personal study.
@@ -176,3 +191,12 @@ Links opened and checked for topic fit on 2026-10-24. Reuse M3's PostgreSQL lock
 - 2026-10-24 M4 close: reviewed executed closed-loop workloads, nearest-rank percentiles, SQL/wait sampling, worker settlement/backlogs, generator limits, CTE/JIT reconciliation cost and Compose dependency orchestration. Opened official Grafana, PostgreSQL, Node and Docker resources for topic fit. M4 project coverage is complete; M5–M9 remain future/deferred. No books or personal mastery claim.
 
 M4 checkpoint: explain why 3,883 accepted pending checkouts and 2,665 confirmations at end snapshots describe different work; account for all 3,883 after drain. Compare per-operation/conflict latency with aggregate HTTP throughput. Use H-016's scaled before/after plans to explain the timeout without changing causal-history semantics, and H-017's retained delayed trial to explain why recovery lag includes orchestration. Identify what the same-host closed generator, warm buffers and 100 ms wait samples cannot establish.
+
+M5 evaluation checkpoint: explain why two 0.5-CPU APIs have the same aggregate API CPU as one 1-CPU API but can expose more PostgreSQL waiters. Compare those results with two 1-CPU APIs without crediting extra resources as an equal-resource improvement. Trace the cache key through an admin generation change and explain why neither a cached map nor a successful limiter check allocates a ticket. Resources remain learning suggestions; measurement completion does not establish personal mastery.
+
+M5 H-019 learning checkpoint: draw the lock compatibility cycle when A and B each insert an idempotency row (FK KEY SHARE on the buyer), then both request buyer FOR UPDATE. Explain why neither the accepted lock order nor ordinary ordered races alone caught it. Show why NO KEY UPDATE still serializes six-ticket/profile decisions, and identify which future user-key edit/delete would require revisiting the assumption. Compare the controlled before/after test with unnormalized benchmark-rate changes across sessions.
+
+
+2026-10-25 M5 review: checked Redis SET/PXAT, INCR/EVAL, node-redis production usage and eviction guides, and PostgreSQL 18 row-lock compatibility. Resources cover executed caching/rate-limiter separation, bounded staleness/privacy, fail-open behavior, resource/generator limits, H-019 FK lock upgrades and H-020 uncertain-request keys. Cache did not show an adoption benefit; shared limiting shed domain writes but adds normal-load cost and fails open under some Redis-up requests. Explain why the optional prototype stays off by default and why these observations establish neither personal mastery nor a product rate policy. M6 remains future work.
+
+M5 final close: reviewed the guide against the executed 45 load trials, 12 limiter bursts, three Redis-absent recovery trials, authentication/reconnect/privacy checks and actual H-018/H-019/H-020 corrections. Primary links were checked on 2026-10-25. The project milestone is complete; no personal reading, viewing or mastery is inferred. M6–M9 remain future/deferred.

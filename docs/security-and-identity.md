@@ -40,3 +40,7 @@ Admin status does not automatically grant read access through a buyer ownership 
 Log request IDs, public resource IDs, transition reasons, retry counts, and error codes. Do not log passwords, session/CSRF tokens, full cookies, or unnecessary personal data. No real payment data is collected. Redis is not required to validate identity or inventory in the first slice.
 
 Before hosting, replace/demo-isolate seeded access, supply secrets through the selected environment, use HTTPS, and review cookie/proxy trust settings against the actual topology. This is later deployment work; no hosted identity assurance is claimed.
+
+## M5 experiment trust boundaries
+
+Redis contains only public catalog copies and pseudonymous authenticated-account request counters. Session/CSRF tokens, profiles, booking contacts and admin responses stay in PostgreSQL and are never cached. The optional hold limiter runs after authenticated BUYER and CSRF/Origin checks; neither forwarded IP nor a client buyer identifier establishes its key. Per-account limits do not establish per-person fairness. Experimental 429s and fail-open outage behavior do not change PostgreSQL authorization, six-ticket enforcement or durable recovery. The existing loopback demo leaves both Redis switches off. Exact scope, staleness and measurements are in [M5 evidence](testing/m5-multi-instance-and-redis.md).

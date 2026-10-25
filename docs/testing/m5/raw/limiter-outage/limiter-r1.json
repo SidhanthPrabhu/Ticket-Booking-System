@@ -1,0 +1,335 @@
+{
+  "cohort": "limiter-outage",
+  "repetition": 1,
+  "initial": {
+    "users": 513,
+    "sessions": 512,
+    "events": 1,
+    "performances": 1,
+    "inventory_pools": 2,
+    "performance_seats": 2,
+    "holds": 0,
+    "bookings": 0,
+    "payment_attempts": 0,
+    "simulator_outcomes": 0,
+    "payment_events": 0,
+    "compensations": 0,
+    "transition_history": 0,
+    "idempotency_records": 0,
+    "holds_by_state": [],
+    "bookings_by_status": []
+  },
+  "snapshot": {
+    "users": 513,
+    "sessions": 512,
+    "events": 1,
+    "performances": 1,
+    "inventory_pools": 2,
+    "performance_seats": 2,
+    "holds": 1,
+    "bookings": 0,
+    "payment_attempts": 0,
+    "simulator_outcomes": 0,
+    "payment_events": 0,
+    "compensations": 0,
+    "transition_history": 1,
+    "idempotency_records": 100,
+    "holds_by_state": [
+      {
+        "state": "ACTIVE",
+        "n": 1
+      }
+    ],
+    "bookings_by_status": []
+  },
+  "elapsed_ms": 1047.1560040000004,
+  "requests": 100,
+  "shared_budget_probe": null,
+  "limiter_counts": {
+    "allowed": 0,
+    "disabled": 0,
+    "fail-open": 100
+  },
+  "latency_ms": {
+    "n": 100,
+    "p50": 659.6625600000007,
+    "p95": 963.1355320000002,
+    "p99": 978.2323299999998,
+    "max": 984.4760839999999
+  },
+  "outcomes": {
+    "success": 1,
+    "business_conflict": 99,
+    "rate_limited": 0,
+    "system_error": 0
+  },
+  "routing": [
+    "http://api:3001/api/v1",
+    "http://api-b:3001/api/v1"
+  ],
+  "instance_counts": {
+    "api-a": 50,
+    "api-b": 50
+  },
+  "statements": [
+    {
+      "query": "SELECT role,account_status FROM users WHERE id=$1 FOR NO KEY UPDATE",
+      "calls": 100,
+      "total_exec_time": 15624.552014000004,
+      "rows": 100
+    },
+    {
+      "query": "INSERT INTO idempotency_records(id,buyer_id,operation,key,request_fingerprint) VALUES($1,$2,$3,$4,$5) ON CONFLICT(buyer_id,operation,key) DO NOTHING",
+      "calls": 100,
+      "total_exec_time": 30.922627000000002,
+      "rows": 100
+    },
+    {
+      "query": "UPDATE idempotency_records SET response_status=$1,response_body=$2,completed_at=clock_timestamp() WHERE id=$3",
+      "calls": 100,
+      "total_exec_time": 23.62162399999999,
+      "rows": 100
+    },
+    {
+      "query": "SELECT u.*,s.id AS session_id,s.csrf_token_hash FROM sessions s JOIN users u ON u.id=s.user_id\n   WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp() AND u.account_status=$2",
+      "calls": 200,
+      "total_exec_time": 7.166879999999997,
+      "rows": 200
+    },
+    {
+      "query": "SELECT * FROM inventory_pools WHERE id=$1 FOR UPDATE",
+      "calls": 100,
+      "total_exec_time": 4.2088779999999995,
+      "rows": 100
+    },
+    {
+      "query": "SELECT * FROM idempotency_records WHERE buyer_id=$1 AND operation=$2 AND key=$3 FOR UPDATE",
+      "calls": 100,
+      "total_exec_time": 3.5521810000000014,
+      "rows": 100
+    },
+    {
+      "query": "SELECT * FROM performances WHERE id=$1",
+      "calls": 100,
+      "total_exec_time": 3.389495,
+      "rows": 100
+    },
+    {
+      "query": "INSERT INTO hold_items(id,hold_id,pool_id,allocation_mode,performance_seat_id,quantity,section_label_snapshot,tier_label_snapshot,row_label_snapshot,seat_label_snapshot) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
+      "calls": 1,
+      "total_exec_time": 2.738743,
+      "rows": 1
+    },
+    {
+      "query": "SELECT id FROM holds WHERE buyer_id=$1 AND performance_id=$2 AND state IN ($3 /*, ... */)",
+      "calls": 100,
+      "total_exec_time": 1.5539879999999997,
+      "rows": 99
+    },
+    {
+      "query": "SET LOCAL lock_timeout=$1",
+      "calls": 100,
+      "total_exec_time": 1.4754189999999998,
+      "rows": 0
+    },
+    {
+      "query": "SELECT id FROM holds WHERE buyer_id=$1 AND performance_id=$2 AND state IN ($3 /*, ... */) AND expires_at<=clock_timestamp()",
+      "calls": 100,
+      "total_exec_time": 1.3089520000000008,
+      "rows": 0
+    },
+    {
+      "query": "INSERT INTO transition_history(id,target_kind,hold_id,actor_kind,actor_user_id,from_state,to_state,reason_code,request_id,source_payment_event_id) VALUES(gen_random_uuid(),$1,$2,$3,$4,$5,$6,$7,$8,$9)",
+      "calls": 1,
+      "total_exec_time": 1.257072,
+      "rows": 1
+    },
+    {
+      "query": "INSERT INTO holds(id,created_at,buyer_id,performance_id,pool_id,allocation_mode,quantity,state,unit_price_minor,subtotal_minor,total_minor,currency,expires_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$11,$8,$9,$9,$12,$10,$2)",
+      "calls": 1,
+      "total_exec_time": 1.161759,
+      "rows": 1
+    },
+    {
+      "query": "SET LOCAL statement_timeout=$1",
+      "calls": 100,
+      "total_exec_time": 0.9184199999999997,
+      "rows": 0
+    },
+    {
+      "query": "SET LOCAL idle_in_transaction_session_timeout=$1",
+      "calls": 100,
+      "total_exec_time": 0.8535239999999998,
+      "rows": 0
+    },
+    {
+      "query": "SELECT clock_timestamp() AS now",
+      "calls": 100,
+      "total_exec_time": 0.7157059999999998,
+      "rows": 100
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM idempotency_records",
+      "calls": 1,
+      "total_exec_time": 0.21907000000000001,
+      "rows": 1
+    },
+    {
+      "query": "BEGIN",
+      "calls": 100,
+      "total_exec_time": 0.1556449999999999,
+      "rows": 0
+    },
+    {
+      "query": "COMMIT",
+      "calls": 100,
+      "total_exec_time": 0.13200400000000004,
+      "rows": 0
+    },
+    {
+      "query": "SELECT pg_stat_statements_reset()",
+      "calls": 1,
+      "total_exec_time": 0.12322999999999999,
+      "rows": 1
+    },
+    {
+      "query": "UPDATE inventory_pools SET available=available-$1,held=held+$1,updated_at=$2 WHERE id=$3",
+      "calls": 1,
+      "total_exec_time": 0.11145300000000001,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM users",
+      "calls": 1,
+      "total_exec_time": 0.092138,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM sessions",
+      "calls": 1,
+      "total_exec_time": 0.086482,
+      "rows": 1
+    },
+    {
+      "query": "SELECT s.label AS section_label,t.label AS tier_label FROM sections s JOIN tiers t ON t.id=$1 WHERE s.id=$2",
+      "calls": 1,
+      "total_exec_time": 0.069384,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM transition_history",
+      "calls": 1,
+      "total_exec_time": 0.065348,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM inventory_pools",
+      "calls": 1,
+      "total_exec_time": 0.055885,
+      "rows": 1
+    },
+    {
+      "query": "SELECT state,count(*)::int AS n FROM holds GROUP BY state ORDER BY state",
+      "calls": 1,
+      "total_exec_time": 0.045727,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM performances",
+      "calls": 1,
+      "total_exec_time": 0.039313,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM performance_seats",
+      "calls": 1,
+      "total_exec_time": 0.036791,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM holds",
+      "calls": 1,
+      "total_exec_time": 0.035802,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM events",
+      "calls": 1,
+      "total_exec_time": 0.031407,
+      "rows": 1
+    },
+    {
+      "query": "SELECT status,count(*)::int AS n,sum(quantity)::int AS tickets FROM bookings GROUP BY status ORDER BY status",
+      "calls": 1,
+      "total_exec_time": 0.022575,
+      "rows": 0
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM simulator_outcomes",
+      "calls": 1,
+      "total_exec_time": 0.022437,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM payment_events",
+      "calls": 1,
+      "total_exec_time": 0.022047999999999998,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM payment_attempts",
+      "calls": 1,
+      "total_exec_time": 0.020608,
+      "rows": 1
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM bookings",
+      "calls": 1,
+      "total_exec_time": 0.017906000000000002,
+      "rows": 1
+    },
+    {
+      "query": "SELECT id FROM compensations WHERE state=$1 ORDER BY created_at,id LIMIT $2",
+      "calls": 1,
+      "total_exec_time": 0.017623,
+      "rows": 0
+    },
+    {
+      "query": "SELECT count(*)::int AS n FROM compensations",
+      "calls": 1,
+      "total_exec_time": 0.015593000000000001,
+      "rows": 1
+    },
+    {
+      "query": "SELECT id FROM holds WHERE state IN ($1 /*, ... */) AND expires_at<=clock_timestamp() ORDER BY expires_at,id LIMIT $2",
+      "calls": 1,
+      "total_exec_time": 0.015120999999999999,
+      "rows": 0
+    },
+    {
+      "query": "SELECT id FROM payment_events WHERE processing_state=$1 ORDER BY received_at,id LIMIT $2",
+      "calls": 1,
+      "total_exec_time": 0.013522000000000001,
+      "rows": 0
+    },
+    {
+      "query": "SELECT id FROM simulator_outcomes WHERE first_delivered_at IS NULL AND due_at<=clock_timestamp() ORDER BY due_at,id LIMIT $1",
+      "calls": 1,
+      "total_exec_time": 0.012176,
+      "rows": 0
+    },
+    {
+      "query": "SELECT coalesce(sum(quantity),$1)::int AS n FROM holds WHERE buyer_id=$2 AND performance_id=$3 AND state IN ($4 /*, ... */)",
+      "calls": 1,
+      "total_exec_time": 0.011018,
+      "rows": 1
+    }
+  ],
+  "redis": {
+    "unavailable": true
+  },
+  "reconciliation": {
+    "consistent": true,
+    "violations": []
+  }
+}

@@ -1041,3 +1041,15 @@ test('historical null-phone booking snapshots can still settle and be read after
   expect(saved.body.booking_status).toBe('CONFIRMED');
   expect(saved.body.contact_phone_e164).toBeNull();
 });
+
+test('M5 exhausted database pool returns a retryable dependency failure', async () => {
+  const clients = await Promise.all(Array.from({ length: 12 }, () => db.pool.connect()));
+  try {
+    const response = await buyer.agent.get(`${base}/auth/me`);
+    expect(response.status).toBe(503);
+    expect(response.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+    expect(response.headers['retry-after']).toBe('1');
+  } finally {
+    for (const client of clients) client.release();
+  }
+});

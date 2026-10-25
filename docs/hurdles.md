@@ -1,6 +1,6 @@
 # TicketFlow hurdles log
 
-Created: 2026-10-23. Updated: 2026-10-24.
+Created: 2026-10-23. Updated: 2026-10-25.
 
 Track actual design and implementation problems, including evidence, attempted approaches, resolution, and lessons. Label design findings clearly; a documented correction is not a runtime test result. Use the decision register for pending choices and the handoff's risk register for hypothetical risks.
 
@@ -27,6 +27,9 @@ The findings below were encountered during M1 design/review and repository setup
 | H-015 | 2026-10-24 | M3 reconciliation | Timestamp/UUID order is not a durable transition sequence | Resolved — full/repeat/browser verified | Validate the complete stored state path; regression forces tied/reversed timestamps and reverse UUID order |
 | H-016 | 2026-10-24 | M4 reconciliation | Correlated history checks exceeded three-second timeout | Resolved — regression, browser and 18 load runs verified | Aggregate/join counts; same-dataset before/after plans retained |
 | H-017 | 2026-10-24 | M4 orchestration | Worker start unnecessarily reran and waited on completed migration dependency | Resolved — three repeat trials verified | Dependency-free load/restart commands and bounded lifecycle operations; earlier trials retained |
+| H-018 | 2026-10-25 | M5 | Async interceptor returned a body where Nest required an Observable | Resolved — initial failure retained; final 111 regressions/9 Chromium pass | [M5 report](testing/m5-multi-instance-and-redis.md) |
+| H-019 | 2026-10-25 | M5 | Concurrent FK key-share → buyer row-lock upgrades; exhausted pool misclassified as 500 | Resolved — controlled before/after, complete matrix and bursts repeated | Compatible non-key buyer locks; retryable dependency classification |
+| H-020 | 2026-10-25 | M5 | 429 could discard a key after a prior lost response | Resolved — client regression/final package verified | Preserve original pending key on RATE_LIMITED |
 
 ## H-016: Reconciliation exceeded its bounded timeout at baseline scale
 
@@ -194,3 +197,21 @@ Update an entry when an investigation produces useful evidence or its status cha
 - Preserved all initial recovery raw files under [recovery-initial](testing/m4/recovery-initial), [runner source](testing/m4/run-m4-before.txt), [execution-source hashes](testing/m4/measured-source.sha256) and the [delay log](testing/m4/orchestration-delay.txt). Stopped only the stuck runner/Compose client.
 - Changed the runner to use `run --no-deps` after initial initialization and `up --no-deps` for worker restart; startup/worker lifecycle commands have explicit 90/30-second bounds. Added an explicit recovery-only mode so all three trials can be repeated without rerunning or overwriting the 18 qualified HTTP load runs. The TypeScript driver, API, worker and reconciler sources remain unchanged from those load measurements.
 - Verification: shell syntax and all three recovery repetitions passed with the revised runner, each 64 expired holds/32 expired bookings/32 completed compensations. Final packaged CLI reconciliation passed; M4 stack/volume cleanup completed. New Docker startup-order/CLI resources explain why one-time dependencies should not be restarted inside a measured recovery workflow.
+
+## H-018: M5 async interceptor broke authentication responses
+
+The initial M5 interceptor returned a resolved plain body, while Nest's interceptor chain required an Observable. CSRF bootstrap returned 500 and the M3 harness could not log in; initial reviewed results are retained under `testing/m5/regression-initial.json`. Changed the async interceptor to return `of(body)`, preserving the existing outer request envelope and exceptions. Direct CSRF/login checks then returned 200. The same initial implementation also hit a DOM/Node timer handle declaration conflict, resolved with an explicit union. Full regression/build/browser closing evidence is tracked in the M5 report; these initial failures are not load measurements or Redis findings.
+
+## H-019: Concurrent buyer requests upgraded mutually blocking FK locks
+
+M5's first disabled-limiter same-buyer 100-request burst produced one successful hold, 48 unexpected 503 CONTENTION_RETRY and 51 unexpected INTERNAL_ERROR responses; the fixture reconciled cleanly after release. The driver rejected the run and retained all samples. This is a product correctness/availability defect, not an expected business-conflict or 429 result.
+
+A deterministic two-process regression pauses both transactions after inserting distinct idempotency records and before acquiring the same buyer row. Both INSERTs hold foreign-key KEY SHARE locks; upgrading both to FOR UPDATE blocks them against each other. With unchanged one-second lock timeout, both requests returned 503, reproducing the issue before any fix. Raw barrier and failed request evidence is retained under `testing/m5/before-fix` and `testing/m5/raw/limiter-disabled`. Normal M4/M5 mixed profiles use fresh buyer/performance pairs and did not expose this concentrated same-account interleaving.
+
+Resolved with compatible non-key buyer locking, preserving serialization and lock order without bypassing limits or increasing timeout budgets. PostgreSQL's [row-lock compatibility table](https://www.postgresql.org/docs/18/explicit-locking.html#LOCKING-ROWS) is the mechanism reference.
+
+H-019 resolution: use `FOR NO KEY UPDATE` consistently for buyer rows in booking/recovery, profile changes and login. Buyer primary keys/email are not changed by these runtime paths. The mode still conflicts with another non-key writer/locker, preserving one-live-hold, cumulative six-ticket and profile snapshot serialization, while allowing FK KEY SHARE locks from concurrent idempotency/session/history inserts. Lock order, timeouts, retry budget and PostgreSQL authority remain unchanged. A separate pool-exhaustion regression reproduced HTTP 500; exact pinned-driver connection-acquisition timeout messages now map to 503 DEPENDENCY_UNAVAILABLE with Retry-After. All such responses remain system errors in load evidence. Verification: deterministic pair changes from [503,503] to [201,409]; three disabled-limiter 100-request repeats each yield one 201/99 expected business conflicts/zero system errors. The final 111 regressions, nine Chromium flows and all 45 load trials pass, with clean reconciliation and before/after evidence in the M5 report.
+
+## H-020: A limiter rejection cannot settle an earlier uncertain hold request
+
+M5 closing source review found that the browser's generic nonretryable-error path would discard its pending idempotency key on HTTP 429. The optional limiter executes before domain replay, so a rejected retry cannot establish whether an earlier response-lost request committed. Preserve the original key across rate limiting; no automatic new action/key may be generated. This is an introduced optional-feature integration risk discovered in review, separate from the measured H-019 lock failure. Resolved after load collection: RATE_LIMITED preserves the exact pending key, without starting another action or automatic retry. The lost-response → 429 → exact-key replay regression passes, as do all four client cases, the full 111-case suite and nine final-image Chromium flows. Final API/worker/shared-contract compiled bytes equal the measured image; only client behavior changed.
