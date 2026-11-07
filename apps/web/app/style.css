@@ -1647,6 +1647,32 @@ summary:focus-visible {
     font-size: 35px;
   }
 }
+.policy-assistant {
+  max-width: 900px;
+  margin: 2rem auto;
+  padding: 1.5rem;
+}
+.policy-assistant textarea {
+  width: 100%;
+  resize: vertical;
+  margin: 0.5rem 0;
+  padding: 0.8rem;
+  border: 1px solid #aaa;
+  border-radius: 0.5rem;
+  font: inherit;
+}
+.policy-passage {
+  padding: 1rem 0;
+  border-top: 1px solid #ddd;
+}
+.policy-assistant blockquote {
+  margin: 0.8rem 0;
+  padding-left: 1rem;
+  border-left: 3px solid currentColor;
+}
+.policy-assistant code {
+  overflow-wrap: anywhere;
+}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

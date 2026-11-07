@@ -2,9 +2,17 @@
 
 A ticket booking project focused on transactional correctness, concurrency, recovery, and measured scaling, with a later buyer-facing RAG and booking concierge.
 
+**M6 complete — source-backed policy Q&A.** The user explicitly approved [this revised completion scope](docs/m6-completion-review.md). Versioned policy sources, conservative evidence selection, exact citations and abstention are implemented. [Final evidence](docs/testing/m6-completion-evidence.md): 177/177 regressions, 13/13 Chromium flows and a 120-case inspected replay pass. Gemini remains selected, but buyer-facing free-form synthesis is deferred and has not passed acceptance. Ledger 75; M7 and bot-protection implementation remain unstarted. Spending remains prohibited; Git publication follows explicit user authorization.
+
+Earlier recorded stage: [bounded Gemini v2 evaluation](docs/testing/m6-gemini-v2-evaluation.md): four regression answers passed, including ticket/hold units; the balanced run exercised all twelve local negative cases, found two answer-completeness omissions and stopped on HTTP 503. Twelve new reservations bring the preserved ledger to 46. Acceptance remains pending.
+
 **Status:** **M5 complete:** 45 load trials/296,966 responses with zero system errors, 12 shared-limiter bursts and three Redis-absent recovery trials; 111 regressions and nine Chromium flows passed; [protocol and executed evidence](docs/testing/m5-multi-instance-and-redis.md). **M4 complete:** reproducible single-instance baseline with 18 load runs, three repeated recovery trials, raw results and clean per-run inventory/history reconciliation. 116,532 measured load responses had zero system errors/timeouts; pending checkout acceptance is reported separately from confirmation. [M4 evidence](docs/testing/m4-performance-baseline.md). **M3 complete:** 71 controlled PostgreSQL concurrency/recovery cases passed twice, 108 full regressions and nine Chromium flows passed; production build, typecheck, formatting and inventory/history reconciliation verified. [M3 evidence](docs/testing/m3-concurrency-and-recovery.md). M1 accepted and complete. **M2 complete:** 27 PostgreSQL integration tests, three client regression tests and five Chromium flows passed; production image, formatting and reconciliation verified. The complete 20-table schema, seeded identity/profile, buyer/admin API and UI, hybrid inventory, idempotency, simulated checkout, expiry/inbox/compensation worker and reconciliation are present. See [M2 evidence](docs/testing/m2-booking-slice.md) and the [progress tracker](docs/implementation-plan.md).
 
 **Product update:** Focused booking popups, category discovery, promotional banners, required booking contact phone, configurable arc layouts, venue management and an admin booking desk are implemented and verified with 37 regression cases and eight Chromium flows. Rebuild with the commands below to apply the additive migration; existing data is preserved.
+
+## Working on the project
+
+Repository-wide instructions live in [AGENTS.md](AGENTS.md). Current scope/status lives in the [implementation plan](docs/implementation-plan.md), with accepted choices in the [decision register](docs/decisions.md). New chats can reference those files instead of repeating the project's constraints. The next task is described in the [bot-protection plan](docs/bot-protection-plan.md). See the [GitHub/next-chat handoff](docs/github-handoff.md) for publication checks and a short reusable prompt.
 
 ## Run locally
 
@@ -79,9 +87,18 @@ The local simulator accepts trusted **server configuration** `SIMULATOR_SCENARIO
 - [API contract](docs/api-contract.md)
 - [Identity design](docs/security-and-identity.md)
 - [Decision register](docs/decisions.md)
+- [M6 / D-05 accepted design](docs/m6-d05-review.md)
 - [Implementation plan and progress](docs/implementation-plan.md)
 - [Hurdles log](docs/hurdles.md)
 - [Repository contents and local-only files](docs/repository-policy.md)
 - [Journal](docs/journal/2026-10-23.md)
 
 The handoff is historical context; the accepted decision register and schema govern implementation. All eight revised M1 choices remain accepted.
+
+## Policy help — M6 retrieval only
+
+A future normal `docker compose up --build -d` applies the additive knowledge migration and runs an independent, preservation-safe policy import job after seeding. Existing demo data remains in its named volume. Sign in as a buyer and choose **Policy help**. Ask a policy question without personal details; supported responses show exact approved passages with policy revision/source links. Public source pages visibly mark historical revisions. No model-generated synthesis or booking action is performed. A failed/unconfigured collection reports unavailable while manual booking remains usable.
+
+To republish the reviewed collection explicitly, use `docker compose run --rm --no-deps api npm run policies:publish`. Imports check approved source hashes and immutable revisions; changed content needs a new reviewed revision with supersession. There is no policy-upload HTTP endpoint. Do not point the evaluation runner at the demo database; use [the isolated M6 reproduction](docs/testing/m6-policy-retrieval.md). Model setup/evaluation is deferred, with no paid fallback.
+
+Earlier recorded stage: [v3 evaluation](docs/testing/m6-gemini-v3-evaluation.md), 2026-11-07: two completeness regressions corrected; third stops on missing uncertain-payment workflow qualifier/citation. Ledger 49; broader rounds blocked, buyer generation disabled. Partial human feedback and [booking-practice comparison](docs/testing/m6-booking-practice-review.md) retained; strict expiry reaffirmed.

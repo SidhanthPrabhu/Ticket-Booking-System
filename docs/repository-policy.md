@@ -1,6 +1,6 @@
 # Repository contents and local-only files
 
-Updated: 2026-10-23. Applies to the existing Git/GitHub repository and future M2 code.
+Updated: 2026-11-07. Applies to the current TicketFlow repository. Earlier dated inventory notes below are historical.
 
 ## Keep the current project files
 
@@ -51,3 +51,14 @@ Retain apps/, packages/, db/, tests/, scripts/, package manifests/lockfile, Type
 ## M4 reviewed evidence — 2026-10-24
 
 Retain the sanitized compressed raw baseline/recovery requests, SQL/wait/plan/transition/resource observations and useful execution logs under `docs/testing/m4/`, together with reviewed JSON, source/evidence manifests and the report. The initial smoke failure and delayed recovery attempt remain alongside qualified runs. These modest compressed files are the raw basis of measured claims, not database dumps or user/session data. Local working logs remain ignored under `artifacts/m4/`. No staging/commit/push is implied by retention.
+
+
+## M6 GitHub handoff — 2026-11-07
+
+Root `AGENTS.md` now carries the durable project instructions. README links to it, the current implementation plan and decision register; task-specific bot requirements stay in `docs/bot-protection-plan.md`. Retain the completed M6 source, additive migration, policy collection, tests, synthetic fixtures and reviewed evidence. Free-form Gemini buyer synthesis remains deferred; do not describe it as shipped or accepted.
+
+The four closing logs `build.log`, `regression.log`, `browser-cleanup.log` and `test-cleanup.log` under `docs/testing/m6-close/` are explicitly allowlisted because the closing evidence manifest references their reviewed bytes. Other logs/artifacts remain ignored. Five exact-path `.gitattributes` whitespace exceptions preserve raw log/reconciliation bytes; source whitespace checks remain enabled and no historical evidence is normalized. Historical manifests remain unchanged; subsequent documentation/packaging changes receive separate handoff checks rather than rewriting milestone history.
+
+Private `.env` and the runtime evaluation ledger under `artifacts/m6-gemini/` stay local. The sanitized retained ledger snapshots under `docs/testing/` document prior reservations; a fresh clone must not create an empty ledger to evade earlier counts. Read the evaluation setup and preserve/recover the authorized operator ledger before any future calls. Normal source-backed Q&A does not need a Gemini key.
+
+Before publication, inspect the actual staged tree, verify no working credential appears (including compressed evidence), confirm every retained evidence-manifest path is in Git, check relative documentation links/file sizes and run `git diff --cached --check`. Full application verification at M6 close remains 177 tests and 13 browser flows; instructions/ignore/handoff changes do not claim a new runtime test run.

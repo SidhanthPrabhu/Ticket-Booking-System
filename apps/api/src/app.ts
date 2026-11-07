@@ -33,7 +33,28 @@ import { Identity, publicProfile } from './identity';
 import { Catalog } from './catalog';
 import { Booking, Outcome } from './booking';
 import { Recovery } from './recovery';
+import { Policy } from './policy';
+import { PolicyRepository } from './policy-repository';
 export type HttpRequest = Request & { requestId: string };
+@Controller('api/v1/policies')
+class PolicyController {
+  constructor(
+    @Inject(Identity) private identity: Identity,
+    @Inject(Policy) private policy: Policy,
+    @Inject(PolicyRepository) private repository: PolicyRepository,
+  ) {}
+  @Post('questions') @HttpCode(200) async question(@Req() req: Request, @Body() body: unknown) {
+    const buyer = await this.identity.require(req, 'BUYER');
+    await this.identity.validateMutation(req);
+    return this.policy.answer(buyer.id, body);
+  }
+  @Get(':revision/:chunk') citation(
+    @Param('revision') revision: string,
+    @Param('chunk') chunk: string,
+  ) {
+    return this.repository.readCitation(revision, chunk);
+  }
+}
 function send(res: Response, result: Outcome) {
   if (result.replayed) res.setHeader('Idempotency-Replayed', 'true');
   return res.status(result.status).json(result.body);
@@ -391,7 +412,13 @@ class CatalogModule {}
 })
 class BookingModule {}
 @Module({
-  imports: [DatabaseModule, IdentityModule, CatalogModule, BookingModule],
+  imports: [IdentityModule],
+  providers: [PolicyRepository, Policy],
+  controllers: [PolicyController],
+})
+class PolicyModule {}
+@Module({
+  imports: [DatabaseModule, IdentityModule, CatalogModule, BookingModule, PolicyModule],
   controllers: [HealthController],
 })
 export class AppModule {}

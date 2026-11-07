@@ -12,6 +12,7 @@ import { api, domain, pending, RequestError, rupees, showTime } from './api';
 import Admin from './admin';
 import Dialog from './dialog';
 import SeatMap from './seat-map';
+import PolicyAssistant from './policy-assistant';
 type Performance = {
   id: string;
   label: string;
@@ -404,6 +405,11 @@ export default function Home() {
               <button className="nav" onClick={() => setTab('profile')}>
                 Profile
               </button>
+              {user.role === 'BUYER' && (
+                <button className="nav" onClick={() => setTab('policies')}>
+                  Policy help
+                </button>
+              )}
               {user.role === 'ADMIN' && (
                 <button className="nav" onClick={() => setTab('admin')}>
                   Manage events
@@ -440,6 +446,7 @@ export default function Home() {
         </nav>
       </header>
       <main>
+        {tab === 'policies' && user?.role === 'BUYER' && <PolicyAssistant key={user.id} />}
         <div className="ribbon">
           <span className="dot" /> MOVIES. MUSIC. MUCH-NEEDED LAUGHS.
           <span>Simulated payments · INR · No added fees</span>

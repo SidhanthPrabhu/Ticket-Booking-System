@@ -71,3 +71,10 @@ Desktop.ini
 
 # M5 sanitized reviewed evidence is retained under docs/testing/m5/raw.
 /artifacts/m5/
+
+# Explicitly reviewed M6 closing evidence referenced by retained manifests.
+# All other execution/debug logs remain local.
+!/docs/testing/m6-close/build.log
+!/docs/testing/m6-close/regression.log
+!/docs/testing/m6-close/browser-cleanup.log
+!/docs/testing/m6-close/test-cleanup.log

@@ -1,0 +1,36 @@
+{
+  "prompt_version": "ticketflow-grounded-v4-uncertain-workflow",
+  "regression": {
+    "cases": 6,
+    "structural_passes": 6,
+    "agent_semantic_passes": 6
+  },
+  "balanced": {
+    "planned_cases": 60,
+    "attempted_cases": 11,
+    "generated_responses": 7,
+    "answers": 6,
+    "model_abstentions": 1,
+    "local_boundaries": 4,
+    "structural_passes": 11,
+    "direct_question_outcomes_pass": 11,
+    "frozen_completeness_needs_discussion": 2,
+    "incorrect_claims_observed": 0,
+    "complete_rounds": 0,
+    "later_rounds_executed": 0
+  },
+  "lifetime_reservations": 62,
+  "additional_reservations": 13,
+  "all_reservations_have_responses": true,
+  "http_failures": 0,
+  "usage": {
+    "input_tokens": 11840,
+    "output_tokens": 1604,
+    "thought_tokens": 0,
+    "total_tokens": 13444
+  },
+  "acceptance": "NOT_PASSED_PENDING_FROZEN_CRITERIA_REVIEW",
+  "human_review": "v4 pending; previous partial human review preserved",
+  "retries": 0,
+  "paid_fallback": false
+}

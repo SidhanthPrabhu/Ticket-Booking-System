@@ -1,0 +1,183 @@
+{
+  "staged_changes": 201,
+  "index_files": 1253,
+  "manifest_references": 1924,
+  "historical_evidence_references_resolved": 13,
+  "historical_resolution": [
+    [
+      "docs/testing/m4-evidence.sha256",
+      ".gitignore",
+      "9353c6313ffd482f3cd4c9ca26f36ac48630a20b"
+    ],
+    [
+      "docs/testing/m4-evidence.sha256",
+      "README.md",
+      "9353c6313ffd482f3cd4c9ca26f36ac48630a20b"
+    ],
+    [
+      "docs/testing/m4-evidence.sha256",
+      "docs/hurdles.md",
+      "9353c6313ffd482f3cd4c9ca26f36ac48630a20b"
+    ],
+    [
+      "docs/testing/m4-evidence.sha256",
+      "docs/implementation-plan.md",
+      "9353c6313ffd482f3cd4c9ca26f36ac48630a20b"
+    ],
+    [
+      "docs/testing/m4-evidence.sha256",
+      "docs/learning-guides.md",
+      "9353c6313ffd482f3cd4c9ca26f36ac48630a20b"
+    ],
+    [
+      "docs/testing/m4-evidence.sha256",
+      "docs/repository-policy.md",
+      "retained archive"
+    ],
+    [
+      "docs/testing/m4-evidence.sha256",
+      "docs/testing/concurrency-and-failure-matrix.md",
+      "9353c6313ffd482f3cd4c9ca26f36ac48630a20b"
+    ],
+    [
+      "docs/testing/m4-evidence.sha256",
+      "package.json",
+      "9353c6313ffd482f3cd4c9ca26f36ac48630a20b"
+    ],
+    [
+      "docs/testing/m5-evidence.sha256",
+      "README.md",
+      "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+    ],
+    [
+      "docs/testing/m5-evidence.sha256",
+      "docs/hurdles.md",
+      "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+    ],
+    [
+      "docs/testing/m5-evidence.sha256",
+      "docs/implementation-plan.md",
+      "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+    ],
+    [
+      "docs/testing/m5-evidence.sha256",
+      "docs/journal/2026-10-25.md",
+      "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+    ],
+    [
+      "docs/testing/m5-evidence.sha256",
+      "docs/learning-guides.md",
+      "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+    ]
+  ],
+  "generated_image_reference_count": 25,
+  "generated_image_references": [
+    [
+      "docs/testing/m5/before-fix/measured-source.sha256",
+      "apps/web/next-env.d.ts"
+    ],
+    [
+      "docs/testing/m5/before-fix/source.sha256",
+      "apps/web/next-env.d.ts"
+    ],
+    [
+      "docs/testing/m5/measured-compiled.sha256",
+      "apps/api/dist/apps/api/src/app.js"
+    ],
+    [
+      "docs/testing/m5/measured-compiled.sha256",
+      "apps/api/dist/apps/api/src/booking.js"
+    ],
+    [
+      "docs/testing/m5/measured-compiled.sha256",
+      "apps/api/dist/apps/api/src/catalog.js"
+    ],
+    [
+      "docs/testing/m5/measured-compiled.sha256",
+      "apps/api/dist/apps/api/src/db.js"
+    ],
+    [
+      "docs/testing/m5/measured-compiled.sha256",
+      "apps/api/dist/apps/api/src/identity.js"
+    ],
+    [
+      "docs/testing/m5/measured-compiled.sha256",
+      "apps/api/dist/apps/api/src/main.js"
+    ],
+    [
+      "docs/testing/m5/measured-compiled.sha256",
+      "apps/api/dist/apps/api/src/recovery.js"
+    ],
+    [
+      "docs/testing/m5/measured-compiled.sha256",
+      "apps/api/dist/apps/api/src/redis-experiments.js"
+    ],
+    [
+      "docs/testing/m5/measured-compiled.sha256",
+      "apps/api/dist/apps/api/src/worker.js"
+    ],
+    [
+      "docs/testing/m5/measured-compiled.sha256",
+      "apps/api/dist/packages/contracts/src/index.js"
+    ],
+    [
+      "docs/testing/m5/measured-compiled.sha256",
+      "apps/api/dist/packages/contracts/src/layout.js"
+    ],
+    [
+      "docs/testing/m5/measured-source.sha256",
+      "apps/web/next-env.d.ts"
+    ],
+    [
+      "docs/testing/m5/release-compiled.sha256",
+      "apps/api/dist/apps/api/src/app.js"
+    ],
+    [
+      "docs/testing/m5/release-compiled.sha256",
+      "apps/api/dist/apps/api/src/booking.js"
+    ],
+    [
+      "docs/testing/m5/release-compiled.sha256",
+      "apps/api/dist/apps/api/src/catalog.js"
+    ],
+    [
+      "docs/testing/m5/release-compiled.sha256",
+      "apps/api/dist/apps/api/src/db.js"
+    ],
+    [
+      "docs/testing/m5/release-compiled.sha256",
+      "apps/api/dist/apps/api/src/identity.js"
+    ],
+    [
+      "docs/testing/m5/release-compiled.sha256",
+      "apps/api/dist/apps/api/src/main.js"
+    ],
+    [
+      "docs/testing/m5/release-compiled.sha256",
+      "apps/api/dist/apps/api/src/recovery.js"
+    ],
+    [
+      "docs/testing/m5/release-compiled.sha256",
+      "apps/api/dist/apps/api/src/redis-experiments.js"
+    ],
+    [
+      "docs/testing/m5/release-compiled.sha256",
+      "apps/api/dist/apps/api/src/worker.js"
+    ],
+    [
+      "docs/testing/m5/release-compiled.sha256",
+      "apps/api/dist/packages/contracts/src/index.js"
+    ],
+    [
+      "docs/testing/m5/release-compiled.sha256",
+      "apps/api/dist/packages/contracts/src/layout.js"
+    ]
+  ],
+  "credential_scan": "passed incl compressed changes",
+  "generated_private_paths": "excluded",
+  "handoff_links": "valid",
+  "git_identity_configured": true,
+  "scope": "Final staged tree including this audit report; rechecked after staging",
+  "runtime_verification": "M6 closing evidence unchanged:177 regressions,13 Chromium flows,120 inspected replay cases; no application changes during packaging",
+  "push": "Reserved for the user"
+}

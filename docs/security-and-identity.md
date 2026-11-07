@@ -44,3 +44,27 @@ Before hosting, replace/demo-isolate seeded access, supply secrets through the s
 ## M5 experiment trust boundaries
 
 Redis contains only public catalog copies and pseudonymous authenticated-account request counters. Session/CSRF tokens, profiles, booking contacts and admin responses stay in PostgreSQL and are never cached. The optional hold limiter runs after authenticated BUYER and CSRF/Origin checks; neither forwarded IP nor a client buyer identifier establishes its key. Per-account limits do not establish per-person fairness. Experimental 429s and fail-open outage behavior do not change PostgreSQL authorization, six-ticket enforcement or durable recovery. The existing loopback demo leaves both Redis switches off. Exact scope, staleness and measurements are in [M5 evidence](testing/m5-multi-instance-and-redis.md).
+
+## M6 policy assistance
+
+D-05/ADR-008 are accepted, with current execution limited to PostgreSQL retrieval and cited extracts. POST questions require an ACTIVE BUYER session plus existing CSRF/Origin checks; anonymous users receive 401 and admins 403. Buyer identity is server-derived, and a PostgreSQL pseudonymous admission counter coordinates five requests/minute across instances. Public citation reads contain only explicitly published public policy metadata/passages. No profile/contact/booking/session/payment/audit/idempotency/admin content enters the index.
+
+The service has no model, network fetch, arbitrary SQL/URL generation, uploads, private-status tool or booking mutation capability. Instruction/privacy filters are conservative request handling, not a security proof or a substitute for absent capabilities. Raw questions/answers are not application logs; reviewed synthetic evaluation artifacts are separate from buyer data. There is no paid fallback, provider key, hosted inference or model download. Exact citation IDs/hashes are server-resolved from one pinned collection and the active generation is rechecked before response release.
+
+Operator CLI imports use allowlisted source paths/hashes and immutable versions. Retrieved or user-supplied text cannot publish a policy or grant permissions. Policy import is independent of API/worker startup, and policy request failures leave existing manual booking routes intact. [M6 evidence](testing/m6-policy-retrieval.md) distinguishes controlled privacy/access tests from unclaimed general injection resistance and pending model evaluation.
+
+### Controlled Gemini evaluation exception
+
+[ADR-009](adr/009-gemini-free-tier-evaluation.md) permits an operator-only Free Tier evaluation on frozen synthetic questions and approved public GLOBAL passages. This is separate from the buyer route, which remains extractive and has no provider registration. The adapter has one fixed HTTPS endpoint, no redirect following, tools, uploads, hosted state/cache or automatic retries. Input/output/body/time bounds and citation-ID/schema validation fail closed; raw provider error bodies and credentials never become logs/reports.
+
+The replacement key is loaded from ignored `.env`, not a frontend variable or URL. It is never echoed or stored in evidence. User confirmation supplies Free Tier/no-billing attestation because an API key cannot establish Cloud Billing linkage. Standard unpaid Gemini processing can include product-improvement/human review, so arbitrary buyer questions, profiles, contacts, sessions and booking data are not eligible. Local input guards are additional defenses, not an assurance of perfect PII detection. The runner verifies frozen fixture/corpus hashes and uses an exclusive lock plus durable reservations before every dispatch, stopping on first provider failure or quota exhaustion. No billing activation, paid fallback or private/general buyer inference is authorized.
+
+
+## Bot protection — requested, design proposed 2026-11-07
+
+[Pre-M7 protection plan](bot-protection-plan.md) adds a requested readiness track for automated abuse of manual and future assistant booking endpoints. Proposed shared server-side budgets plus risk-triggered human verification supplement existing sessions/CSRF/booking invariants. Turnstile Free is a candidate; no provider keys or widget are configured and no protection is claimed active. Test server-side verification, replay/concurrency, trusted proxy boundaries, normal-user friction and outage-safe recovery separately from the optional Redis experiment. No signup, OTP or general per-person assurance is introduced.
+
+
+## M6 closing boundary — 2026-11-07
+
+User explicitly approved completion of source-backed Q&A with buyer-facing Gemini synthesis deferred. Buyer policy requests remain local and source-extractive; no raw/general buyer prompt transfer or model tools are enabled. Unknown topics and missing compound evidence abstain. Gemini API keys remain server-only/ignored, and the operator synthetic/public evaluation ledger remains separate from authenticated buyer request counters. Existing ownership/CSRF/Origin/booking rules and Redis-off default are unchanged. This completion does not activate the proposed bot verification provider or M7 actions.

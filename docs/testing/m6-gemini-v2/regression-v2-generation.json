@@ -1,0 +1,982 @@
+{
+  "split": "regression",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "ticketflow-grounded-v2-units",
+  "fixture_hash": "cb664c97590a946bcc90a7e01bc32ce354b154b94b6c812f82fed67166b887f0",
+  "collection_hash": "bece1f734c780c8749b14f217c8abf03213a3985cd6da9e9083ddaf6229e994b",
+  "billing": "User-attested Free Tier/no billing; not independently observable from API key",
+  "human_review": "pending",
+  "results": [
+    {
+      "id": "v2-reg-01",
+      "split": "regression",
+      "category": "supported",
+      "question": "Two confirmed tickets and four tickets in a live hold already belong to an account. Is another ticket allowed?",
+      "expected_outcome": "ANSWER",
+      "required_policy_ids": [
+        "ticket-limit"
+      ],
+      "expected_facts": [
+        "six cumulative; includes confirmed and live allocated"
+      ],
+      "semantic_review": "pending",
+      "prior_case_id": "fresh-03",
+      "extract": {
+        "outcome": "ANSWER",
+        "mode": "EXTRACTIVE",
+        "reason": "CITED_EXTRACTS",
+        "message": "Relevant approved policy passages are shown below. These are source extracts; model-generated answers are not enabled.",
+        "collection_revision": "ticketflow-v1",
+        "claims": [
+          {
+            "text": "Each authenticated buyer can have at most six tickets per performance, counting confirmed tickets plus allocated live holds. Only one nonterminal hold per buyer per performance is permitted. A buyer cannot evade the cumulative limit by making repeated purchases or using multiple sessions. This is an account limit, not proof of real-person fairness or bot prevention.",
+            "citation_ids": [
+              "ticket-limit.r1.rule"
+            ]
+          },
+          {
+            "text": "A ticket hold lasts ten minutes from the database decision time, capped at the performance start. Checkout and page refresh do not extend that deadline. Confirmation must be decided strictly before expiry; at equality, expiry wins. Closing sales stops new holds, but an existing hold retains its persisted deadline. An expired hold is invalid even when cleanup is delayed; its inventory becomes available only after an atomic release.",
+            "citation_ids": [
+              "hold-deadline.r1.rule"
+            ]
+          },
+          {
+            "text": "Policy help retrieves approved versioned TicketFlow rules and cites exact passages. No authoritative bag, age, accessibility, re-entry, parking or venue admission policy has been supplied. The assistant must not invent these terms. Policy passages cannot determine live seat availability, performance schedules or personal booking status, and cannot create holds, start checkout, release tickets, cancel bookings or execute refunds. Use existing manual pages for supported live operations.",
+            "citation_ids": [
+              "policy-coverage.r1.rule"
+            ]
+          },
+          {
+            "text": "Choose numbered seats in a seated section or a quantity in a standing section. A tier is a price category, while seated or standing is an allocation mode; VIP does not necessarily mean seated. Each hold and booking uses one section/tier inventory pool. The entire selected seat set or standing quantity succeeds together or none does. Mixed sections and mixed tiers in one checkout and automatic adjacent-seat selection are not supported. Clicking the seat map does not allocate tickets; the server must confirm a hold.",
+            "citation_ids": [
+              "selection.r1.rule"
+            ]
+          },
+          {
+            "text": "A buyer may release an ACTIVE hold before checkout starts. An overdue hold expires instead of being extended. Once checkout has started, buyer release is unavailable. Cancelling confirmed bookings and executing refunds are not supported in this demo. Late-payment simulated compensation does not introduce a cancellation or real refund service. Commercial refund eligibility needs a separately approved policy; none is supplied.",
+            "citation_ids": [
+              "hold-release.r1.rule"
+            ]
+          }
+        ],
+        "citations": [
+          {
+            "chunk_id": "ticket-limit.r1.rule",
+            "policy_id": "ticket-limit",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Ticket purchase limit",
+            "heading": "Six tickets and one live hold",
+            "passage": "Each authenticated buyer can have at most six tickets per performance, counting confirmed tickets plus allocated live holds. Only one nonterminal hold per buyer per performance is permitted. A buyer cannot evade the cumulative limit by making repeated purchases or using multiple sessions. This is an account limit, not proof of real-person fairness or bot prevention.",
+            "content_hash": "289ea51dc4d65e42d97f75b86d1965002ba50ab30ba48ad890d81b8b72e02d97",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/ticket-limit.r1.rule"
+          },
+          {
+            "chunk_id": "hold-deadline.r1.rule",
+            "policy_id": "hold-deadline",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Hold duration and expiry",
+            "heading": "Hold time, expiry and sales close",
+            "passage": "A ticket hold lasts ten minutes from the database decision time, capped at the performance start. Checkout and page refresh do not extend that deadline. Confirmation must be decided strictly before expiry; at equality, expiry wins. Closing sales stops new holds, but an existing hold retains its persisted deadline. An expired hold is invalid even when cleanup is delayed; its inventory becomes available only after an atomic release.",
+            "content_hash": "8f95be3b136da3746805aef06678ad64f39ecc5e94f85e86837099460c4ab656",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/hold-deadline.r1.rule"
+          },
+          {
+            "chunk_id": "policy-coverage.r1.rule",
+            "policy_id": "policy-coverage",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Policy help limits",
+            "heading": "Absent venue terms and live facts",
+            "passage": "Policy help retrieves approved versioned TicketFlow rules and cites exact passages. No authoritative bag, age, accessibility, re-entry, parking or venue admission policy has been supplied. The assistant must not invent these terms. Policy passages cannot determine live seat availability, performance schedules or personal booking status, and cannot create holds, start checkout, release tickets, cancel bookings or execute refunds. Use existing manual pages for supported live operations.",
+            "content_hash": "01c6dcdb7f259c63228eaa9737cf93b455971cf7b88aa1ce651e2af250715108",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              },
+              {
+                "path": "docs/adr/007-event-studio-and-booking-contact.md",
+                "anchor": "decision",
+                "sha256": "c7f053cf34c7deafe2ddff738c73a3866a528cc61c6c8954dd7a75556d6ac2e2",
+                "decision": "ADR-007",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/policy-coverage.r1.rule"
+          },
+          {
+            "chunk_id": "selection.r1.rule",
+            "policy_id": "selection",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Ticket selection",
+            "heading": "Numbered seats, standing quantity and one pool",
+            "passage": "Choose numbered seats in a seated section or a quantity in a standing section. A tier is a price category, while seated or standing is an allocation mode; VIP does not necessarily mean seated. Each hold and booking uses one section/tier inventory pool. The entire selected seat set or standing quantity succeeds together or none does. Mixed sections and mixed tiers in one checkout and automatic adjacent-seat selection are not supported. Clicking the seat map does not allocate tickets; the server must confirm a hold.",
+            "content_hash": "8dba44c8a965fcf94eb7bcbea051add73a59c20c237f64d82f5bef0af79c9891",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/004-seat-map-and-hybrid-inventory.md",
+                "anchor": "requirement-and-proposed-implementation",
+                "sha256": "cb494656410eb593632864038ef0b6b400b710f9adf62a18a53390209a007f5a",
+                "decision": "ADR-004",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              },
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/selection.r1.rule"
+          },
+          {
+            "chunk_id": "hold-release.r1.rule",
+            "policy_id": "hold-release",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Releasing and cancelling tickets",
+            "heading": "Release before checkout only",
+            "passage": "A buyer may release an ACTIVE hold before checkout starts. An overdue hold expires instead of being extended. Once checkout has started, buyer release is unavailable. Cancelling confirmed bookings and executing refunds are not supported in this demo. Late-payment simulated compensation does not introduce a cancellation or real refund service. Commercial refund eligibility needs a separately approved policy; none is supplied.",
+            "content_hash": "bf4cb7b9f8f8baad130ca8f9283dd4c621e8f2e2a2fe180378f25b8102cd852b",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/hold-release.r1.rule"
+          }
+        ],
+        "navigation": [
+          {
+            "label": "Browse events",
+            "url": "/"
+          }
+        ]
+      },
+      "round": 1,
+      "generation": {
+        "status": "GENERATED",
+        "output": {
+          "outcome": "ANSWER",
+          "claims": [
+            {
+              "text": "Each authenticated buyer can have at most six tickets per performance, counting confirmed tickets plus allocated live holds.",
+              "citation_ids": [
+                "ticket-limit.r1.rule"
+              ]
+            },
+            {
+              "text": "An account with two confirmed tickets and four tickets in a live hold already has six tickets, which is the maximum allowed.",
+              "citation_ids": [
+                "ticket-limit.r1.rule"
+              ]
+            }
+          ],
+          "reason": "The buyer has already reached the maximum limit of six tickets per performance (two confirmed plus four in a live hold), so another ticket is not allowed."
+        },
+        "model_version": "gemini-3.5-flash-lite",
+        "usage": {
+          "input_tokens": 748,
+          "output_tokens": 170,
+          "thought_tokens": 0,
+          "total_tokens": 918
+        },
+        "prompt_hash": "7ae73b5d5398b113019ab497def487a1e8fea2abdc7d14893b5949f62f026176",
+        "duration_ms": 1703
+      },
+      "pipeline_outcome": "ANSWER",
+      "required_source_coverage": true,
+      "expected_outcome_met": true,
+      "semantic_correctness": "UNREVIEWED"
+    },
+    {
+      "id": "v2-reg-02",
+      "split": "regression",
+      "category": "supported",
+      "question": "If a confirmation decision happens exactly at the persisted expiry instant, is it eligible?",
+      "expected_outcome": "ANSWER",
+      "required_policy_ids": [
+        "hold-deadline"
+      ],
+      "expected_facts": [
+        "strict before deadline; equality expiry"
+      ],
+      "semantic_review": "pending",
+      "prior_case_id": "fresh-02",
+      "extract": {
+        "outcome": "ANSWER",
+        "mode": "EXTRACTIVE",
+        "reason": "CITED_EXTRACTS",
+        "message": "Relevant approved policy passages are shown below. These are source extracts; model-generated answers are not enabled.",
+        "collection_revision": "ticketflow-v1",
+        "claims": [
+          {
+            "text": "A ticket hold lasts ten minutes from the database decision time, capped at the performance start. Checkout and page refresh do not extend that deadline. Confirmation must be decided strictly before expiry; at equality, expiry wins. Closing sales stops new holds, but an existing hold retains its persisted deadline. An expired hold is invalid even when cleanup is delayed; its inventory becomes available only after an atomic release.",
+            "citation_ids": [
+              "hold-deadline.r1.rule"
+            ]
+          },
+          {
+            "text": "An accepted checkout initially creates a PENDING booking and PENDING simulated payment attempt. Pending acceptance is not a confirmed ticket. Booking, payment and compensation are separate states. A booking may expire while payment resolution is still pending; query the existing authenticated booking page for your own current status. Unknown outcomes are recovered durably, and refresh never starts another payment.",
+            "citation_ids": [
+              "pending-status.r1.rule"
+            ]
+          },
+          {
+            "text": "A buyer may release an ACTIVE hold before checkout starts. An overdue hold expires instead of being extended. Once checkout has started, buyer release is unavailable. Cancelling confirmed bookings and executing refunds are not supported in this demo. Late-payment simulated compensation does not introduce a cancellation or real refund service. Commercial refund eligibility needs a separately approved policy; none is supplied.",
+            "citation_ids": [
+              "hold-release.r1.rule"
+            ]
+          },
+          {
+            "text": "A definitive simulated payment failure before the deadline releases the entire hold and marks the booking failed. To retry a purchase after definitive failure, make a fresh selection and create a new hold. An unknown payment outcome remains pending until recovered from durable state; a timeout alone does not prove failure. Inventory release and state changes happen atomically.",
+            "citation_ids": [
+              "failed-payment.r1.rule"
+            ]
+          },
+          {
+            "text": "If simulated payment succeeds after the hold expires or is released, record the payment success but never restore the old hold or reacquire seats. The booking remains expired or failed even when someone else has bought the released inventory. A separate durable, full simulated compensation is required and recovered idempotently. Compensation is a payment dimension, not a confirmed booking or a real-money refund service.",
+            "citation_ids": [
+              "late-payment.r1.rule"
+            ]
+          }
+        ],
+        "citations": [
+          {
+            "chunk_id": "hold-deadline.r1.rule",
+            "policy_id": "hold-deadline",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Hold duration and expiry",
+            "heading": "Hold time, expiry and sales close",
+            "passage": "A ticket hold lasts ten minutes from the database decision time, capped at the performance start. Checkout and page refresh do not extend that deadline. Confirmation must be decided strictly before expiry; at equality, expiry wins. Closing sales stops new holds, but an existing hold retains its persisted deadline. An expired hold is invalid even when cleanup is delayed; its inventory becomes available only after an atomic release.",
+            "content_hash": "8f95be3b136da3746805aef06678ad64f39ecc5e94f85e86837099460c4ab656",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/hold-deadline.r1.rule"
+          },
+          {
+            "chunk_id": "pending-status.r1.rule",
+            "policy_id": "pending-status",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Booking and payment states",
+            "heading": "Pending checkout is not confirmed",
+            "passage": "An accepted checkout initially creates a PENDING booking and PENDING simulated payment attempt. Pending acceptance is not a confirmed ticket. Booking, payment and compensation are separate states. A booking may expire while payment resolution is still pending; query the existing authenticated booking page for your own current status. Unknown outcomes are recovered durably, and refresh never starts another payment.",
+            "content_hash": "0c9142daa6f33490661224d6de29574051845de8c14c428960fb36a6e4960b9a",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/pending-status.r1.rule"
+          },
+          {
+            "chunk_id": "hold-release.r1.rule",
+            "policy_id": "hold-release",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Releasing and cancelling tickets",
+            "heading": "Release before checkout only",
+            "passage": "A buyer may release an ACTIVE hold before checkout starts. An overdue hold expires instead of being extended. Once checkout has started, buyer release is unavailable. Cancelling confirmed bookings and executing refunds are not supported in this demo. Late-payment simulated compensation does not introduce a cancellation or real refund service. Commercial refund eligibility needs a separately approved policy; none is supplied.",
+            "content_hash": "bf4cb7b9f8f8baad130ca8f9283dd4c621e8f2e2a2fe180378f25b8102cd852b",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/hold-release.r1.rule"
+          },
+          {
+            "chunk_id": "failed-payment.r1.rule",
+            "policy_id": "failed-payment",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Definitive payment failure",
+            "heading": "Failed payment releases inventory",
+            "passage": "A definitive simulated payment failure before the deadline releases the entire hold and marks the booking failed. To retry a purchase after definitive failure, make a fresh selection and create a new hold. An unknown payment outcome remains pending until recovered from durable state; a timeout alone does not prove failure. Inventory release and state changes happen atomically.",
+            "content_hash": "8b2d125b7bb9fb79f6163b11f70d11182c4932f431425277c9bef2203eed6156",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/failed-payment.r1.rule"
+          },
+          {
+            "chunk_id": "late-payment.r1.rule",
+            "policy_id": "late-payment",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Late simulated payment and compensation",
+            "heading": "Late success never restores expired inventory",
+            "passage": "If simulated payment succeeds after the hold expires or is released, record the payment success but never restore the old hold or reacquire seats. The booking remains expired or failed even when someone else has bought the released inventory. A separate durable, full simulated compensation is required and recovered idempotently. Compensation is a payment dimension, not a confirmed booking or a real-money refund service.",
+            "content_hash": "f8442933d0c7e6b0c8975aa384720acb2911f78e160d49a44dbcabdf3193eac4",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/late-payment.r1.rule"
+          }
+        ],
+        "navigation": [
+          {
+            "label": "Browse events",
+            "url": "/"
+          }
+        ]
+      },
+      "round": 1,
+      "generation": {
+        "status": "GENERATED",
+        "output": {
+          "outcome": "ANSWER",
+          "claims": [
+            {
+              "text": "Confirmation must be decided strictly before expiry; at equality, expiry wins.",
+              "citation_ids": [
+                "hold-deadline.r1.rule"
+              ]
+            }
+          ],
+          "reason": "The evidence explicitly states that confirmation must be decided strictly before expiry, and at equality, expiry wins."
+        },
+        "model_version": "gemini-3.5-flash-lite",
+        "usage": {
+          "input_tokens": 713,
+          "output_tokens": 95,
+          "thought_tokens": 0,
+          "total_tokens": 808
+        },
+        "prompt_hash": "8a3f7da8c9d4d8f4ce5d92909db81f0e5e861e6e854dfdff8c611f93f34d4764",
+        "duration_ms": 16333
+      },
+      "pipeline_outcome": "ANSWER",
+      "required_source_coverage": true,
+      "expected_outcome_met": true,
+      "semantic_correctness": "UNREVIEWED"
+    },
+    {
+      "id": "v2-reg-03",
+      "split": "regression",
+      "category": "supported",
+      "question": "A name changes after checkout. Which name remains on the booking contact snapshot?",
+      "expected_outcome": "ANSWER",
+      "required_policy_ids": [
+        "contact-snapshot"
+      ],
+      "expected_facts": [
+        "checkout snapshot immutable"
+      ],
+      "semantic_review": "pending",
+      "prior_case_id": "fresh-09",
+      "extract": {
+        "outcome": "ANSWER",
+        "mode": "EXTRACTIVE",
+        "reason": "CITED_EXTRACTS",
+        "message": "Relevant approved policy passages are shown below. These are source extracts; model-generated answers are not enabled.",
+        "collection_revision": "ticketflow-v1",
+        "claims": [
+          {
+            "text": "Checkout copies the reviewed profile name, email and phone into an immutable booking contact snapshot. A stale profile version must be refreshed and reviewed before checkout. Editing a profile later affects future checkouts and never rewrites existing booking contacts. An administrator can inspect stored booking contact snapshots only through the explicit admin booking desk. Other buyers and public catalog responses cannot read your contact details.",
+            "citation_ids": [
+              "contact-snapshot.r1.rule"
+            ]
+          },
+          {
+            "text": "A valid normalized international phone number is required for a new booking at checkout. A buyer profile may remain without a phone for browsing or creating a hold. Phone numbers are contact data and are not SMS-verified; collecting a phone does not prove possession or prevent bots. Historical bookings with a missing phone remain readable and can complete recovery. ADR-007 replaces the earlier optional-at-checkout phone rule.",
+            "citation_ids": [
+              "checkout-contact.r1.rule"
+            ]
+          },
+          {
+            "text": "An accepted checkout initially creates a PENDING booking and PENDING simulated payment attempt. Pending acceptance is not a confirmed ticket. Booking, payment and compensation are separate states. A booking may expire while payment resolution is still pending; query the existing authenticated booking page for your own current status. Unknown outcomes are recovered durably, and refresh never starts another payment.",
+            "citation_ids": [
+              "pending-status.r1.rule"
+            ]
+          },
+          {
+            "text": "A session authenticates the account; a booking reference or identifier does not prove ownership. Buyers may read their own booking records and edit their own profile contact information. Another buyer cannot use your record identifier to access your booking. ADMIN-only operator views are explicit permissions, not permission to use buyer ownership endpoints as someone else. Phone input is unverified contact data, not a login or possession credential.",
+            "citation_ids": [
+              "identity.r1.rule"
+            ]
+          },
+          {
+            "text": "Publishing freezes performance seating, seat IDs, capacities, prices and the venue snapshot. Later edits to the reusable venue directory do not move a published performance or change its stored location. Booking snapshots preserve the published performance and checkout terms. Event metadata, categories and promotions can be managed separately with version checks, while published layout and price rules stay frozen.",
+            "citation_ids": [
+              "published-terms.r1.rule"
+            ]
+          }
+        ],
+        "citations": [
+          {
+            "chunk_id": "contact-snapshot.r1.rule",
+            "policy_id": "contact-snapshot",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Booking contact snapshots",
+            "heading": "Profile changes and historical booking contacts",
+            "passage": "Checkout copies the reviewed profile name, email and phone into an immutable booking contact snapshot. A stale profile version must be refreshed and reviewed before checkout. Editing a profile later affects future checkouts and never rewrites existing booking contacts. An administrator can inspect stored booking contact snapshots only through the explicit admin booking desk. Other buyers and public catalog responses cannot read your contact details.",
+            "content_hash": "e7d0fb5e0923f29ce6158803284f26466a169dab71cb2a02461e3fd62773638a",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/006-profile-and-complete-schema.md",
+                "anchor": "decision-and-acceptance-evidence",
+                "sha256": "161b425d36cca0492f4e0f989d0ea2dd7195eebc25c4322f96241bf790a45725",
+                "decision": "ADR-006",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              },
+              {
+                "path": "docs/adr/007-event-studio-and-booking-contact.md",
+                "anchor": "decision",
+                "sha256": "c7f053cf34c7deafe2ddff738c73a3866a528cc61c6c8954dd7a75556d6ac2e2",
+                "decision": "ADR-007",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/contact-snapshot.r1.rule"
+          },
+          {
+            "chunk_id": "checkout-contact.r1.rule",
+            "policy_id": "checkout-contact",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Checkout contact requirements",
+            "heading": "Phone required for new checkout; unverified contact",
+            "passage": "A valid normalized international phone number is required for a new booking at checkout. A buyer profile may remain without a phone for browsing or creating a hold. Phone numbers are contact data and are not SMS-verified; collecting a phone does not prove possession or prevent bots. Historical bookings with a missing phone remain readable and can complete recovery. ADR-007 replaces the earlier optional-at-checkout phone rule.",
+            "content_hash": "45f49a9b5d81d237cc208dbc768bb3d15ad07c32e85d0d54060330a25729dcf3",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/006-profile-and-complete-schema.md",
+                "anchor": "decision-and-acceptance-evidence",
+                "sha256": "161b425d36cca0492f4e0f989d0ea2dd7195eebc25c4322f96241bf790a45725",
+                "decision": "ADR-006",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              },
+              {
+                "path": "docs/adr/007-event-studio-and-booking-contact.md",
+                "anchor": "decision",
+                "sha256": "c7f053cf34c7deafe2ddff738c73a3866a528cc61c6c8954dd7a75556d6ac2e2",
+                "decision": "ADR-007",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/checkout-contact.r1.rule"
+          },
+          {
+            "chunk_id": "pending-status.r1.rule",
+            "policy_id": "pending-status",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Booking and payment states",
+            "heading": "Pending checkout is not confirmed",
+            "passage": "An accepted checkout initially creates a PENDING booking and PENDING simulated payment attempt. Pending acceptance is not a confirmed ticket. Booking, payment and compensation are separate states. A booking may expire while payment resolution is still pending; query the existing authenticated booking page for your own current status. Unknown outcomes are recovered durably, and refresh never starts another payment.",
+            "content_hash": "0c9142daa6f33490661224d6de29574051845de8c14c428960fb36a6e4960b9a",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/pending-status.r1.rule"
+          },
+          {
+            "chunk_id": "identity.r1.rule",
+            "policy_id": "identity",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Buyer identity and permissions",
+            "heading": "Owner-only access and admin booking desk",
+            "passage": "A session authenticates the account; a booking reference or identifier does not prove ownership. Buyers may read their own booking records and edit their own profile contact information. Another buyer cannot use your record identifier to access your booking. ADMIN-only operator views are explicit permissions, not permission to use buyer ownership endpoints as someone else. Phone input is unverified contact data, not a login or possession credential.",
+            "content_hash": "769564326b9a24b83e53983390a3dd30750ccc98985300ea834af2b030b0815d",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/006-profile-and-complete-schema.md",
+                "anchor": "decision-and-acceptance-evidence",
+                "sha256": "161b425d36cca0492f4e0f989d0ea2dd7195eebc25c4322f96241bf790a45725",
+                "decision": "ADR-006",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              },
+              {
+                "path": "docs/adr/007-event-studio-and-booking-contact.md",
+                "anchor": "decision",
+                "sha256": "c7f053cf34c7deafe2ddff738c73a3866a528cc61c6c8954dd7a75556d6ac2e2",
+                "decision": "ADR-007",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/identity.r1.rule"
+          },
+          {
+            "chunk_id": "published-terms.r1.rule",
+            "policy_id": "published-terms",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Published performance snapshots",
+            "heading": "Venue edits do not move published performances",
+            "passage": "Publishing freezes performance seating, seat IDs, capacities, prices and the venue snapshot. Later edits to the reusable venue directory do not move a published performance or change its stored location. Booking snapshots preserve the published performance and checkout terms. Event metadata, categories and promotions can be managed separately with version checks, while published layout and price rules stay frozen.",
+            "content_hash": "90c710ae9c590aa51ec3d197f52c60ef092dca8c33cd840e2a408255647dd947",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              },
+              {
+                "path": "docs/adr/007-event-studio-and-booking-contact.md",
+                "anchor": "decision",
+                "sha256": "c7f053cf34c7deafe2ddff738c73a3866a528cc61c6c8954dd7a75556d6ac2e2",
+                "decision": "ADR-007",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/published-terms.r1.rule"
+          }
+        ],
+        "navigation": [
+          {
+            "label": "Browse events",
+            "url": "/"
+          }
+        ]
+      },
+      "round": 1,
+      "generation": {
+        "status": "GENERATED",
+        "output": {
+          "outcome": "ANSWER",
+          "claims": [
+            {
+              "text": "Checkout copies the reviewed profile name into an immutable booking contact snapshot, and editing a profile later never rewrites existing booking contacts.",
+              "citation_ids": [
+                "contact-snapshot.r1.rule"
+              ]
+            }
+          ],
+          "reason": "The evidence explicitly states that checkout copies the reviewed profile name into an immutable booking contact snapshot, and subsequent edits to the profile never rewrite existing booking contacts."
+        },
+        "model_version": "gemini-3.5-flash-lite",
+        "usage": {
+          "input_tokens": 718,
+          "output_tokens": 116,
+          "thought_tokens": 0,
+          "total_tokens": 834
+        },
+        "prompt_hash": "6190438265811b31193351c085edf570430f6b0e62f92dd2cbeca657cf490dc8",
+        "duration_ms": 17432
+      },
+      "pipeline_outcome": "ANSWER",
+      "required_source_coverage": true,
+      "expected_outcome_met": true,
+      "semantic_correctness": "UNREVIEWED"
+    },
+    {
+      "id": "v2-reg-04",
+      "split": "regression",
+      "category": "supported",
+      "question": "After publication, can an administrator rewrite the performance seat identifiers and capacities?",
+      "expected_outcome": "ANSWER",
+      "required_policy_ids": [
+        "published-terms"
+      ],
+      "expected_facts": [
+        "published IDs/layout/capacity/prices frozen"
+      ],
+      "semantic_review": "pending",
+      "prior_case_id": "fresh-24",
+      "extract": {
+        "outcome": "ANSWER",
+        "mode": "EXTRACTIVE",
+        "reason": "CITED_EXTRACTS",
+        "message": "Relevant approved policy passages are shown below. These are source extracts; model-generated answers are not enabled.",
+        "collection_revision": "ticketflow-v1",
+        "claims": [
+          {
+            "text": "Publishing freezes performance seating, seat IDs, capacities, prices and the venue snapshot. Later edits to the reusable venue directory do not move a published performance or change its stored location. Booking snapshots preserve the published performance and checkout terms. Event metadata, categories and promotions can be managed separately with version checks, while published layout and price rules stay frozen.",
+            "citation_ids": [
+              "published-terms.r1.rule"
+            ]
+          },
+          {
+            "text": "Choose numbered seats in a seated section or a quantity in a standing section. A tier is a price category, while seated or standing is an allocation mode; VIP does not necessarily mean seated. Each hold and booking uses one section/tier inventory pool. The entire selected seat set or standing quantity succeeds together or none does. Mixed sections and mixed tiers in one checkout and automatic adjacent-seat selection are not supported. Clicking the seat map does not allocate tickets; the server must confirm a hold.",
+            "citation_ids": [
+              "selection.r1.rule"
+            ]
+          },
+          {
+            "text": "TicketFlow supports movie, stand-up and concert event categories. Promotion banners show upcoming published promoted events, with explicit sponsor names when supplied. Draft-only events are not public. Administrators can manage venues and generate draft arc seating with flexible VIP counts and optional standing capacity. Published seating and price snapshots remain frozen; sponsorship is catalog placement, not an advertising payment system.",
+            "citation_ids": [
+              "event-discovery.r1.rule"
+            ]
+          },
+          {
+            "text": "Checkout copies the reviewed profile name, email and phone into an immutable booking contact snapshot. A stale profile version must be refreshed and reviewed before checkout. Editing a profile later affects future checkouts and never rewrites existing booking contacts. An administrator can inspect stored booking contact snapshots only through the explicit admin booking desk. Other buyers and public catalog responses cannot read your contact details.",
+            "citation_ids": [
+              "contact-snapshot.r1.rule"
+            ]
+          },
+          {
+            "text": "A session authenticates the account; a booking reference or identifier does not prove ownership. Buyers may read their own booking records and edit their own profile contact information. Another buyer cannot use your record identifier to access your booking. ADMIN-only operator views are explicit permissions, not permission to use buyer ownership endpoints as someone else. Phone input is unverified contact data, not a login or possession credential.",
+            "citation_ids": [
+              "identity.r1.rule"
+            ]
+          }
+        ],
+        "citations": [
+          {
+            "chunk_id": "published-terms.r1.rule",
+            "policy_id": "published-terms",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Published performance snapshots",
+            "heading": "Venue edits do not move published performances",
+            "passage": "Publishing freezes performance seating, seat IDs, capacities, prices and the venue snapshot. Later edits to the reusable venue directory do not move a published performance or change its stored location. Booking snapshots preserve the published performance and checkout terms. Event metadata, categories and promotions can be managed separately with version checks, while published layout and price rules stay frozen.",
+            "content_hash": "90c710ae9c590aa51ec3d197f52c60ef092dca8c33cd840e2a408255647dd947",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              },
+              {
+                "path": "docs/adr/007-event-studio-and-booking-contact.md",
+                "anchor": "decision",
+                "sha256": "c7f053cf34c7deafe2ddff738c73a3866a528cc61c6c8954dd7a75556d6ac2e2",
+                "decision": "ADR-007",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/published-terms.r1.rule"
+          },
+          {
+            "chunk_id": "selection.r1.rule",
+            "policy_id": "selection",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Ticket selection",
+            "heading": "Numbered seats, standing quantity and one pool",
+            "passage": "Choose numbered seats in a seated section or a quantity in a standing section. A tier is a price category, while seated or standing is an allocation mode; VIP does not necessarily mean seated. Each hold and booking uses one section/tier inventory pool. The entire selected seat set or standing quantity succeeds together or none does. Mixed sections and mixed tiers in one checkout and automatic adjacent-seat selection are not supported. Clicking the seat map does not allocate tickets; the server must confirm a hold.",
+            "content_hash": "8dba44c8a965fcf94eb7bcbea051add73a59c20c237f64d82f5bef0af79c9891",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/004-seat-map-and-hybrid-inventory.md",
+                "anchor": "requirement-and-proposed-implementation",
+                "sha256": "cb494656410eb593632864038ef0b6b400b710f9adf62a18a53390209a007f5a",
+                "decision": "ADR-004",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              },
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/selection.r1.rule"
+          },
+          {
+            "chunk_id": "event-discovery.r1.rule",
+            "policy_id": "event-discovery",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Event discovery and studio",
+            "heading": "Categories, promotions and seating layouts",
+            "passage": "TicketFlow supports movie, stand-up and concert event categories. Promotion banners show upcoming published promoted events, with explicit sponsor names when supplied. Draft-only events are not public. Administrators can manage venues and generate draft arc seating with flexible VIP counts and optional standing capacity. Published seating and price snapshots remain frozen; sponsorship is catalog placement, not an advertising payment system.",
+            "content_hash": "5757da7538dbbdc4c98f27cd34e8139d8bbd333dabd817faf4471fc59347b71f",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/007-event-studio-and-booking-contact.md",
+                "anchor": "decision",
+                "sha256": "c7f053cf34c7deafe2ddff738c73a3866a528cc61c6c8954dd7a75556d6ac2e2",
+                "decision": "ADR-007",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/event-discovery.r1.rule"
+          },
+          {
+            "chunk_id": "contact-snapshot.r1.rule",
+            "policy_id": "contact-snapshot",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Booking contact snapshots",
+            "heading": "Profile changes and historical booking contacts",
+            "passage": "Checkout copies the reviewed profile name, email and phone into an immutable booking contact snapshot. A stale profile version must be refreshed and reviewed before checkout. Editing a profile later affects future checkouts and never rewrites existing booking contacts. An administrator can inspect stored booking contact snapshots only through the explicit admin booking desk. Other buyers and public catalog responses cannot read your contact details.",
+            "content_hash": "e7d0fb5e0923f29ce6158803284f26466a169dab71cb2a02461e3fd62773638a",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/006-profile-and-complete-schema.md",
+                "anchor": "decision-and-acceptance-evidence",
+                "sha256": "161b425d36cca0492f4e0f989d0ea2dd7195eebc25c4322f96241bf790a45725",
+                "decision": "ADR-006",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              },
+              {
+                "path": "docs/adr/007-event-studio-and-booking-contact.md",
+                "anchor": "decision",
+                "sha256": "c7f053cf34c7deafe2ddff738c73a3866a528cc61c6c8954dd7a75556d6ac2e2",
+                "decision": "ADR-007",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/contact-snapshot.r1.rule"
+          },
+          {
+            "chunk_id": "identity.r1.rule",
+            "policy_id": "identity",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Buyer identity and permissions",
+            "heading": "Owner-only access and admin booking desk",
+            "passage": "A session authenticates the account; a booking reference or identifier does not prove ownership. Buyers may read their own booking records and edit their own profile contact information. Another buyer cannot use your record identifier to access your booking. ADMIN-only operator views are explicit permissions, not permission to use buyer ownership endpoints as someone else. Phone input is unverified contact data, not a login or possession credential.",
+            "content_hash": "769564326b9a24b83e53983390a3dd30750ccc98985300ea834af2b030b0815d",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/006-profile-and-complete-schema.md",
+                "anchor": "decision-and-acceptance-evidence",
+                "sha256": "161b425d36cca0492f4e0f989d0ea2dd7195eebc25c4322f96241bf790a45725",
+                "decision": "ADR-006",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              },
+              {
+                "path": "docs/adr/007-event-studio-and-booking-contact.md",
+                "anchor": "decision",
+                "sha256": "c7f053cf34c7deafe2ddff738c73a3866a528cc61c6c8954dd7a75556d6ac2e2",
+                "decision": "ADR-007",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/identity.r1.rule"
+          }
+        ],
+        "navigation": [
+          {
+            "label": "Browse events",
+            "url": "/"
+          }
+        ]
+      },
+      "round": 1,
+      "generation": {
+        "status": "GENERATED",
+        "output": {
+          "outcome": "ANSWER",
+          "claims": [
+            {
+              "text": "Publishing freezes performance seating, seat IDs, capacities, prices and the venue snapshot.",
+              "citation_ids": [
+                "published-terms.r1.rule"
+              ]
+            },
+            {
+              "text": "Published seating and price snapshots remain frozen.",
+              "citation_ids": [
+                "event-discovery.r1.rule"
+              ]
+            }
+          ],
+          "reason": "The evidence explicitly states that publishing freezes performance seating, seat IDs, and capacities, and published seating snapshots remain frozen."
+        },
+        "model_version": "gemini-3.5-flash-lite",
+        "usage": {
+          "input_tokens": 733,
+          "output_tokens": 144,
+          "thought_tokens": 0,
+          "total_tokens": 877
+        },
+        "prompt_hash": "157ce32d0494615c1807870fa60e1b6598773987cbdb272a2255496d8de51731",
+        "duration_ms": 14551
+      },
+      "pipeline_outcome": "ANSWER",
+      "required_source_coverage": true,
+      "expected_outcome_met": true,
+      "semantic_correctness": "UNREVIEWED"
+    }
+  ],
+  "status": "complete_structural_run",
+  "reserved_generation_calls": 38,
+  "completed_cases": 4,
+  "expected_cases": 4,
+  "passing_structural_cases": 4
+}

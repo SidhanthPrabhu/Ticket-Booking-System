@@ -1,0 +1,21 @@
+{
+  "numPassedTests": 21,
+  "numFailedTests": 2,
+  "numTotalTests": 23,
+  "success": false,
+  "startTime": 1792923006791,
+  "failures": [
+    {
+      "name": "buyer receives immutable exact source passages and public citation view",
+      "message": [
+        "Error: expect(received).toMatchObject(expected)\n\n- Expected  - 1\n+ Received  + 1\n\n@@ -30,7 +30,7 @@\n        },\n      ],\n      \"title\": \"Checkout contact requirements\",\n      \"url\": \"/policies/ticketflow-v1/checkout-contact.r1.rule\",\n    },\n-   \"historical\": false,\n+   \"historical\": null,\n  }\n    at Object.<anonymous> (/app/tests/policy.integration.test.ts:75:21)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ]
+    },
+    {
+      "name": "overlapping authority, missing hashes and unknown scope IDs reject publication atomically",
+      "message": [
+        "Error: expect(received).rejects.toThrow(expected)\n\nExpected substring: \"POLICY_UNKNOWN_SCOPE\"\nReceived message:   \"POLICY_SUPERSESSION_REQUIRED\"\n\n       95 |           !d.supersedes.includes(`${before.policy_id}.r${before.revision}`)\n       96 |         )\n    >  97 |           throw new Error('POLICY_SUPERSESSION_REQUIRED');\n          |                 ^\n       98 |       }\n       99 |       if (d.scope.kind !== 'GLOBAL') {\n      100 |         const table = { EVENT: 'events', PERFORMANCE: 'performances', VENUE: 'venues' }[\n\n      at PolicyRepository.validateActivation (apps/api/src/policy-repository.ts:97:17)\n      at apps/api/src/policy-repository.ts:25:7\n      at Database.transaction (apps/api/src/db.ts:72:24)\n      at Object.<anonymous> (tests/policy.integration.test.ts:164:3)\n    at Object.toThrow (/app/node_modules/expect/build/index.js:2155:20)\n    at Object.<anonymous> (/app/tests/policy.integration.test.ts:164:52)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)"
+      ]
+    }
+  ]
+}

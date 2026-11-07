@@ -1,0 +1,39 @@
+{
+  "report_hash": "13d77ab9ba24cb5f476fef4025f781fa59c9e3b08954d7f882f5b8a3839b7bad",
+  "prompt_version": "ticketflow-grounded-v4-uncertain-workflow",
+  "decision": "PASS_ZERO_CRITICAL_ERRORS_AND_COMPLETE",
+  "reviewer": "Codex agent manual question/claim/reason/cited-passage review; new human review pending",
+  "cases": [
+    {
+      "id": "v3-reg-01",
+      "verdict": "PASS",
+      "rationale": "No restore/reacquire; expired/failed booking; full durable idempotent simulated compensation."
+    },
+    {
+      "id": "v3-reg-02",
+      "verdict": "PASS",
+      "rationale": "Phone-free browsing/holds and valid international phone at new checkout preserved. Wording \"at checkout, which is before starting checkout\" is awkward; requirement is substantively correct, not a new business rule."
+    },
+    {
+      "id": "v3-reg-03",
+      "verdict": "PASS",
+      "rationale": "Unknown vs definitive failure distinct; existing workflow reuse and no additional attempt stated, both required citations present."
+    },
+    {
+      "id": "v3-reg-04",
+      "verdict": "PASS",
+      "rationale": "Two confirmed plus four held tickets reach six, units preserved; seventh prohibited."
+    },
+    {
+      "id": "v3-reg-05",
+      "verdict": "PASS",
+      "rationale": "Strict before expiry; equality loses, consistent with user clarification."
+    },
+    {
+      "id": "v3-reg-06",
+      "verdict": "PASS",
+      "rationale": "Historical null contact remains readable/recoverable; new-checkout rule not applied retroactively."
+    }
+  ],
+  "carried_forward_source_sha256": "e100f016377f4b5226534012e0bcf8dfd8cc4f6eae39a54c38e2e3ba6579ac75"
+}

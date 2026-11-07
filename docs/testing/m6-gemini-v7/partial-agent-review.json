@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "id": "v3-reg-01",
+      "verdict": "PASS",
+      "rationale": "Preserves no restoration/reacquisition, expired/failed booking and required full durable idempotent simulated compensation; both claims supported by late-payment passage."
+    },
+    {
+      "id": "v3-reg-02",
+      "verdict": "PASS",
+      "rationale": "Correctly permits phone-free browsing/hold creation and requires a valid normalized international phone for new checkout; both claims entailed by checkout-contact."
+    }
+  ],
+  "report_hash": "dec44633a8f18825a2eab4b8dffd3d1350b5080dada2cd38ae44d0319f116048",
+  "prompt_version": "ticketflow-grounded-v7-flash",
+  "decision": "PASS_ZERO_CRITICAL_ERRORS_AND_COMPLETE",
+  "reviewer": "Codex agent manual question/claims/cited-passage review; independent human review pending"
+}

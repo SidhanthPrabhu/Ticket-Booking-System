@@ -42,6 +42,11 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+  policies:
+    <<: *app
+    command: ['npm', 'run', 'policies:publish']
+    depends_on:
+      seed: { condition: service_completed_successfully }
   worker:
     <<: *app
     command: ['npm', 'run', 'worker:production', '-w', '@ticketflow/api']

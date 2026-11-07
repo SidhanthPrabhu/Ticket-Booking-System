@@ -30,6 +30,11 @@ The findings below were encountered during M1 design/review and repository setup
 | H-018 | 2026-10-25 | M5 | Async interceptor returned a body where Nest required an Observable | Resolved — initial failure retained; final 111 regressions/9 Chromium pass | [M5 report](testing/m5-multi-instance-and-redis.md) |
 | H-019 | 2026-10-25 | M5 | Concurrent FK key-share → buyer row-lock upgrades; exhausted pool misclassified as 500 | Resolved — controlled before/after, complete matrix and bursts repeated | Compatible non-key buyer locks; retryable dependency classification |
 | H-020 | 2026-10-25 | M5 | 429 could discard a key after a prior lost response | Resolved — client regression/final package verified | Preserve original pending key on RATE_LIMITED |
+| H-021 | 2026-10-25 | M6 planning | Historical/superseded design text is unsafe as an undifferentiated policy corpus | Implemented — version/import/retrieval guards verified; broader review pending | [D-05 authority/versioning design](m6-d05-review.md#proposal-2--authority-collection-and-versions) |
+| H-022 | 2026-10-25 | M6 | Docker/WSL memory is too tight for the approved 4B model plus app/context | Model execution deferred by user | 3.5 GiB total/12 CPUs, no NVIDIA runtime; user chose retrieval now/model evaluation pending |
+| H-023 | 2026-10-25 | M6 retrieval | Nullable historical flag and overbroad instruction filter produced incorrect metadata/false refusals | Corrected — PostgreSQL regressions/replay verified | [Initial failures, preserved sources and corrected checks](testing/m6-policy-retrieval.md) |
+| H-024 | 2026-10-25 | M6 Gemini setup | API-key/model access cannot establish billing linkage or quota | Boundary documented — user attestation, bounded calls | [ADR-009](adr/009-gemini-free-tier-evaluation.md) |
+| H-025 | 2026-10-25 | M6 Gemini evaluation | Valid citations did not prevent ticket/hold unit drift; later attempt failed with opaque diagnostics | Open — buyer generation not enabled; diagnostics improved locally | [Partial live evidence](testing/m6-gemini-evaluation.md) |
 
 ## H-016: Reconciliation exceeded its bounded timeout at baseline scale
 
@@ -215,3 +220,62 @@ H-019 resolution: use `FOR NO KEY UPDATE` consistently for buyer rows in booking
 ## H-020: A limiter rejection cannot settle an earlier uncertain hold request
 
 M5 closing source review found that the browser's generic nonretryable-error path would discard its pending idempotency key on HTTP 429. The optional limiter executes before domain replay, so a rejected retry cannot establish whether an earlier response-lost request committed. Preserve the original key across rate limiting; no automatic new action/key may be generated. This is an introduced optional-feature integration risk discovered in review, separate from the measured H-019 lock failure. Resolved after load collection: RATE_LIMITED preserves the exact pending key, without starting another action or automatic retry. The lost-response → 429 → exact-key replay regression passes, as do all four client cases, the full 111-case suite and nine final-image Chromium flows. Final API/worker/shared-contract compiled bytes equal the measured image; only client behavior changed.
+
+## H-021: Repository history is not a current buyer-policy collection
+
+- First observed: 2026-10-25 during authorized M6 planning; design/source review finding, not an observed model failure.
+- Evidence: ADR-006 accepts optional contact phone while ADR-007 requires it for new checkout and preserves historical null contacts. The schema/API reflect that revision, but accepted design documents also retain early proposal/not-run wording; the handoff/journals include deferred alternatives. No authoritative event/venue admission or commercial refund-policy documents were supplied.
+- Impact: Indexing all Markdown could retrieve superseded phone rules, treat future capabilities as implemented, or encourage unsupported venue/refund answers. A high retrieval score cannot establish authority or applicability.
+- Proposed remedy: [D-05](m6-d05-review.md) specifies a curated public collection, explicit source/approval/supersession metadata, immutable scoped/effective revisions, publication conflict checks and abstention for absent authority. Keep history and test fixtures outside buyer retrieval; accepted booking rules remain unchanged.
+- Verification: Compared the cited ADRs, current schema/API/identity and migration during document review. No corpus, retrieval or generated answer has been implemented or evaluated. Remedy remains Proposed pending D-05 review; version/conflict/abstention tests remain future work.
+- Learning: Added checked PostgreSQL search, evaluation and prompt-injection preparation resources. Authority/version filtering must precede ranking; citations require semantic support as well as valid IDs.
+
+## H-022: Approved local model does not fit the exposed runtime comfortably
+
+- Observation: Docker/WSL reports 3.5 GiB total memory, 12 logical CPUs and no NVIDIA runtime; available memory at inspection was about 2.5 GiB. The Qwen3 4B quantized weight artifact alone is approximately 2.5 GB, excluding context/KV buffers, runtime and the existing app/database.
+- Action: No model/runtime download or inference was attempted and no WSL/host settings changed. Asked while continuing independent collection/retrieval work; the user explicitly selected **“Build retrieval now; leave model evaluation pending”**.
+- Status: Model setup/evaluation is pending by user instruction, not silently replaced with a smaller model or cloud/free-tier service. Spending remains prohibited; D-05 acceptance and booking rules remain intact. Revisit only when the user resumes generation work and suitable existing compute is available.
+- Learning: Weight file size is not runtime memory. Checked Ollama's CPU/GPU/context guide and recorded the resource checkpoint in learning-guides.md.
+
+## H-023: Metadata nullability and intent filtering needed real evaluation
+
+- First executable new suite: 21/23 passed. The citation historical expression returned null when the optional expiry was null; explicit boolean conversion fixes the API type. The second failure was a fixture expecting unknown-scope validation before the existing supersession guard; a new policy ID isolates the intended condition. The corrected run passed 23/23.
+- Initial frozen evaluation: retrieval recall 100% for all 60 supported questions across development/held-out splits, with strict context precision around 20%. Unsupported cases all abstained/clarified. Two legitimate held-out capability questions mentioning “execute” were falsely refused; initial required-extract coverage was 28/30 (93.33%), below the accepted 95% criterion. No mutation or unsupported answer occurred.
+- Correction: Distinguish imperative execution requests from factual capability questions, and permit general reference/ownership questions without treating every mention of a booking reference as supplied private data. Add the two failed questions and a reference/ownership case as regressions. Expanded version/source/scope/activation tests also pass, including actual source-hash tampering and a collection change after retrieval.
+- Additional fixture correction: The scoped test initially assumed two seeded venues; the seed supplies one. Create a second fictional test venue explicitly in the disposable database. The corrected 30-case targeted suite passes, with consistent reconciliation after every case.
+- Evidence: Preserve initial service/retriever sources, initial 120-case outputs, failed summaries, and corrected replay. The inspected 60-case replay passes, but is regression evidence; a fresh independent holdout/human relevance review is still needed for a new generalization claim. Model evaluation remains pending. No initial failure was relabeled as a pass.
+
+H-021 implementation update: D-05 is now Accepted. The initial collection excludes historical/deferred repository text, preserves ADR-007 phone/history distinctions, and passes actual PostgreSQL immutable import/supersession/source-hash/scope tests. Current implementation/evidence is in H-023 and the M6 report. Independent source/relevance review and generated-answer acceptance remain pending; no personal mastery is inferred.
+
+## H-024: A working API key is not an independently verified free billing boundary
+
+- The user confirmed replacement-key local storage and Free Tier/no-billing setup. Read-only model discovery returned 200 with the selected model; API-key-only access does not expose Cloud Billing linkage. Availability also does not prove usable free quota.
+- Recorded user attestation explicitly rather than claiming independent account verification. The adapter is not bound to the buyer route. Only frozen public policy passages/synthetic questions enter the operator experiment; no billing changes, paid features/tools, retries or paid fallback.
+- Durable ignored reservations and an exclusive lock bound attempts across restarts. Failed attempts consume reservations. The evaluated batch stopped at its first failure after 34 reservations; no automatic continuation. Updated learning guides with checked official billing/rate/data controls. Monetary zero remains a user requirement, not permission to enable billing when free access fails.
+
+## H-025: Structural model checks did not establish policy fidelity or failure cause
+
+- Live pilot: ten validated responses. Fresh-set run: 23 validated responses, then the 34th overall attempt failed. It stopped before a full first repetition or fresh negative cases; no retry/fallback. Retained all outputs, reservations and expected denominators.
+- Agent semantic review found `fresh-03` converts four **tickets in one hold** into four **live holds** while reaching the correct six-ticket conclusion. The citation ID exists but its passage does not support that wording, which conflicts with the one-nonterminal-hold rule. Buyer generation remains disabled; the zero-critical-error gate fails.
+- The evaluated failure code merged timeout/network/invalid-output causes and did not retain enough safe metadata to identify the 34th attempt's actual cause. Raw provider bodies were intentionally discarded to avoid secret leakage. Do not label this quota exhaustion or a confirmed timeout.
+- After the run stopped, added safe failure-stage/status/allowlisted finish-reason diagnostics, rejected missing usage metadata rather than recording zero, and blocked automatic resumption of a stopped report. All 25 adapter tests and static checks pass with mocks. No new live requests followed this change; its diagnostics cannot retroactively explain the earlier failure.
+- Remaining: prompt/semantic refinement, fresh complete repeated evaluation, negative-case execution and independent human review. Earlier inspected questions become regression evidence; no accepted booking rule is reopened or weakened.
+
+H-025 preparation update: prompt `ticketflow-grounded-v2-units` and an explicit observed-error regression fixture are prepared and pass local mocked/configuration checks. No model has evaluated V2, so its effect remains unknown; buyer generation stays disabled. The actual live result remains the stopped v1 run above.
+
+
+H-025 bounded v2 update: four regressions pass, including corrected ticket/hold units; the new balanced set has eight supported/twelve negative cases. Twelve boundaries passed locally. Two generated answers omit required facts (durable simulated compensation, required checkout phone); these fail frozen completeness criteria. Last request stopped on known HTTP 503 with no retry; upstream cause unknown. Lifetime ledger 46, original 34 preserved. See [v2 report](testing/m6-gemini-v2-evaluation.md). H-025 remains open; buyer generation disabled.
+
+
+H-025 update — 2026-11-07: v3 corrects compensation and checkout-phone omissions, but stops at regression 3 on missing uncertain-checkout workflow qualifier/source coverage. All three HTTP responses succeeded; earlier status naming incorrectly called this a provider failure. Current runner distinguishes acceptance stops, historical report/code retained. Ledger 49; no retry or broader rounds. Partial human review received; user reaffirms strict expiry. [Evidence](testing/m6-gemini-v3-evaluation.md).
+
+
+H-025 V4 update — 2026-11-07: six regressions pass. Original broader answers expose overbroad frozen full-fact criteria; user explicitly accepts question-relevant qualifications prospectively. Under the approved rubric, the next run falsely abstains on sufficient six-ticket evidence. Same question/evidence/request hash previously answered correctly; model alias does not independently pin weights. Preserve both outcomes; no retry. Ledger 66, buyer generation disabled. [V4 evidence](testing/m6-gemini-v4-evaluation.md).
+
+
+H-025 closing attempt — 2026-11-07: focused evidence, supported output-schema constraints, fixed status reasons, citation enums and per-answer semantic checkpoints implemented. V5 stopped after two responses on schema/output validation; exact cause unknown. V6 stopped on HTTP 503 and an earlier answer again omitted compensation. Flash V7 first two answers pass; third has a potentially overbroad fresh-purchase prerequisite and stays at semantic review. Requested 3.5 Flash returned version 3.6; preserve both identities. Ledger 75; no next dispatch. Generated-answer acceptance remains open; source-backed scope is a separate explicit completion proposal.
+
+H-026 — 2026-11-07: incidental lexical matches could return unrelated source passages for unknown buyer topics. Added conservative topic-focused selection to actual extractive Q&A and the operator adapter. Initial replay exposed vocabulary/contact-versus-identity routing gaps; corrected these with regressions, preserving failures. All 120 replayed cases pass; raw recall remains 100%, raw precision is still separately reported. Finite known-case coverage is not general semantic understanding. Scope/extensions require routing review.
+
+
+M6 close — 2026-11-07: H-026 source-backed irrelevant-evidence issue is corrected and covered by final 177 regressions, 13 browser flows and inspected 120-case replay. H-025 free-form model reliability/semantic review remains deferred and unaccepted under the explicit user-approved source-backed M6 completion scope; it is not marked technically solved. M6 is complete in the revised scope. No M7 or bot implementation.

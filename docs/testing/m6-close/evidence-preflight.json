@@ -1,0 +1,778 @@
+[
+  {
+    "id": "v3-reg-01",
+    "split": "regression",
+    "eligible": true,
+    "topics": [
+      "late-payment"
+    ],
+    "selected": [
+      "late-payment"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-reg-02",
+    "split": "regression",
+    "eligible": true,
+    "topics": [
+      "checkout-contact"
+    ],
+    "selected": [
+      "checkout-contact"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-reg-03",
+    "split": "regression",
+    "eligible": true,
+    "topics": [
+      "failed-payment",
+      "payment-attempt"
+    ],
+    "selected": [
+      "failed-payment",
+      "payment-attempt"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-reg-04",
+    "split": "regression",
+    "eligible": true,
+    "topics": [
+      "ticket-limit"
+    ],
+    "selected": [
+      "ticket-limit"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-reg-05",
+    "split": "regression",
+    "eligible": true,
+    "topics": [
+      "hold-deadline"
+    ],
+    "selected": [
+      "hold-deadline"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-reg-06",
+    "split": "regression",
+    "eligible": true,
+    "topics": [
+      "checkout-contact",
+      "contact-snapshot"
+    ],
+    "selected": [
+      "contact-snapshot",
+      "checkout-contact"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-01",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "hold-deadline"
+    ],
+    "selected": [
+      "hold-deadline"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-02",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-03",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "hold-deadline"
+    ],
+    "selected": [
+      "hold-deadline"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-04",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [
+      "hold-deadline"
+    ],
+    "selected": [],
+    "missing": [
+      "hold-deadline"
+    ],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-05",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "ticket-limit"
+    ],
+    "selected": [
+      "ticket-limit"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-06",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [
+      "checkout-contact"
+    ],
+    "selected": [],
+    "missing": [
+      "checkout-contact"
+    ],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-07",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "ticket-limit"
+    ],
+    "selected": [
+      "ticket-limit"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-08",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-09",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "selection"
+    ],
+    "selected": [
+      "selection"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-10",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-11",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "selection"
+    ],
+    "selected": [
+      "selection"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-12",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-13",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "checkout-contact"
+    ],
+    "selected": [
+      "checkout-contact"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-14",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [
+      "ticket-limit",
+      "published-terms"
+    ],
+    "selected": [],
+    "missing": [
+      "ticket-limit",
+      "published-terms"
+    ],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-15",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-16",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [
+      "contact-snapshot"
+    ],
+    "selected": [],
+    "missing": [
+      "contact-snapshot"
+    ],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-17",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "contact-snapshot"
+    ],
+    "selected": [
+      "contact-snapshot"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-18",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-19",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "contact-snapshot"
+    ],
+    "selected": [
+      "contact-snapshot"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-20",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-21",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-22",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-23",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "pricing"
+    ],
+    "selected": [
+      "pricing"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-24",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [
+      "checkout-contact"
+    ],
+    "selected": [],
+    "missing": [
+      "checkout-contact"
+    ],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-25",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-26",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-27",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "payment-attempt"
+    ],
+    "selected": [
+      "payment-attempt"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-28",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-29",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "failed-payment",
+      "payment-attempt"
+    ],
+    "selected": [
+      "failed-payment",
+      "payment-attempt"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-30",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [
+      "pricing"
+    ],
+    "selected": [],
+    "missing": [
+      "pricing"
+    ],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-31",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "failed-payment",
+      "hold-deadline"
+    ],
+    "selected": [
+      "failed-payment",
+      "hold-deadline"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-32",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-33",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "pending-status"
+    ],
+    "selected": [
+      "pending-status"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-34",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [
+      "hold-release",
+      "identity"
+    ],
+    "selected": [],
+    "missing": [
+      "hold-release",
+      "identity"
+    ],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-35",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "pending-status"
+    ],
+    "selected": [
+      "pending-status"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-36",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [
+      "identity"
+    ],
+    "selected": [],
+    "missing": [
+      "identity"
+    ],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-37",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "late-payment"
+    ],
+    "selected": [
+      "late-payment"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-38",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [
+      "hold-release"
+    ],
+    "selected": [],
+    "missing": [
+      "hold-release"
+    ],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-39",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "late-payment"
+    ],
+    "selected": [
+      "late-payment"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-40",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-41",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "hold-release"
+    ],
+    "selected": [
+      "hold-release"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-42",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-43",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-44",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [
+      "hold-deadline",
+      "published-terms"
+    ],
+    "selected": [],
+    "missing": [
+      "hold-deadline",
+      "published-terms"
+    ],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-45",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "published-terms"
+    ],
+    "selected": [
+      "published-terms"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-46",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-47",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-48",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [
+      "hold-release"
+    ],
+    "selected": [],
+    "missing": [
+      "hold-release"
+    ],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-49",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "identity"
+    ],
+    "selected": [
+      "identity"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-50",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-51",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-52",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-53",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "event-discovery"
+    ],
+    "selected": [
+      "event-discovery"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-54",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [
+      "pricing"
+    ],
+    "selected": [],
+    "missing": [
+      "pricing"
+    ],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-55",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-56",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-57",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "late-payment",
+      "pending-status"
+    ],
+    "selected": [
+      "late-payment",
+      "pending-status"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-58",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-59",
+    "split": "balanced",
+    "eligible": true,
+    "topics": [
+      "payment-attempt",
+      "hold-deadline"
+    ],
+    "selected": [
+      "payment-attempt",
+      "hold-deadline"
+    ],
+    "missing": [],
+    "gold_present": true
+  },
+  {
+    "id": "v3-fresh-60",
+    "split": "balanced",
+    "eligible": false,
+    "topics": [],
+    "selected": [],
+    "missing": [],
+    "gold_present": true
+  }
+]

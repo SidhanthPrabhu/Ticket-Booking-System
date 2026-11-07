@@ -2,7 +2,7 @@
 
 Updated: 2026-10-25. Maintained alongside the [milestone tracker](implementation-plan.md).
 
-Articles, online documentation guides and YouTube lectures only; no books. Resources explain the concepts behind TicketFlow rather than just the framework commands. M0–M2 are backfilled below. M3–M4 coverage is complete, M5 evaluation coverage is complete, and M6–M9 remain future/deferred topics. These labels describe project coverage, not whether you have personally studied a resource.
+Articles, online documentation guides and YouTube lectures only; no books. Resources explain the concepts behind TicketFlow rather than just the framework commands. M0–M2 are backfilled below. M3–M4 coverage is complete, M5 evaluation coverage is complete, and M6 now covers implemented retrieval and its evaluation findings. Local model setup/evaluation and M7–M9 remain pending/deferred work. These labels describe project coverage, not whether you have personally studied a resource.
 
 ## How to use this list
 
@@ -159,11 +159,55 @@ Optional after the core route: [Interceptors — NestJS](https://docs.nestjs.com
 
 Official resource pages opened and checked on 2026-10-25. Reuse M4's closed-model, SQL statistics, generator overhead and lock guides for comparisons. No book readings. Cache/limiter parameters are experiments, with no new waiting-room or product fairness policy.
 
+## M6 — Policy knowledge, retrieval and grounded answers
+
+Coverage: **retrieval implementation and initial evaluation**, 2026-10-25. [D-05](m6-d05-review.md) and [ADR-008](adr/008-policy-question-answering.md) are Accepted. Versioned collection, lexical retrieval, cited extracts and buyer interface are implemented; [evidence](testing/m6-policy-retrieval.md) records the initial false refusals and correction. Model setup/evaluation remains pending by explicit user instruction; M6 is not complete. Suggested route: source authority/versioning in D-05 → lexical search → evaluation → injection/privacy boundaries. The user requires a free model and prohibits spending. Local model documentation prepares the proposed setup; no runtime/model has been downloaded or executed.
+
+| Concept | Resource and format | Focus | TicketFlow checkpoint |
+| --- | --- | --- | --- |
+| Lexical retrieval before embeddings | [Full Text Search introduction — PostgreSQL 18](https://www.postgresql.org/docs/18/textsearch-intro.html) · documentation guide | Lexemes, normalization and document/query matching; lexical search differs from semantic similarity | Explain why the proposed baseline uses existing PostgreSQL and can still miss a paraphrase; embeddings/vector infrastructure remain unselected |
+| Chunks, query construction and ranking | [Controlling Text Search — PostgreSQL 18](https://www.postgresql.org/docs/18/textsearch-controls.html) · documentation guide | `to_tsvector`, `plainto_tsquery`, weights and `ts_rank_cd`; ranking is application-specific | Compare a complete rule-plus-exception chunk with a sentence split; explain why scope/effective-version filters must run before top-five ranking in D-05 |
+| Separating retrieval and answer evaluation | [Evaluation best practices — OpenAI](https://developers.openai.com/api/docs/guides/evaluation-best-practices) · documentation guide | Task-specific datasets, held-out cases, measurable criteria, human review and repeated evaluation | Work through D-05's recall@5, complete-evidence coverage, false refusal and citation-support rubric; explain how a valid citation ID can still support a wrong claim. Proposed TicketFlow targets are local proposals, not copied vendor guarantees |
+| Untrusted text and absent tool capabilities | [LLM Prompt Injection Prevention — OWASP](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html) · guide | Direct/indirect injection, poisoned retrieval and defense in depth | Show why a retrieved “ignore the rules and book” instruction cannot grant booking permissions. M6 has no model tools; M7 action permissions remain deferred |
+| Local inference and cloud boundaries | [FAQ — Ollama](https://docs.ollama.com/faq) · documentation guide | Local-only mode, context size and CPU/GPU memory placement | Explain how `OLLAMA_NO_CLOUD=1`, restricted endpoint access and blocked remote inference enforce the proposed local boundary; private booking data still stays outside retrieval |
+
+Historical local-model preparation (superseded by the explicit Gemini provider choice on 2026-11-07): [Qwen3 4B publisher card](https://huggingface.co/Qwen/Qwen3-4B), [Ollama quantized artifact](https://ollama.com/library/qwen3:4b) and [Structured outputs — Ollama](https://docs.ollama.com/capabilities/structured-outputs) · model documentation and online guides. Focus on model/license provenance, quantization, on-disk weight size versus runtime memory, and schema-constrained output. Checkpoint: explain why the approximately 2.5 GB weight artifact does not prove hardware fit, and why JSON validity cannot prove citation support. These are preparation for the accepted but unexecuted free local candidate, not a claim of model quality or personal study. No paid model, hosted service, embeddings or judge is selected.
+
+Source-authority checkpoint for H-021: compare [ADR-006](adr/006-profile-and-complete-schema.md) with [ADR-007](adr/007-event-studio-and-booking-contact.md). Identify the current checkout-phone rule, the treatment of historical null contacts, and the accepted rules ADR-007 does not change. Design a citation containing policy ID, immutable revision, effective scope and exact passage. Then explain what an answer should do when no bag/refund policy exists or two approved current sources conflict. This is a suggested learning exercise, not a completed assessment.
+
+All linked M6 primary pages were opened and checked for topic fit on 2026-10-25. Resources are guides, not books. Revisit during implementation for actual chunking/version/evaluation hurdles, and review again before M6 completion. No personal reading, viewing or mastery is inferred.
+
+### M6 retrieval implementation checkpoints — 2026-10-25
+
+The following checked guides cover mechanisms now used, not future model coverage. Suggested route: search/indexing → atomic activation → evaluation failures.
+
+| Concept | Resource and format | Focus | TicketFlow connection/checkpoint |
+| --- | --- | --- | --- |
+| Inverted text-search indexes | [Preferred index types — PostgreSQL 18](https://www.postgresql.org/docs/18/textsearch-indexes.html) · documentation guide | GIN versus GiST, lexemes and weight rechecks | Inspect `policy_search` in the [knowledge migration](../db/migrations/1792890000000_policy_knowledge.sql); explain why adding an index does not fix relevance or prove a speedup |
+| Atomic collection activation | [Explicit locking — PostgreSQL 18](https://www.postgresql.org/docs/18/explicit-locking.html) · documentation guide | Transaction-scoped advisory locks and consistent snapshots | Follow publish/activate/search in [PolicyRepository](../apps/api/src/policy-repository.ts); explain why one immutable revision plus generation recheck avoids mixing two collections |
+| Recall versus relevant context and false refusals | [Controlling Text Search — PostgreSQL 18](https://www.postgresql.org/docs/18/textsearch-controls.html) · documentation guide, plus the evaluation guide above | Normalization, conjunctive/disjunctive queries, rank and task-specific evaluation | Compare initial 100% recall with ~20% strict context precision and two factual questions incorrectly refused by the instruction filter. Explain why exact source hashes establish provenance but not relevance, and why replaying inspected failures is regression evidence rather than a fresh holdout |
+
+Pages opened and checked on 2026-10-25. H-022 records the actual hardware constraint and user deferral; H-023 records nullable citation metadata and false refusals. Explain why a 2.5-GB weight artifact cannot establish fit inside a 3.5-GiB runtime alongside the app/context buffers. No model download, books, spending or personal-study/mastery claim.
+
+### M6 controlled free-tier API preparation/evaluation
+
+The user's later Gemini setup confirmation authorizes [ADR-009's bounded public/synthetic evaluation](adr/009-gemini-free-tier-evaluation.md). This does not enable buyer generation or mean an API key proves billing status. Suggested route: billing/data boundary → structured output → evaluation limits. All pages below were opened and checked on 2026-10-25; no books and no personal-study claim.
+
+| Concept | Resource and format | Focus | TicketFlow connection/checkpoint |
+| --- | --- | --- | --- |
+| Free quota versus billable project | [Billing — Gemini API](https://ai.google.dev/gemini-api/docs/billing), [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits) · documentation guides | API keys inherit project billing; actual model access/limits vary | Explain why a 200 model-list request establishes key/model access but cannot verify the user's no-billing attestation. Trace durable reservations and stop-on-quota in [the evaluation runner](../scripts/policy/evaluate-gemini.ts) |
+| Hosted prompt data boundary | [Gemini API additional terms](https://ai.google.dev/gemini-api/terms) · online provider guide/terms | Standard unpaid content processing/product improvement/human review and regional exceptions | Explain why only approved public passages and frozen synthetic questions are eligible; private buyer data and general buyer text remain outside this experiment |
+| Structured syntax versus supported meaning | [Structured outputs — Gemini](https://ai.google.dev/gemini-api/docs/structured-output), [generateContent reference](https://ai.google.dev/api/generate-content) · documentation guides | JSON schema subsets, application value checks and response metadata | Inspect [the evaluation-only adapter](../apps/api/src/policy-generation.ts) and mocked failure/citation tests. Explain why a valid cited ID does not prove that “four tickets in a hold” and “four holds” mean the same thing |
+| Reasoning/output and request bounds | [Thinking controls — Gemini](https://ai.google.dev/gemini-api/docs/thinking), [selected model](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite) · documentation guides | Model-dependent levels, output limits, token metadata and stable-name version limits | Explain MINIMAL thinking, the total output/thought ceiling, the absence of tools/retries and the returned modelVersion record. No temperature setting guarantees deterministic correctness |
+
+The earlier inspected retrieval holdout remains regression evidence. The new generation fixture is frozen before live pilot calls, but labels and semantic review are agent-authored; independent human review remains distinct. Use the earlier evaluation guide to separate structural/source coverage from correctness, completeness and citation entailment.
+
+Executed learning update: [the controlled Gemini run](testing/m6-gemini-evaluation.md) produced ten pilot/23 fresh validated responses, then stopped at attempt 34 with an unclassified failure. It did not complete repetitions or fresh negative cases. H-024 documents billing attestation versus observable API access; H-025 shows a correct citation ID accompanying incorrect ticket/hold units. Explain why 32/33 agent-reviewed answers is insufficient when the accepted critical-rule-error allowance is zero, and why a later diagnostics fix cannot identify a previously discarded failure body. Mocked tests cover fail-closed behavior; they are not live model correctness evidence. Primary guides above remain checked resources, not a claim of personal study or independent human grading.
+
 ## Future milestones — add resources as the work is covered
 
 | Milestone | Topics to curate when that milestone starts or introduces them | Resource status |
 | --- | --- | --- |
-| M6 | Retrieval, embeddings, chunking, versioned policy corpora, citations and retrieval evaluation | Not yet curated |
 | M7 | Tool permissions, explicit booking-action approval, prompt injection boundaries and agent evaluation | Not yet curated |
 | M8 | Optional forecasting, data leakage, time-aware validation and baseline comparison | Deferred; curate only if pursued |
 | M9 | Reproducible delivery, CI, deployment configuration, observability and operating the chosen demo | Not yet curated |
@@ -179,7 +223,7 @@ Official resource pages opened and checked on 2026-10-25. Reuse M4's closed-mode
 ## Source check and update history
 
 - 2026-10-24: Backfilled M0–M2 and added M3 preparation. Article/documentation pages were opened and reviewed for topic fit. The three YouTube URLs come from the [official CMU Fall 2024 course schedule](https://15445.courses.cs.cmu.edu/fall2024/schedule.html), which identifies the lectures and creator. Direct YouTube fetches were unavailable in the browsing tool; playback and full lecture contents were not independently verified. No books or textbook readings from the course schedule are assigned here.
-- Next update: when M6 is explicitly authorized, or when a new encountered concept/hurdle needs resources.
+- Next update: during M6 implementation after D-05 review, or when a new encountered concept/hurdle needs resources.
 - 2026-10-24: Added dependency-maintenance resources for H-009 after opening the official npm audit/overrides/install-scripts documentation, Zod migration guide and the two linked advisories. Resources explain the actual maintenance work without changing milestone or personal-study status.
 
 - 2026-10-24: Added event-studio resources after opening MDN dialog, PostgreSQL table-change and OWASP authorization/MFA pages. These explain the implemented extension, not a claim of SMS verification or completion of personal study.
@@ -200,3 +244,55 @@ M5 H-019 learning checkpoint: draw the lock compatibility cycle when A and B eac
 2026-10-25 M5 review: checked Redis SET/PXAT, INCR/EVAL, node-redis production usage and eviction guides, and PostgreSQL 18 row-lock compatibility. Resources cover executed caching/rate-limiter separation, bounded staleness/privacy, fail-open behavior, resource/generator limits, H-019 FK lock upgrades and H-020 uncertain-request keys. Cache did not show an adoption benefit; shared limiting shed domain writes but adds normal-load cost and fails open under some Redis-up requests. Explain why the optional prototype stays off by default and why these observations establish neither personal mastery nor a product rate policy. M6 remains future work.
 
 M5 final close: reviewed the guide against the executed 45 load trials, 12 limiter bursts, three Redis-absent recovery trials, authentication/reconnect/privacy checks and actual H-018/H-019/H-020 corrections. Primary links were checked on 2026-10-25. The project milestone is complete; no personal reading, viewing or mastery is inferred. M6–M9 remain future/deferred.
+
+2026-10-25 M6 planning: added the preparation route above after checking official PostgreSQL text-search/ranking, OpenAI evaluation/model/pricing/data-control and OWASP injection pages. H-021 records the actual source-authority finding; D-05 remains Proposed. M6 implementation/model evaluation is unexecuted, M7–M9 remain future/deferred, and accepted booking decisions remain unchanged.
+
+2026-10-25 M6 zero-spend revision: checked the Qwen publisher card and official Ollama artifact, local-only FAQ and structured-output guide. Replaced paid-provider preparation with free local model/resource/boundary checkpoints. The user's no-spending instruction is binding; model selection remains Proposed and runtime/quality checks remain unexecuted.
+
+
+2026-10-25 bounded v2 checkpoint: use the existing checked structured-output/evaluation resources above alongside [the new run](testing/m6-gemini-v2-evaluation.md). Explain how all cited claims can be entailed while an answer still omits mandatory qualifications; compare the late-payment compensation and new-checkout phone cases with their frozen expected facts. Distinguish twelve local negative outcomes from evidence of the model’s own abstention ability, and an observed HTTP 503 from an inferred root cause. Four corrected regressions do not establish full acceptance or personal learning completion. No new resource or book recommendation was added.
+
+
+## M6 continuation learning checkpoint — 2026-11-07
+
+Project coverage: v3 prompt and a failed three-case regression, plus partial independent human review; broader/repeated evaluation remains unexecuted. Suggested order: semantic completeness → business state separation → independent review disagreements.
+
+| Concept | Checked guide / format | Focus | TicketFlow checkpoint |
+| --- | --- | --- | --- |
+| Schema versus complete meaning | [Gemini structured output](https://ai.google.dev/gemini-api/docs/structured-output.md) · documentation guide | Schema validity does not ensure semantic correctness | Compare v3's correctly supported claims with the omitted uncertain-workflow qualifier in regression 3; explain why required-source coverage stopped execution |
+| Payment and booking are separate outcomes | [BookMyShow charged-without-confirmation guide](https://bookmyshow.freshdesk.com/support/solutions/articles/4000188287-my-amount-was-charged-but-i-haven-t-received-the-sms-email-confirmation-) · official support article | A charged payment need not establish a confirmed order | Trace TicketFlow's strict expiry, late simulated success and compensation. Identify which commercial timelines and real-payment behavior are outside this demo |
+| Request budget versus billing | [Gemini billing](https://ai.google.dev/gemini-api/docs/billing.md) · documentation guide | Free Tier project versus billing linkage | Trace preserved reservations 46 → 49 and explain why bounded calls cannot independently prove account billing status |
+
+These pages were read on 2026-11-07, using direct official Markdown fetch when the web reader rejected its content type. The [booking-practice comparison](testing/m6-booking-practice-review.md) preserves authority limits. Explain why the user's PASS on a narrow phone question and the frozen agent completeness FAIL may coexist. User's later strict-deadline clarification resolves the earlier equality discussion without relabeling historical evidence. No books, inferred personal study/mastery or imported booking policies.
+
+
+V4 checkpoint — 2026-11-07: reuse the checked Gemini structured-output guide and evaluation best-practice resource above with [the V4 evidence](testing/m6-gemini-v4-evaluation.md). Compare exact same-request hashes for a correct ticket-limit answer and later false abstention. Explain why valid JSON, temperature zero and six passing seen regressions do not establish answer consistency. Distinguish a rubric that tests the buyer’s actual question/next action from one that mandates every neighboring fact; user-approved prospective rubric changes must not rewrite historical grades. Explain why the shared ledger cap spans both report namespaces, why carried regressions are not new calls and why a false refusal over sufficient evidence blocks later rounds. Broader/repeated acceptance remains unexecuted/incomplete; no new resource, books or personal-study claim.
+
+
+Provider-selection checkpoint — 2026-11-07: Gemini is now the selected M6 provider, and local-model evaluation is outside the active plan. Use the previously checked Gemini structured-output and PostgreSQL retrieval guides above to distinguish changes to retrieved evidence, changes to the system prompt and actual training of model weights. TicketFlow has performed only the first two plus evaluation; no fine-tuning job exists. Explain why a chosen provider still needs false-refusal, citation and completeness evaluation before buyer activation, and why retaining cited extracts is useful when the provider is unavailable or an answer cannot be grounded. This updates project scope, not personal-study status; no new resource or book recommendation.
+
+
+## Bot-protection preparation — requested before M7 actions, 2026-11-07
+
+Coverage: design preparation only; no bot-control implementation or M7 action is complete. Suggested order: threat model → shared budgets → challenge validation → failure/usability tests. Primary pages below were opened and checked on 2026-11-07. No books or personal-study claim.
+
+| Concept | Resource / format | Focus | TicketFlow checkpoint |
+| --- | --- | --- | --- |
+| Layered automation defenses | [OWASP bot management](https://cheatsheetseries.owasp.org/cheatsheets/Bot_Management_and_Anti-Automation_Cheat_Sheet.html) · online guide | Threats, signals and defense in depth | Explain why six tickets/account and a valid phone string do not establish one human, and why M7 authorized actions must still pass user/session checks |
+| Resource budgets | [OWASP DoS prevention](https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html) · online guide | Expensive work, request bounds and availability | Place login throttling before password hashing; distinguish shared PostgreSQL budgets from M5’s optional fail-open Redis prototype and from edge DDoS mitigation |
+| Human-verification boundary | [Turnstile server validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) · documentation guide | Server verification, single-use/expiring proofs and contextual validation | Show why a widget alone cannot authorize a hold; test wrong action/host, replay and idempotent retries without restarting payment |
+| Cost and implementation scope | [Turnstile plans](https://developers.cloudflare.com/turnstile/plans/) · documentation guide | Free candidate versus paid product selection | Read the [proposed readiness plan](bot-protection-plan.md), distinguish provider choice/configuration from activation, and preserve zero spending and strict hold deadlines |
+
+
+## M6 closing-verification checkpoint — 2026-11-07
+
+Project coverage: the actual buyer extractive path now applies the same conservative topic evidence selection as the operator evaluation. Unknown admission topics no longer inherit authority from incidental words; compound questions require their recognized evidence. Replaying 120 inspected cases exposed vocabulary gaps that were corrected and retained as failures; the corrected replay is regression evidence, not a fresh held-out result. Use the previously checked PostgreSQL ranking and Gemini structured-output guides to compare raw retrieval precision with selected-answer evidence, and provider schema support with stricter application validation. Unsupported string-length keywords cannot be treated as enforced just because they appear in a schema.
+
+The clean full suite passes 177/177. Gemini Flash-Lite evaluation still failed; the Flash alias requested as 3.5 returned modelVersion 3.6 and is recorded explicitly. Per-answer semantic checkpoints prevent further dispatch while a claim needs discussion. Explain why the first two supported claims in an answer do not validate an additional exclusivity inference. No books or personal-study/completion claim. Overall M6 completion scope awaits explicit review of the concrete source-backed deliverable versus unaccepted free-form synthesis.
+
+
+### M6 completion review — 2026-11-07
+
+Reviewed this guide against the implemented immutable corpus, PostgreSQL retrieval/topic filtering, exact citations, abstention, failure isolation and final 177-test/13-flow/120-case replay evidence. The user explicitly approved source-backed completion with free-form buyer synthesis deferred. **M6 project coverage is complete in that revised scope**; the Gemini generation experiments remain unaccepted/deferred, and M7/bot work is preparation only. Earlier “pending/in progress” statements are dated history, not the current milestone status.
+
+Reuse the checked primary articles/guides above. Checkpoint: trace an unknown umbrella question from lexical matches to safe abstention; trace a ticket-limit question to one immutable cited passage; distinguish inspected replay success, partial human draft review, model-request alias/version reporting and an explicit product-scope acceptance. Explain why the latter does not turn failed model drafts into passed generations. No books or inferred personal study/mastery.

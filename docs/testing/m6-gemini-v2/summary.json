@@ -1,0 +1,36 @@
+{
+  "prompt_version": "ticketflow-grounded-v2-units",
+  "fixture_hash": "cb664c97590a946bcc90a7e01bc32ce354b154b94b6c812f82fed67166b887f0",
+  "collection_hash": "bece1f734c780c8749b14f217c8abf03213a3985cd6da9e9083ddaf6229e994b",
+  "additional_reserved_attempts": 12,
+  "lifetime_reserved_attempts": 46,
+  "regression": {
+    "cases": 4,
+    "structural_pass": 4,
+    "manual_semantic_pass": 4
+  },
+  "balanced": {
+    "cases": 20,
+    "supported": 8,
+    "negative": 12,
+    "generated": 7,
+    "local_boundaries_pass": 12,
+    "failed_provider": 1,
+    "structural_pass": 19,
+    "manual_pass": 17,
+    "incomplete": 2,
+    "ungraded_failure": 1,
+    "full_acceptance": "FAIL"
+  },
+  "usage_successful_responses_only": {
+    "input_tokens": 8015,
+    "output_tokens": 1298,
+    "thought_tokens": 0,
+    "total_tokens": 9313
+  },
+  "failed_attempt_usage": "unknown",
+  "retries": 0,
+  "paid_fallback": false,
+  "buyer_generation": false,
+  "independent_human_review": "pending"
+}

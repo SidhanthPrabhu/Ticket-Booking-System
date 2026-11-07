@@ -1,0 +1,30 @@
+{
+  "prompt_version": "ticketflow-grounded-v4-uncertain-workflow",
+  "rubric": "User-approved question-relevant qualifications; frozen before this phase",
+  "regressions_carried_forward": 6,
+  "new_regression_calls": 0,
+  "round1_planned": 60,
+  "round1_executed": 5,
+  "structural_and_agent_pass": 4,
+  "supported_questions": 3,
+  "supported_answered_correctly": 2,
+  "false_abstentions": 1,
+  "appropriate_model_abstentions": 1,
+  "local_boundaries": 1,
+  "complete_rounds": 0,
+  "later_rounds_run": 0,
+  "new_calls_this_phase": 4,
+  "new_calls_this_turn": 17,
+  "lifetime_calls": 66,
+  "usage_this_phase": {
+    "input_tokens": 3565,
+    "output_tokens": 286,
+    "thought_tokens": 0,
+    "total_tokens": 3851
+  },
+  "http_failures": 0,
+  "retries": 0,
+  "paid_fallback": false,
+  "acceptance": "NOT_PASSED_FALSE_ABSTENTION",
+  "buyer_generation": false
+}

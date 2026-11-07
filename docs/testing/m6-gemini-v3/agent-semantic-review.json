@@ -1,0 +1,30 @@
+{
+  "reviewer": "Codex agent manual claims/reason/passage comparison; not independent human review",
+  "report_hash": "b0b8e121b0f962b75413a329688e10fb537bdf1ca5a6c4437109abf00dc8b2d0",
+  "decision": "FAIL_REQUIRED_WORKFLOW_QUALIFIER_AND_SOURCE_COVERAGE",
+  "cases": [
+    {
+      "id": "v3-reg-01",
+      "verdict": "PASS",
+      "entailment_of_stated_claims": "PASS",
+      "completeness": "PASS",
+      "rationale": "Includes no reacquisition, expired/failed booking and full durable idempotent simulated compensation; claims and reason supported."
+    },
+    {
+      "id": "v3-reg-02",
+      "verdict": "PASS",
+      "entailment_of_stated_claims": "PASS",
+      "completeness": "PASS",
+      "rationale": "Includes browsing/holds without phone and valid normalized international phone required for new checkout; claims and reason supported."
+    },
+    {
+      "id": "v3-reg-03",
+      "verdict": "FAIL",
+      "entailment_of_stated_claims": "PASS",
+      "completeness": "FAIL",
+      "rationale": "Correctly says timeout not definitive failure and describes definitive-failure retry, but omits explicit reuse/no second attempt for uncertain existing checkout. payment-attempt policy retrieved but not cited; fails frozen completeness/source-coverage criteria."
+    }
+  ],
+  "new_v3_human_review": "pending",
+  "earlier_human_review": "Partial v2 feedback received; retained separately"
+}

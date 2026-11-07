@@ -1,0 +1,30 @@
+[
+  {
+    "url": "https://ai.google.dev/gemini-api/docs/pricing.md",
+    "checked": "2026-11-07",
+    "method": "read-only HTTPS official Markdown",
+    "sha256": "ad2140dd935ccca0a66bb70f7c1b59b5e4c74d6180b599a8c32e0dcf4a422a2e",
+    "bytes": 103583
+  },
+  {
+    "url": "https://ai.google.dev/gemini-api/docs/billing.md",
+    "checked": "2026-11-07",
+    "method": "read-only HTTPS official Markdown",
+    "sha256": "8500c149cec177f6c2712cf966470b4c6e68a3d07038105b5e29b19361bc3f16",
+    "bytes": 40574
+  },
+  {
+    "url": "https://ai.google.dev/gemini-api/docs/structured-output.md",
+    "checked": "2026-11-07",
+    "method": "read-only HTTPS official Markdown",
+    "sha256": "dd3e233667ff2485809fa7ba2b2eca7251dfe5490c71f22e10eab260a3fb1e09",
+    "bytes": 60993
+  },
+  {
+    "url": "https://ai.google.dev/gemini-api/docs/api-errors.md",
+    "checked": "2026-11-07",
+    "method": "read-only HTTPS official Markdown",
+    "sha256": "497f4568399485f609cff5a7b4604b4107a3a46fb67546336171a185610f239c",
+    "bytes": 8056
+  }
+]

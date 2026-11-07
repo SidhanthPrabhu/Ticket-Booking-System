@@ -1,0 +1,12 @@
+{
+  "name": "models/gemini-3.5-flash",
+  "displayName": "Gemini 3.5 Flash",
+  "inputTokenLimit": 1048576,
+  "outputTokenLimit": 65536,
+  "supportedGenerationMethods": [
+    "generateContent",
+    "countTokens",
+    "createCachedContent",
+    "batchGenerateContent"
+  ]
+}

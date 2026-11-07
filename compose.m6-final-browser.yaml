@@ -1,0 +1,13 @@
+services:
+  migrate:
+    image: ticketflow:m6-close
+  seed:
+    image: ticketflow:m6-close
+  policies:
+    image: ticketflow:m6-close
+  api:
+    image: ticketflow:m6-close
+  worker:
+    image: ticketflow:m6-close
+  web:
+    image: ticketflow:m6-close

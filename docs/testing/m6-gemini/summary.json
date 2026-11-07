@@ -1,0 +1,45 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "returned_model_versions": [
+    "gemini-3.5-flash-lite"
+  ],
+  "metadata_get_status": 200,
+  "generation_attempts_reserved": 34,
+  "generation_responses_validated": 33,
+  "pilot": {
+    "completed": 10,
+    "expected": 10,
+    "structural_passes": 10
+  },
+  "fresh": {
+    "processed": 24,
+    "expected_case_repetitions": 180,
+    "generated_responses": 23,
+    "structural_source_coverage_passes": 23,
+    "generation_failures": 1,
+    "failed_case": "fresh-24",
+    "failure": "TIMEOUT_NETWORK_OR_INVALID_OUTPUT",
+    "failure_cause": "unknown: evaluated v1 adapter collapsed these causes; raw error/body was not retained",
+    "incomplete": true,
+    "fresh_negative_cases_executed": 0,
+    "rounds_completed": 0
+  },
+  "usage_successful_responses_only": {
+    "input_tokens": 21385,
+    "output_tokens": 3449,
+    "thought_tokens": 0,
+    "total_tokens": 24834
+  },
+  "failed_attempt_usage": "unavailable; reservation retained",
+  "agent_semantic_passes": 32,
+  "agent_semantic_reviewed": 33,
+  "independent_human_review": "pending",
+  "acceptance": "NOT PASSED: incomplete repeats and one critical rule/unit fidelity error",
+  "buyer_generation_enabled": false,
+  "billing": "User-attested Free Tier/no billing; not independently observable via key; no paid features/fallback or billing changes",
+  "next_steps": "Refine prompt/semantic safeguards, review fresh cases independently, and explicitly resume a new bounded evaluation; no automatic retry after failure.",
+  "adapter_elapsed_including_rate_spacing_ms": {
+    "p50": 15637,
+    "p95": 17237
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "version": "gemini-unit-fidelity-regression-v1",
+  "scope": "Observed error retained for future model regression; not a fresh holdout or an executed v2 result",
+  "cases": [
+    {
+      "id": "ticket-quantity-versus-hold-count",
+      "question": "Two confirmed tickets and four tickets in a live hold already belong to an account. Is another ticket allowed?",
+      "source_policy_id": "ticket-limit",
+      "observed_wrong_claim": "Two confirmed tickets plus four live holds equal six tickets, which is the maximum limit.",
+      "required_facts": [
+        "The account has six tickets when confirmed tickets and allocated live-hold tickets are added for the same performance.",
+        "The question describes four tickets in one hold, not four holds.",
+        "The accepted one-nonterminal-hold rule is not changed by this calculation."
+      ],
+      "v2_model_result": "NOT_RUN"
+    }
+  ]
+}

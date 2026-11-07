@@ -15,6 +15,7 @@
     "test": "jest --runInBand",
     "db:migrate": "node-pg-migrate --migrations-dir db/migrations up",
     "db:seed": "tsx db/scripts/seed.ts",
+    "policies:publish": "tsx db/scripts/policies.ts",
     "db:reconcile": "tsx db/scripts/reconcile.ts",
     "dev:api": "npm run dev -w @ticketflow/api",
     "dev:web": "npm run dev -w @ticketflow/web",

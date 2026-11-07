@@ -1,0 +1,41 @@
+
+> ticketflow@0.2.0 test
+> jest --runInBand --json --outputFile=artifacts/m6-final/regression.json
+
+PASS tests/concurrency.integration.test.ts (166.113 s)
+PASS tests/booking.integration.test.ts (38.569 s)
+  ● Console
+
+    console.error
+      {"request_id":"ced2cf19-2d5c-4722-916c-2e684b7a4c0c","code":"DEPENDENCY_UNAVAILABLE"}
+
+      335 |     }
+      336 |     if (status >= 500)
+    > 337 |       console.error(
+          |               ^
+      338 |         JSON.stringify({
+      339 |           request_id: req.requestId,
+      340 |           code,
+
+      at Errors.catch (apps/api/src/app.ts:337:15)
+      at ExceptionsHandler.invokeCustomFilters (node_modules/@nestjs/core/exceptions/exceptions-handler.js:30:26)
+      at ExceptionsHandler.next (node_modules/@nestjs/core/exceptions/exceptions-handler.js:14:18)
+      at node_modules/@nestjs/core/router/router-proxy.js:13:35
+
+PASS tests/policy.integration.test.ts (8.038 s)
+PASS tests/policy-generation.test.ts
+PASS tests/client-retry.test.ts
+PASS tests/policy-evidence.test.ts
+PASS tests/layout.test.ts
+
+Test Suites: 7 passed, 7 total
+Tests:       177 passed, 177 total
+Snapshots:   0 total
+Time:        215.561 s
+Ran all test suites.
+Test results written to: artifacts/m6-final/regression.json
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.2
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.2
+npm notice To update run: npm install -g npm@12.2.2
+npm notice

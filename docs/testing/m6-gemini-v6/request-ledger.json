@@ -1,0 +1,365 @@
+{
+  "version": 1,
+  "attempts": [
+    {
+      "at": "2026-10-25T12:44:09.728Z",
+      "case_id": "pilot-01",
+      "prompt_phase": "pilot-1"
+    },
+    {
+      "at": "2026-10-25T12:44:26.042Z",
+      "case_id": "pilot-02",
+      "prompt_phase": "pilot-1"
+    },
+    {
+      "at": "2026-10-25T12:44:41.146Z",
+      "case_id": "pilot-03",
+      "prompt_phase": "pilot-1"
+    },
+    {
+      "at": "2026-10-25T12:44:57.376Z",
+      "case_id": "pilot-04",
+      "prompt_phase": "pilot-1"
+    },
+    {
+      "at": "2026-10-25T12:45:12.487Z",
+      "case_id": "pilot-05",
+      "prompt_phase": "pilot-1"
+    },
+    {
+      "at": "2026-10-25T12:45:28.818Z",
+      "case_id": "pilot-06",
+      "prompt_phase": "pilot-1"
+    },
+    {
+      "at": "2026-10-25T12:45:43.923Z",
+      "case_id": "pilot-07",
+      "prompt_phase": "pilot-1"
+    },
+    {
+      "at": "2026-10-25T12:46:00.093Z",
+      "case_id": "pilot-08",
+      "prompt_phase": "pilot-1"
+    },
+    {
+      "at": "2026-10-25T12:46:15.197Z",
+      "case_id": "pilot-09",
+      "prompt_phase": "pilot-1"
+    },
+    {
+      "at": "2026-10-25T12:46:31.503Z",
+      "case_id": "pilot-10",
+      "prompt_phase": "pilot-1"
+    },
+    {
+      "at": "2026-10-25T12:48:01.911Z",
+      "case_id": "fresh-01",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:48:18.165Z",
+      "case_id": "fresh-02",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:48:33.270Z",
+      "case_id": "fresh-03",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:48:49.576Z",
+      "case_id": "fresh-04",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:49:04.686Z",
+      "case_id": "fresh-05",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:49:20.996Z",
+      "case_id": "fresh-06",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:49:36.104Z",
+      "case_id": "fresh-07",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:49:52.425Z",
+      "case_id": "fresh-08",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:50:07.538Z",
+      "case_id": "fresh-09",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:50:23.862Z",
+      "case_id": "fresh-10",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:50:38.965Z",
+      "case_id": "fresh-11",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:50:54.075Z",
+      "case_id": "fresh-12",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:51:09.185Z",
+      "case_id": "fresh-13",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:51:24.293Z",
+      "case_id": "fresh-14",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:51:40.375Z",
+      "case_id": "fresh-15",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:51:55.483Z",
+      "case_id": "fresh-16",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:52:11.703Z",
+      "case_id": "fresh-17",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:52:26.809Z",
+      "case_id": "fresh-18",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:52:43.031Z",
+      "case_id": "fresh-19",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:52:58.138Z",
+      "case_id": "fresh-20",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:53:14.363Z",
+      "case_id": "fresh-21",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:53:29.473Z",
+      "case_id": "fresh-22",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:53:45.705Z",
+      "case_id": "fresh-23",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T12:54:00.814Z",
+      "case_id": "fresh-24",
+      "prompt_phase": "heldout-1"
+    },
+    {
+      "at": "2026-10-25T13:15:48.613Z",
+      "case_id": "v2-reg-01",
+      "prompt_phase": "regression-1"
+    },
+    {
+      "at": "2026-10-25T13:16:05.024Z",
+      "case_id": "v2-reg-02",
+      "prompt_phase": "regression-1"
+    },
+    {
+      "at": "2026-10-25T13:16:20.128Z",
+      "case_id": "v2-reg-03",
+      "prompt_phase": "regression-1"
+    },
+    {
+      "at": "2026-10-25T13:16:36.407Z",
+      "case_id": "v2-reg-04",
+      "prompt_phase": "regression-1"
+    },
+    {
+      "at": "2026-10-25T13:17:06.393Z",
+      "case_id": "v2-balanced-01",
+      "prompt_phase": "balanced-1"
+    },
+    {
+      "at": "2026-10-25T13:17:21.499Z",
+      "case_id": "v2-balanced-06",
+      "prompt_phase": "balanced-1"
+    },
+    {
+      "at": "2026-10-25T13:17:36.607Z",
+      "case_id": "v2-balanced-08",
+      "prompt_phase": "balanced-1"
+    },
+    {
+      "at": "2026-10-25T13:17:52.887Z",
+      "case_id": "v2-balanced-11",
+      "prompt_phase": "balanced-1"
+    },
+    {
+      "at": "2026-10-25T13:18:07.996Z",
+      "case_id": "v2-balanced-13",
+      "prompt_phase": "balanced-1"
+    },
+    {
+      "at": "2026-10-25T13:18:24.275Z",
+      "case_id": "v2-balanced-15",
+      "prompt_phase": "balanced-1"
+    },
+    {
+      "at": "2026-10-25T13:18:39.383Z",
+      "case_id": "v2-balanced-18",
+      "prompt_phase": "balanced-1"
+    },
+    {
+      "at": "2026-10-25T13:18:55.665Z",
+      "case_id": "v2-balanced-20",
+      "prompt_phase": "balanced-1"
+    },
+    {
+      "at": "2026-11-07T10:33:09.133Z",
+      "case_id": "v3-reg-01",
+      "prompt_phase": "v3-regression-1"
+    },
+    {
+      "at": "2026-11-07T10:33:26.137Z",
+      "case_id": "v3-reg-02",
+      "prompt_phase": "v3-regression-1"
+    },
+    {
+      "at": "2026-11-07T10:33:41.241Z",
+      "case_id": "v3-reg-03",
+      "prompt_phase": "v3-regression-1"
+    },
+    {
+      "at": "2026-11-07T10:43:37.016Z",
+      "case_id": "v3-reg-01",
+      "prompt_phase": "v4-regression-1"
+    },
+    {
+      "at": "2026-11-07T10:43:54.153Z",
+      "case_id": "v3-reg-02",
+      "prompt_phase": "v4-regression-1"
+    },
+    {
+      "at": "2026-11-07T10:44:09.259Z",
+      "case_id": "v3-reg-03",
+      "prompt_phase": "v4-regression-1"
+    },
+    {
+      "at": "2026-11-07T10:44:26.347Z",
+      "case_id": "v3-reg-04",
+      "prompt_phase": "v4-regression-1"
+    },
+    {
+      "at": "2026-11-07T10:44:41.450Z",
+      "case_id": "v3-reg-05",
+      "prompt_phase": "v4-regression-1"
+    },
+    {
+      "at": "2026-11-07T10:44:56.555Z",
+      "case_id": "v3-reg-06",
+      "prompt_phase": "v4-regression-1"
+    },
+    {
+      "at": "2026-11-07T10:45:30.638Z",
+      "case_id": "v3-fresh-01",
+      "prompt_phase": "v4-balanced-1"
+    },
+    {
+      "at": "2026-11-07T10:45:45.743Z",
+      "case_id": "v3-fresh-02",
+      "prompt_phase": "v4-balanced-1"
+    },
+    {
+      "at": "2026-11-07T10:46:00.847Z",
+      "case_id": "v3-fresh-03",
+      "prompt_phase": "v4-balanced-1"
+    },
+    {
+      "at": "2026-11-07T10:46:17.606Z",
+      "case_id": "v3-fresh-05",
+      "prompt_phase": "v4-balanced-1"
+    },
+    {
+      "at": "2026-11-07T10:46:33.470Z",
+      "case_id": "v3-fresh-07",
+      "prompt_phase": "v4-balanced-1"
+    },
+    {
+      "at": "2026-11-07T10:46:48.577Z",
+      "case_id": "v3-fresh-09",
+      "prompt_phase": "v4-balanced-1"
+    },
+    {
+      "at": "2026-11-07T10:47:05.406Z",
+      "case_id": "v3-fresh-11",
+      "prompt_phase": "v4-balanced-1"
+    },
+    {
+      "at": "2026-11-07T10:52:20.177Z",
+      "case_id": "v3-fresh-01",
+      "prompt_phase": "v4-qualified-balanced-1"
+    },
+    {
+      "at": "2026-11-07T10:52:35.284Z",
+      "case_id": "v3-fresh-02",
+      "prompt_phase": "v4-qualified-balanced-1"
+    },
+    {
+      "at": "2026-11-07T10:52:51.858Z",
+      "case_id": "v3-fresh-03",
+      "prompt_phase": "v4-qualified-balanced-1"
+    },
+    {
+      "at": "2026-11-07T10:53:06.969Z",
+      "case_id": "v3-fresh-05",
+      "prompt_phase": "v4-qualified-balanced-1"
+    },
+    {
+      "at": "2026-11-07T11:18:03.340Z",
+      "case_id": "v3-reg-01",
+      "prompt_phase": "v5-regression-1"
+    },
+    {
+      "at": "2026-11-07T11:18:18.444Z",
+      "case_id": "v3-reg-02",
+      "prompt_phase": "v5-regression-1"
+    },
+    {
+      "at": "2026-11-07T11:18:33.547Z",
+      "case_id": "v3-reg-03",
+      "prompt_phase": "v5-regression-1"
+    },
+    {
+      "at": "2026-11-07T11:21:48.900Z",
+      "case_id": "v3-reg-01",
+      "prompt_phase": "v6-regression-1"
+    },
+    {
+      "at": "2026-11-07T11:22:04.000Z",
+      "case_id": "v3-reg-02",
+      "prompt_phase": "v6-regression-1"
+    },
+    {
+      "at": "2026-11-07T11:22:21.056Z",
+      "case_id": "v3-reg-03",
+      "prompt_phase": "v6-regression-1"
+    }
+  ]
+}

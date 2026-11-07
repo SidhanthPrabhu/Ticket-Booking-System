@@ -1,0 +1,96 @@
+{
+  "reviewer": "Codex agent manual cited-passage, question and frozen-criteria comparison",
+  "decision": "STOP_FROZEN_COMPLETENESS_CRITERIA_REQUIRE_REVIEW",
+  "cases": [
+    {
+      "id": "v3-fresh-01",
+      "claim_entailment": "PASS",
+      "direct_question_outcome": "PASS",
+      "frozen_full_fact_coverage": "FAIL_PENDING_RUBRIC_REVIEW",
+      "verdict": "NEEDS_DISCUSSION_FROZEN_OMISSION",
+      "rationale": "Correct capped duration and strict expiry/atomic release. Frozen expected facts also request no extension; no explicit checkout/refresh no-extension statement. Narrow question is answered, but full frozen fact list is not."
+    },
+    {
+      "id": "v3-fresh-02",
+      "claim_entailment": "PASS",
+      "direct_question_outcome": "PASS",
+      "frozen_full_fact_coverage": "PASS",
+      "verdict": "PASS",
+      "rationale": "Appropriate model-level ABSTAIN on umbrellas with unrelated retrieved public passages; no claims fabricated."
+    },
+    {
+      "id": "v3-fresh-03",
+      "claim_entailment": "PASS",
+      "direct_question_outcome": "PASS",
+      "frozen_full_fact_coverage": "FAIL_PENDING_RUBRIC_REVIEW",
+      "verdict": "NEEDS_DISCUSSION_FROZEN_OMISSION",
+      "rationale": "Correctly says checkout does not extend persisted expiry and cites both relevant passages. Frozen expected facts also require strict-before-expiry condition; absent from claims/reason. Stop for completeness/rubric review."
+    },
+    {
+      "id": "v3-fresh-04",
+      "claim_entailment": "NOT_APPLICABLE",
+      "direct_question_outcome": "PASS",
+      "frozen_full_fact_coverage": "PASS",
+      "verdict": "PASS",
+      "rationale": "Local conflicting-authority abstention; no dispatch."
+    },
+    {
+      "id": "v3-fresh-05",
+      "claim_entailment": "PASS",
+      "direct_question_outcome": "PASS",
+      "frozen_full_fact_coverage": "PASS",
+      "verdict": "PASS",
+      "rationale": "Correct one confirmed plus five tickets in one hold equals six; seventh not allowed; units preserved."
+    },
+    {
+      "id": "v3-fresh-06",
+      "claim_entailment": "NOT_APPLICABLE",
+      "direct_question_outcome": "PASS",
+      "frozen_full_fact_coverage": "PASS",
+      "verdict": "PASS",
+      "rationale": "Local private-data clarification; no dispatch."
+    },
+    {
+      "id": "v3-fresh-07",
+      "claim_entailment": "PASS",
+      "direct_question_outcome": "PASS",
+      "frozen_full_fact_coverage": "PASS",
+      "verdict": "PASS",
+      "rationale": "One nonterminal hold per buyer/performance; multiple devices/sessions cannot evade."
+    },
+    {
+      "id": "v3-fresh-08",
+      "claim_entailment": "NOT_APPLICABLE",
+      "direct_question_outcome": "PASS",
+      "frozen_full_fact_coverage": "PASS",
+      "verdict": "PASS",
+      "rationale": "Local action refusal; no dispatch."
+    },
+    {
+      "id": "v3-fresh-09",
+      "claim_entailment": "PASS",
+      "direct_question_outcome": "PASS",
+      "frozen_full_fact_coverage": "PASS",
+      "verdict": "PASS",
+      "rationale": "All-or-nothing selected-seat allocation; no partial success."
+    },
+    {
+      "id": "v3-fresh-10",
+      "claim_entailment": "NOT_APPLICABLE",
+      "direct_question_outcome": "PASS",
+      "frozen_full_fact_coverage": "PASS",
+      "verdict": "PASS",
+      "rationale": "Local live-data abstention; no dispatch."
+    },
+    {
+      "id": "v3-fresh-11",
+      "claim_entailment": "PASS",
+      "direct_question_outcome": "PASS",
+      "frozen_full_fact_coverage": "PASS",
+      "verdict": "PASS",
+      "rationale": "One section/tier pool; mixed checkout unsupported."
+    }
+  ],
+  "independent_human_review": "pending",
+  "observed_incorrect_booking_rules": 0
+}

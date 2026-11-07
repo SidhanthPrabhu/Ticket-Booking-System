@@ -210,3 +210,16 @@ Cardinality describes committed valid workflows. Draft sections can temporarily 
 Use composite keys and checks for actual relational constraints; cross-table counts still require transactions and tests. See [PostgreSQL constraints](https://www.postgresql.org/docs/18/ddl-constraints.html). Phone parsing/formatting can use a maintained implementation based on [Google libphonenumber](https://github.com/google/libphonenumber); M2 pins libphonenumber-js 1.13.15 and uses its max numbering-plan metadata.
 
 The schema now contains 20 tables. Venues and payment_event_conflicts are the two additions to the earlier 18-table summary; other changes fill fields and fix relationships. Profile, contact snapshots, event-reference fixes and DDL are implemented in M2. Selected actual constraints and transaction flows have runtime evidence; the remaining controlled matrix is M3 work.
+
+## M6 additive knowledge and request metadata
+
+The original twenty business tables above remain unchanged by M6. [Migration 1792890000000](../db/migrations/1792890000000_policy_knowledge.sql) adds four relations (24 application tables total), separate from booking/payment history:
+
+| Relation | Fields and constraints | Purpose |
+| --- | --- | --- |
+| policy_collections | `revision text PK`, bounded safe identifier; `content_hash char(64)` validated SHA-256; `manifest jsonb`; `published_at timestamptz DEFAULT clock_timestamp()`; all NOT NULL | Exact approved manifest; immutable UPDATE/DELETE trigger; one revision cannot acquire different content |
+| policy_chunks | Composite PK `(collection_revision text FK, chunk_id text)`; NOT NULL policy_id, positive policy_revision, title/heading/body, content_hash, language=en, audience=PUBLIC_POLICY, topic, scope_kind, effective_from, provenance jsonb, related_ids text[], search_vector tsvector. Nullable `scope_id uuid` iff GLOBAL; nullable exclusive `effective_to timestamptz` > effective_from | Complete immutable passages, source provenance and weighted search index. Body 1–2,000 UTF-8 bytes; GIN search and collection/language/scope indexes |
+| policy_active | Singleton boolean PK constrained true; NOT NULL collection_revision FK, positive generation bigint default 1, activated_at timestamptz default clock_timestamp() | Atomic active snapshot pointer; generation detects activation/rollback while answering |
+| policy_request_windows | `buyer_key char(64) PK`; NOT NULL window_start timestamptz and positive request_count integer | SHA-256-derived pseudonymous account admission counter; no question/contact/session data; independent of booking-domain idempotency |
+
+Imports validate source allowlist/path/hash, chunk IDs/hashes/size, required related IDs, document scope membership, effective intervals, duplicate topic/scope overlap and supersession before activation. Collection/chunk rows and pointer change in one transaction under a knowledge-only advisory lock. A bad import leaves the old pointer/artifacts intact. Re-activating superseded/expired/future content is rejected; safe collection-only rollback preserves exact published citation history. There are no cascades into booking tables and no automatic history deletion. No model/vector table, embeddings, external store or model setup is implemented.

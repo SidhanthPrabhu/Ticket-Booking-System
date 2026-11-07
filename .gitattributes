@@ -1,0 +1,7 @@
+# Preserve reviewed raw evidence exactly; do not treat tool-emitted spacing as
+# source whitespace defects. No text normalization or broad source exceptions.
+docs/testing/m6-close/build.log -whitespace
+docs/testing/m6-close/regression.log -whitespace
+docs/testing/m6-close/browser-cleanup.log -whitespace
+docs/testing/m6-close/test-cleanup.log -whitespace
+docs/testing/m6-close/browser-reconciliation.txt -whitespace
