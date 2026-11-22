@@ -68,3 +68,13 @@ The replacement key is loaded from ignored `.env`, not a frontend variable or UR
 ## M6 closing boundary — 2026-11-07
 
 User explicitly approved completion of source-backed Q&A with buyer-facing Gemini synthesis deferred. Buyer policy requests remain local and source-extractive; no raw/general buyer prompt transfer or model tools are enabled. Unknown topics and missing compound evidence abstain. Gemini API keys remain server-only/ignored, and the operator synthetic/public evaluation ledger remains separate from authenticated buyer request counters. Existing ownership/CSRF/Origin/booking rules and Redis-off default are unchanged. This completion does not activate the proposed bot verification provider or M7 actions.
+
+## M7 request-budget pilot — 2026-11-22
+
+When enabled, login admission occurs after bootstrap CSRF and input validation and before credential lookup and Argon2 verification. Source keys derive from the socket peer; the API ignores forwarded IP headers. The shared database stores only server-keyed pseudonyms and temporary counters. Hosted proxy attribution and shared-network fairness require deployment-specific review. Booking admission runs after caller and request validation and after completed-key replay checks. See the [endpoint and failure matrix](bot-protection-plan.md#local-request-budget-pilot--2026-11-22).
+
+## Test-only human verification
+
+For the mock, login proof is scoped to the signed bootstrap and normalized account. Hold proof is scoped to the authorized buyer session and the exact canonical operation. The exchange and retry use the existing Origin, role and CSRF boundary. Proofs are kept out of browser storage and authorize only admission to the original workflow. Checkout and internal recovery use their usual authorization. See the [mock configuration and limits](bot-protection-plan.md#mock-human-verification--2026-11-22).
+
+The concierge applies the same BUYER and Origin/CSRF checks to search and hold confirmation. Signed proposals bind a keyed session digest, exact action terms, unique approval and expiry. The provider iframe has a different hostname from the application, and the parent checks origin and frame identity before accepting its browser message. Application sessions and credentials stay within the application boundary.

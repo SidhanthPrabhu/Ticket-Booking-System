@@ -117,7 +117,14 @@ export class Actor {
       this.child.kill('SIGKILL');
     });
   }
-  http(method: string, path: string, body?: unknown, key = randomUUID(), csrf = this.csrf) {
+  http(
+    method: string,
+    path: string,
+    body?: unknown,
+    key: string = randomUUID(),
+    csrf = this.csrf,
+    extraHeaders: Record<string, string> = {},
+  ) {
     return new Promise<{ status: number; body: any; headers: Row }>((resolve, reject) => {
       const req = httpRequest(
         {
@@ -131,6 +138,7 @@ export class Actor {
             'X-CSRF-Token': csrf,
             'Idempotency-Key': key,
             'Content-Type': 'application/json',
+            ...extraHeaders,
           },
         },
         (res) => {

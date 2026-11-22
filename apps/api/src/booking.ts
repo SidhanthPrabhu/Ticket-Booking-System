@@ -4,11 +4,14 @@ import { Database, Client, Row, DomainError, fail, history, now, nonterminal } f
 import { parse, digest } from './identity';
 import { id, page, paginated } from './catalog';
 import { holdInput, checkoutInput } from '../../../packages/contracts/src';
+import { RequestBudgets } from './request-budgets';
+import { HumanVerification, VerificationContext } from './human-verification';
 export interface Outcome {
   status: number;
   body: Row;
   replayed?: boolean;
 }
+type HoldContext = VerificationContext & { approval?: { id: string; expires: number } };
 interface Flow {
   user: Row;
   pool: Row;
@@ -19,7 +22,11 @@ interface Flow {
 }
 @Injectable()
 export class Booking {
-  constructor(@Inject(Database) readonly db: Database) {}
+  constructor(
+    @Inject(Database) readonly db: Database,
+    @Inject(RequestBudgets) private readonly budgets = new RequestBudgets(db),
+    @Inject(HumanVerification) private readonly verification = new HumanVerification(db),
+  ) {}
   async ownedHold(buyerId: string, holdId: string) {
     id(holdId);
     if (
@@ -135,10 +142,14 @@ export class Booking {
     input: unknown,
     requestId: string,
     work: (c: Client) => Promise<Outcome>,
+    proofContext?: HoldContext,
   ): Promise<Outcome> {
     if (!/^[\x20-\x7e]{16,128}$/.test(key))
       fail(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Use a 16–128 character Idempotency-Key.');
-    const fingerprint = digest(JSON.stringify({ api: 1, operation, input }));
+    const approval = proofContext?.approval;
+    const fingerprint = digest(
+      JSON.stringify({ api: 1, operation, input, approval_id: approval?.id }),
+    );
     return this.db.transaction(async (c) => {
       await this.db.checkpoint('idempotency.beforeReserve', c, { operation, key });
       await c.query(
@@ -170,6 +181,28 @@ export class Booking {
         );
       if (record.completed_at)
         return { status: record.response_status, body: record.response_body, replayed: true };
+      if (approval && (await this.db.decisionTime(c)).getTime() >= approval.expires)
+        fail(409, 'CONCIERGE_APPROVAL_EXPIRED', 'Search again and confirm current tickets.');
+      if (approval) {
+        const consumed = await c.query(
+          'INSERT INTO consumed_concierge_approvals (id, expires_at) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+          [approval.id, new Date(approval.expires)],
+        );
+        if (!consumed.rowCount)
+          fail(409, 'CONCIERGE_APPROVAL_USED', 'Search again and confirm current tickets.');
+      }
+      // A denial rolls back the unfinished key. Committed outcomes above always remain replayable.
+      if (operation === 'CREATE_HOLD') {
+        const admitted = await this.budgets.booking(c, 'hold', buyerId);
+        await this.verification.require(
+          c,
+          'hold',
+          proofContext,
+          JSON.stringify([key, fingerprint]),
+          admitted >= 5 || approval !== undefined,
+        );
+      }
+      if (operation === 'CHECKOUT') await this.budgets.booking(c, 'checkout', buyerId);
       let result: Outcome;
       try {
         result = await work(c);
@@ -185,7 +218,13 @@ export class Booking {
       return result;
     });
   }
-  async create(buyerId: string, key: string, body: unknown, requestId: string) {
+  async create(
+    buyerId: string,
+    key: string,
+    body: unknown,
+    requestId: string,
+    proofContext?: HoldContext,
+  ) {
     const input = parse(holdInput, body, 'INVALID_SELECTION');
     if (input.selection.mode === 'SEATED') input.selection.seat_ids.sort();
     // Targeted cleanup is a complete transaction using the same worker locking path.
@@ -197,7 +236,7 @@ export class Booking {
       )
     ).rows;
     for (const h of overdue) await this.expireHold(h.id);
-    return this.idempotent(buyerId, 'CREATE_HOLD', key, input, requestId, async (c) => {
+    const allocate = async (c: Client): Promise<Outcome> => {
       const pool = (
         await c.query('SELECT * FROM inventory_pools WHERE id=$1 FOR UPDATE', [input.pool_id])
       ).rows[0];
@@ -223,6 +262,8 @@ export class Booking {
         fail(422, 'INVALID_SELECTION', 'Every seat must belong to this pool.');
       await this.db.checkpoint('create.locked', c);
       const time = await this.db.decisionTime(c);
+      if (proofContext?.approval && time.getTime() >= proofContext.approval.expires)
+        fail(409, 'CONCIERGE_APPROVAL_EXPIRED', 'Search again and confirm current tickets.');
       if (time < p.sales_open_at || time >= p.sales_close_at || time >= p.starts_at)
         fail(410, 'SALES_CLOSED', 'Sales are closed for this performance.');
       if (
@@ -331,7 +372,8 @@ export class Booking {
           status_url: `/api/v1/holds/${holdId}`,
         },
       };
-    });
+    };
+    return this.idempotent(buyerId, 'CREATE_HOLD', key, input, requestId, allocate, proofContext);
   }
   async release(buyerId: string, holdId: string, key: string, body: unknown, requestId: string) {
     await this.ownedHold(buyerId, holdId);

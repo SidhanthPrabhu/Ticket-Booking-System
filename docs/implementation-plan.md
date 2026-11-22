@@ -1,6 +1,6 @@
 # Implementation plan and progress
 
-Updated: 2026-11-07. **M6 — Done in the explicitly approved source-backed Q&A scope.** Gemini remains selected, with buyer-facing free-form synthesis deferred and unaccepted. [Completion decision](m6-completion-review.md) and [closing evidence](testing/m6-completion-evidence.md) record the scope revision, 177 regressions, 13 Chromium flows and 120-case inspected replay. M7 is not started; bot-protection readiness is planned before its actions. M1–M5 remain complete.
+Updated: 2026-11-22. **M7 is Done in the approved local demo scope.** Find tickets offers city and event title dropdowns and exact buyer-confirmed holds in the isolated Turnstile demo. All 194 regression tests and 18 Chromium flows passed. The user deferred production rollout to M9. [Local demo evidence](testing/m7-local-completion.md) · [M9 rollout gate](bot-protection-plan.md#m9-production-rollout-gate)
 
 The user authorized moving to M1 on 2026-10-23 after accepting the scope/stack and adding the seat-map requirement. The M0 planning baseline is carried forward; unsupplied scheduling/budget constraints and numerical performance SLOs are deferred, not silently filled in. The user approved all eight revised M1 checklist items on 2026-10-23. M1 is complete. M2 source, migrations and UI are implemented; runtime and packaged-demo verification passed as recorded below.
 
@@ -40,9 +40,9 @@ M0 handoff: accepted choices and rationale remain in the decision records. Seat-
 | M4 | One-instance baseline with raw results, workload/hardware disclosure, and inventory reconciliation | Done — 18 load runs + 3 repeated recovery trials; 116,532 responses, zero system errors/timeouts; per-run inventory/history reconciliation; [evidence](testing/m4-performance-baseline.md) |
 | M5 | Multi-instance tests; evaluate Redis caching/shared rate limiting with measured benefit and outage tests | Done — 45 load trials, 12 limiter bursts, 3 recovery trials; [evidence](testing/m5-multi-instance-and-redis.md) |
 | M6 | Versioned policy corpus, evaluated source-backed Q&A, exact citations and abstention; free-form synthesis explicitly deferred | Done — user-approved revised scope; [177 regressions, 13 Chromium flows, 120-case replay](testing/m6-completion-evidence.md) |
-| M7 | Evaluated, permission-controlled buyer concierge and explicitly approved booking actions; [bot-protection readiness gate](bot-protection-plan.md) before enabling actions | Not started — bot-protection scope requested; design proposed |
+| M7 | Evaluated local buyer concierge with explicit hold-only approval and [bot-protection acceptance](bot-protection-plan.md) | Done in the approved local scope — guided search, exact hold confirmation, isolated live Turnstile and local shared-proxy tests passed. Production rollout deferred to M9 |
 | M8 | Optional forecasting with suitable data and baseline evaluation | Deferred |
-| M9 | Reproducible release, demo, evidence, and limitations; review proposed cloud demo, budget/provider, and CI decisions | Not started |
+| M9 | Reproducible release, demo, evidence, and limitations; review proposed cloud demo, budget/provider, and CI decisions; complete the [M7 production rollout gate](bot-protection-plan.md#m9-production-rollout-gate) | Not started |
 
 D-04 is resolved during M1 before implementing the booking engine. D-05 does not block the core booking milestones. No delivery dates or numeric performance claims are established.
 
@@ -57,9 +57,11 @@ D-04 is resolved during M1 before implementing the booking engine. D-05 does not
 
 The design walkthrough covers overlapping seats, lock-wait expiry, late success after resale, checkout crashes, and concurrent buyer limits. Documentation consistency/link checks are the only executed verification in this milestone. M1 is Done after the explicit revised-checklist approval. M2 implements the accepted vertical slice; its runtime subset is recorded in the updated matrix and M2 evidence. Unexecuted concurrency/crash work remains explicit.
 
-## Next action
+## M7 completion and deferred rollout
 
-M6 is complete under the [explicit source-backed completion decision](m6-completion-review.md). Plan the next authorized work: [bot-protection readiness](bot-protection-plan.md) before M7 booking actions. M7 actions and external bot-provider setup remain unstarted. Gemini is retained as the provider; free-form buyer synthesis and its quality/privacy gates remain deferred, not passed. Preserve the 75-attempt ledger and paused/stopped evidence. No spending, commit or push.
+The user chose to finish M7 as a local demo. Closing checks cover the local proxy, dialog accessibility semantics and keyboard flow, and the previously accepted live widget hold. Hosted traffic, production thresholds, monitoring, real-widget accessibility on the release deployment, and public activation belong to M9. Preserve the 75-attempt Gemini ledger and its recorded disposition.
+
+See the [request-budget report](testing/m7-request-budgets.md), [mock verification report](testing/m7-human-verification.md) and [concierge verification report](testing/m7-concierge.md) for measured and exercised behavior.
 
 ## M6 planning checklist — 2026-10-25
 

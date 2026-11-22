@@ -4,6 +4,8 @@ import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from
 import * as argon2 from 'argon2';
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
 import { Database, fail, Row } from './db';
+import { RequestBudgets } from './request-budgets';
+import { HumanVerification } from './human-verification';
 import { loginInput, profileInput, Profile } from '../../../packages/contracts/src';
 import { z } from 'zod';
 export const digest = (v: string) => createHash('sha256').update(v).digest('hex');
@@ -48,7 +50,11 @@ export class Identity {
     timeCost: 3,
     parallelism: 1,
   });
-  constructor(@Inject(Database) private readonly db: Database) {
+  constructor(
+    @Inject(Database) private readonly db: Database,
+    @Inject(RequestBudgets) private readonly budgets: RequestBudgets,
+    @Inject(HumanVerification) private readonly verification: HumanVerification,
+  ) {
     if (this.secret.length < 32)
       throw new Error('CSRF_SECRET must contain at least 32 characters.');
     if (
@@ -135,10 +141,32 @@ export class Identity {
   async login(req: Request, res: Response, body: unknown) {
     await this.validateMutation(req, true);
     const input = parse(loginInput, body);
-    const user = (await this.db.query('SELECT * FROM users WHERE email=$1', [input.email])).rows[0];
-    const ok = await argon2.verify(user?.password_hash ?? (await this.dummy), input.password);
-    if (!ok || !user || user.account_status !== 'ACTIVE')
-      fail(401, 'UNAUTHENTICATED', 'Email or password was not accepted.');
+    const user = await this.budgets.login(
+      req.socket.remoteAddress,
+      input.email,
+      async () => {
+        const candidate = (await this.db.query('SELECT * FROM users WHERE email=$1', [input.email]))
+          .rows[0];
+        const ok = await argon2.verify(
+          candidate?.password_hash ?? (await this.dummy),
+          input.password,
+        );
+        if (!ok || !candidate || candidate.account_status !== 'ACTIVE')
+          fail(401, 'UNAUTHENTICATED', 'Email or password was not accepted.');
+        return candidate;
+      },
+      (c, admitted) =>
+        this.verification.require(
+          c,
+          'login',
+          {
+            actor: cookies(req).tf_bootstrap,
+            proof: req.headers['x-human-verification'],
+          },
+          input.email,
+          admitted >= 4,
+        ),
+    );
     const token = random(),
       csrf = random();
     await this.db.transaction(async (c) => {
@@ -169,6 +197,17 @@ export class Identity {
     this.cookie(res, 'tf_csrf', csrf, false);
     res.clearCookie('tf_bootstrap', { path: '/' });
     return { user: publicProfile(user), csrf_token: csrf };
+  }
+  async exchangeVerification(req: Request, body: unknown, mode: 'mock' | 'turnstile') {
+    return this.verification.exchange(mode, body, async (action) => {
+      if (action === 'login') {
+        await this.validateMutation(req, true);
+        return cookies(req).tf_bootstrap;
+      }
+      const buyer = await this.require(req, 'BUYER');
+      await this.validateMutation(req);
+      return buyer.session_id;
+    });
   }
   async logout(req: Request, res: Response) {
     // Already revoked sessions are safe to log out again, but Origin is still checked.

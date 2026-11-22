@@ -6,12 +6,14 @@ export default function Dialog({
   children,
   wide = false,
   returnFocus,
+  descriptionId,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
   returnFocus?: HTMLElement | null;
+  descriptionId?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -31,12 +33,13 @@ export default function Dialog({
       ref={ref}
       className={`flow-dialog ${wide ? 'wide-dialog' : ''}`}
       aria-label={title}
+      aria-describedby={descriptionId}
       onKeyDown={(e) => {
         if (e.key !== 'Tab') return;
         const dialog = e.currentTarget;
         const targets = Array.from(
           dialog.querySelectorAll<HTMLElement>(
-            'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+            'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), iframe:not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])',
           ),
         ).filter((element) => element.getClientRects().length > 0);
         const first = targets[0],

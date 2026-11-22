@@ -151,6 +151,41 @@ export const configurationInput = z
 export type Configuration = z.infer<typeof configurationInput>;
 export type HoldInput = z.infer<typeof holdInput>;
 export type CheckoutInput = z.infer<typeof checkoutInput>;
+export const conciergeInput = z
+  .object({
+    event: label(100).optional(),
+    event_title: label(200).optional(),
+    city: label(100).optional(),
+    category: z.enum(['MOVIE', 'STAND_UP', 'CONCERT']).optional(),
+    date: z.iso.date().optional(),
+    max_total_minor: money.optional(),
+    quantity,
+    seating: z.enum(['ANY', 'STANDING', 'SEATED', 'CONSECUTIVE']),
+  })
+  .strict();
+export type ConciergeInput = z.infer<typeof conciergeInput>;
+export interface ConciergeFilters {
+  events: { title: string; cities: string[] }[];
+}
+export interface TicketOption {
+  event_title: string;
+  performance_label: string | null;
+  starts_at: string;
+  venue: string;
+  city: string;
+  timezone: string;
+  tier: string;
+  section: string;
+  request: HoldInput;
+  seats: { row_label: string; seat_label: string }[];
+  total_minor: number;
+  proposal: string | null;
+}
+export interface ConciergeResult {
+  options: TicketOption[];
+  checked_at: string;
+  limited: boolean;
+}
 export interface Profile {
   id: string;
   role: 'BUYER' | 'ADMIN';

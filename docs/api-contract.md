@@ -162,6 +162,21 @@ The buyer source page is `/policies/{collectionRevision}/{chunkId}`. Historical/
 
 Later [controlled Gemini evaluation](adr/009-gemini-free-tier-evaluation.md) adds no HTTP route or buyer response change. The public contract remains `mode: EXTRACTIVE`. Generated answers, raw model output and provider errors cannot be enabled through question fields or client headers. Only the operator evaluation runner can request inference on its frozen public/synthetic bundle; public buyer generation requires a later explicit quality/privacy decision.
 
+## M7 request-budget pilot
+
+With `REQUEST_BUDGETS=postgres`, login and public catalog endpoints can return `429 RATE_LIMITED` with `Retry-After` and `error.details.retry_after_seconds`. Login also has a 4 KiB JSON body limit. Hold creation and checkout can return the same `429` for new request keys. A budget rejection rolls back the key reservation, so clients can retry that key after the wait. With the Redis experiment off, previously completed outcomes can still be replayed once current authentication, CSRF and applicable ownership checks pass. Read status, release and worker recovery operations do not use these booking budgets. Policy Q&A keeps its existing contract. See the [pilot settings and threat matrix](bot-protection-plan.md#local-request-budget-pilot--2026-11-22).
+
+## M7 human-verification mock
+
+In the isolated mock stack, login and hold creation can return `403 VERIFICATION_REQUIRED` with `error.details.action` and an opaque `error.details.challenge`. `POST /auth/verification/mock` accepts `{ challenge }` with the original bootstrap or buyer session, matching Origin and CSRF. It returns `{ proof }`, or `403` for invalid, expired or mismatched verification. Retry the original operation with `X-Human-Verification`. For a hold, preserve the original idempotency key and selection. A completed hold replays without another proof. The exchange returns `404` with mock mode off.
+
+## M7 concierge and Turnstile
+
+- `GET /concierge/filters` requires an active BUYER session. It returns `{ events: [{ title, cities }] }` for published upcoming performances currently on sale, with cities taken from the published venue snapshots. Multiple performances with the same title share an entry. This endpoint supplies the City and Event title dropdowns.
+- `POST /concierge/options` requires an active BUYER session and Origin/CSRF. It accepts optional `event_title` (exact), `event` (case-insensitive substring), `city` (case-insensitive exact), category, venue-local date and total budget in paise, plus required quantity and seating preference. It returns up to six advisory options from a consistent published inventory snapshot. Its `limited` flag indicates a bounded candidate or response result. Default responses have a null `proposal`.
+- `POST /concierge/holds` requires isolated hold execution, active BUYER session, Origin/CSRF and an idempotency key. The body is `{ proposal, approved: true }`. The proposal binds the session, exact hold request and expiry. A new hold requires verification. Current stock, price, limits and deadline are checked during allocation. Replays of the same committed proposal and key return the existing outcome. Checkout uses the ordinary buyer route.
+- In Turnstile mode, a challenge includes its widget origin, public site key and random nonce. `POST /auth/verification/turnstile` accepts `{ challenge, token }` with the original mutation context. It checks the provider response before issuing the application proof. Invalid context or reuse returns `403`; upstream failure returns a retryable `503` and the buyer starts a new challenge. Both exchange routes are gated by their respective modes.
+
 
 ## M6 source-backed completion — 2026-11-07
 

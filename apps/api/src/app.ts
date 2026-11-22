@@ -35,6 +35,9 @@ import { Booking, Outcome } from './booking';
 import { Recovery } from './recovery';
 import { Policy } from './policy';
 import { PolicyRepository } from './policy-repository';
+import { RequestBudgets } from './request-budgets';
+import { HumanVerification } from './human-verification';
+import { Concierge } from './concierge';
 export type HttpRequest = Request & { requestId: string };
 @Controller('api/v1/policies')
 class PolicyController {
@@ -65,6 +68,36 @@ function key(req: Request) {
     fail(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Use a 16–128 character Idempotency-Key.');
   return k;
 }
+@Controller('api/v1/concierge')
+class ConciergeController {
+  constructor(
+    @Inject(Identity) private identity: Identity,
+    @Inject(Concierge) private concierge: Concierge,
+    @Inject(Booking) private booking: Booking,
+  ) {}
+  @Get('filters') async filters(@Req() req: Request) {
+    await this.identity.require(req, 'BUYER');
+    return this.concierge.filters();
+  }
+  @Post('options') @HttpCode(200) async options(@Req() req: Request, @Body() body: unknown) {
+    const buyer = await this.identity.require(req, 'BUYER');
+    await this.identity.validateMutation(req);
+    return this.concierge.options(buyer.session_id, body);
+  }
+  @Post('holds') async hold(@Req() req: HttpRequest, @Res() res: Response, @Body() body: unknown) {
+    const buyer = await this.identity.require(req, 'BUYER');
+    await this.identity.validateMutation(req);
+    const { request, approval } = this.concierge.approved(buyer.session_id, body);
+    return send(
+      res,
+      await this.booking.create(buyer.id, key(req), request, req.requestId, {
+        actor: buyer.session_id,
+        proof: req.headers['x-human-verification'],
+        approval,
+      }),
+    );
+  }
+}
 @Controller('api/v1/auth')
 class AuthController {
   constructor(@Inject(Identity) private identity: Identity) {}
@@ -77,6 +110,18 @@ class AuthController {
     @Body() body: unknown,
   ) {
     return this.identity.login(req, res, body);
+  }
+  @Post('verification/mock') @HttpCode(200) mockVerification(
+    @Req() req: Request,
+    @Body() body: unknown,
+  ) {
+    return this.identity.exchangeVerification(req, body, 'mock');
+  }
+  @Post('verification/turnstile') @HttpCode(200) turnstileVerification(
+    @Req() req: Request,
+    @Body() body: unknown,
+  ) {
+    return this.identity.exchangeVerification(req, body, 'turnstile');
   }
   @Post('logout') @HttpCode(204) async logout(
     @Req() req: Request,
@@ -133,9 +178,15 @@ class BookingController {
   ) {
     const u = await this.identity.require(req, 'BUYER');
     await this.identity.validateMutation(req);
-    key(req);
+    const requestKey = key(req);
     res.setHeader('X-Rate-Limit', await this.experiments.limit(u.id));
-    return send(res, await this.booking.create(u.id, key(req), body, req.requestId));
+    return send(
+      res,
+      await this.booking.create(u.id, requestKey, body, req.requestId, {
+        actor: u.session_id,
+        proof: req.headers['x-human-verification'],
+      }),
+    );
   }
   @Get('holds/:id') async hold(@Req() req: Request, @Param('id') id: string) {
     const u = await this.identity.require(req, 'BUYER');
@@ -276,7 +327,12 @@ class AdminController {
 }
 @Controller('api/v1/health')
 class HealthController {
-  constructor(@Inject(Database) private db: Database) {}
+  constructor(
+    @Inject(Database) private db: Database,
+    @Inject(RequestBudgets) private budgets: RequestBudgets,
+    @Inject(HumanVerification) private verification: HumanVerification,
+    @Inject(Concierge) private concierge: Concierge,
+  ) {}
   @Get('live') live() {
     return { status: 'live' };
   }
@@ -289,6 +345,13 @@ class HealthController {
         )
       ).rows[0].n;
       if (n < 1) throw new Error('MIGRATIONS_PENDING');
+      if (this.budgets.enabled) await this.db.query('SELECT 1 FROM request_budget_windows LIMIT 0');
+      if (this.verification.enabled)
+        await this.db.query('SELECT 1 FROM consumed_verification_proofs LIMIT 0');
+      if (this.verification.mode === 'turnstile')
+        await this.db.query('SELECT 1 FROM turnstile_token_reservations LIMIT 0');
+      if (this.concierge.holds)
+        await this.db.query('SELECT 1 FROM consumed_concierge_approvals LIMIT 0');
       return { status: 'ready' };
     } catch {
       fail(503, 'DEPENDENCY_UNAVAILABLE', 'Database or migration is unavailable.');
@@ -367,11 +430,23 @@ class Envelope implements NestInterceptor {
   }
 }
 @Injectable()
-class CatalogCache implements NestInterceptor {
-  constructor(@Inject(RedisExperiments) private experiments: RedisExperiments) {}
+class CatalogTraffic implements NestInterceptor {
+  constructor(
+    private experiments: RedisExperiments,
+    private budgets: RequestBudgets,
+  ) {}
   async intercept(context: ExecutionContext, next: CallHandler) {
     const req = context.switchToHttp().getRequest<Request>();
     const res = context.switchToHttp().getResponse<Response>();
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      const controller = context.getClass();
+      const handler = context.getHandler().name;
+      const route =
+        controller === ConciergeController && handler === 'filters'
+          ? 'conciergeFilters'
+          : controller === CatalogController && handler;
+      if (route) await this.budgets.catalog(route);
+    }
     if (
       req.method === 'GET' &&
       req.originalUrl.length <= 2048 &&
@@ -394,7 +469,10 @@ class CatalogCache implements NestInterceptor {
   }
 }
 @Global()
-@Module({ providers: [Database, RedisExperiments], exports: [Database, RedisExperiments] })
+@Module({
+  providers: [Database, RedisExperiments, RequestBudgets, HumanVerification],
+  exports: [Database, RedisExperiments, RequestBudgets, HumanVerification],
+})
 class DatabaseModule {}
 @Module({
   providers: [Identity],
@@ -406,9 +484,9 @@ class IdentityModule {}
 class CatalogModule {}
 @Module({
   imports: [IdentityModule, CatalogModule],
-  providers: [Booking, Recovery],
-  controllers: [BookingController, AdminController],
-  exports: [Booking, Recovery],
+  providers: [Booking, Recovery, Concierge],
+  controllers: [BookingController, AdminController, ConciergeController],
+  exports: [Booking, Recovery, Concierge],
 })
 class BookingModule {}
 @Module({
@@ -432,13 +510,21 @@ export async function createApp() {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     next();
   });
+  const budgets = app.get(RequestBudgets);
   const buyerJson = json({ limit: '64kb' }),
+    loginJson = json({ limit: '4kb' }),
     adminJson = json({ limit: '1mb' });
-  app.use((req: Request, res: Response, next: () => void) =>
-    (req.path.startsWith('/api/v1/admin/') ? adminJson : buyerJson)(req, res, next),
-  );
+  app.use((req: Request, res: Response, next: () => void) => {
+    if (
+      budgets.enabled &&
+      req.method === 'POST' &&
+      /^\/api\/v1\/auth\/(login|verification\/(mock|turnstile))\/?$/i.test(req.path)
+    )
+      return loginJson(req, res, next);
+    return (req.path.startsWith('/api/v1/admin/') ? adminJson : buyerJson)(req, res, next);
+  });
   app.useGlobalFilters(new Errors());
-  app.useGlobalInterceptors(new Envelope(), new CatalogCache(app.get(RedisExperiments)));
+  app.useGlobalInterceptors(new Envelope(), new CatalogTraffic(app.get(RedisExperiments), budgets));
   app.enableShutdownHooks();
   await app.init();
   return app;

@@ -6,6 +6,7 @@ export class RequestError extends Error {
     public code: string,
     message: string,
     public retryable = false,
+    public details?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -33,6 +34,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
       e?.code || 'REQUEST_FAILED',
       e?.message || 'The request failed.',
       e?.retryable || response.status >= 500,
+      e?.details,
     );
   }
   if (path === '/auth/logout') csrf = '';
@@ -51,7 +53,7 @@ export function pending(): Pending | null {
     return null;
   }
 }
-export async function domain<T>(path: string, body: unknown): Promise<T> {
+export async function domain<T>(path: string, body: unknown, proof?: string): Promise<T> {
   const old = pending();
   if (old && (old.path !== path || JSON.stringify(old.body) !== JSON.stringify(body)))
     throw new RequestError(
@@ -64,7 +66,10 @@ export async function domain<T>(path: string, body: unknown): Promise<T> {
     const result = await api<T>(path, {
       method: 'POST',
       body: JSON.stringify(body),
-      headers: { 'Idempotency-Key': operation.key },
+      headers: {
+        'Idempotency-Key': operation.key,
+        ...(proof ? { 'X-Human-Verification': proof } : {}),
+      },
     });
     sessionStorage.removeItem('tf_pending');
     return result;
@@ -73,7 +78,13 @@ export async function domain<T>(path: string, body: unknown): Promise<T> {
     if (
       e instanceof RequestError &&
       !e.retryable &&
-      !['UNAUTHENTICATED', 'FORBIDDEN', 'CSRF_REJECTED', 'RATE_LIMITED'].includes(e.code)
+      ![
+        'UNAUTHENTICATED',
+        'FORBIDDEN',
+        'CSRF_REJECTED',
+        'RATE_LIMITED',
+        'VERIFICATION_REQUIRED',
+      ].includes(e.code)
     )
       sessionStorage.removeItem('tf_pending');
     throw e;

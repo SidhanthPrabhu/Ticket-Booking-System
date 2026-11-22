@@ -1,0 +1,22 @@
+services:
+  migrate:
+    image: ticketflow:m7-human-verification
+  seed:
+    image: ticketflow:m7-human-verification
+  policies:
+    image: ticketflow:m7-human-verification
+  api:
+    image: ticketflow:m7-human-verification
+    environment:
+      NODE_ENV: test
+      HUMAN_VERIFICATION: ${M7_BROWSER_VERIFICATION:-off}
+  worker:
+    image: ticketflow:m7-human-verification
+    environment:
+      NODE_ENV: test
+      HUMAN_VERIFICATION: ${M7_BROWSER_VERIFICATION:-off}
+  web:
+    image: ticketflow:m7-human-verification
+  browser:
+    environment:
+      BROWSER_HUMAN_VERIFICATION: ${M7_BROWSER_VERIFICATION:-off}

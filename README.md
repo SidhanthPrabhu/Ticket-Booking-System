@@ -2,7 +2,9 @@
 
 A ticket booking project focused on transactional correctness, concurrency, recovery, and measured scaling, with a later buyer-facing RAG and booking concierge.
 
-**M6 complete — source-backed policy Q&A.** The user explicitly approved [this revised completion scope](docs/m6-completion-review.md). Versioned policy sources, conservative evidence selection, exact citations and abstention are implemented. [Final evidence](docs/testing/m6-completion-evidence.md): 177/177 regressions, 13/13 Chromium flows and a 120-case inspected replay pass. Gemini remains selected, but buyer-facing free-form synthesis is deferred and has not passed acceptance. Ledger 75; M7 and bot-protection implementation remain unstarted. Spending remains prohibited; Git publication follows explicit user authorization.
+**M7 complete in the local demo scope.** Signed-in buyers can use **Find tickets** to filter by city and event title. The isolated demo supports exact, buyer-confirmed holds with Turnstile. Production rollout is deferred to M9. [Run the local demo and see the evidence](docs/testing/m7-local-completion.md)
+
+**M6 complete — source-backed policy Q&A.** The user explicitly approved [this revised completion scope](docs/m6-completion-review.md). Versioned policy sources, conservative evidence selection, exact citations and abstention are implemented. [Final evidence](docs/testing/m6-completion-evidence.md) records 177 regressions, 13 Chromium flows and a 120-case inspected replay. Gemini remains selected for later work. Buyer-facing free-form synthesis is deferred at a ledger count of 75.
 
 Earlier recorded stage: [bounded Gemini v2 evaluation](docs/testing/m6-gemini-v2-evaluation.md): four regression answers passed, including ticket/hold units; the balanced run exercised all twelve local negative cases, found two answer-completeness omissions and stopped on HTTP 503. Twelve new reservations bring the preserved ledger to 46. Acceptance remains pending.
 
@@ -12,7 +14,7 @@ Earlier recorded stage: [bounded Gemini v2 evaluation](docs/testing/m6-gemini-v2
 
 ## Working on the project
 
-Repository-wide instructions live in [AGENTS.md](AGENTS.md). Current scope/status lives in the [implementation plan](docs/implementation-plan.md), with accepted choices in the [decision register](docs/decisions.md). New chats can reference those files instead of repeating the project's constraints. The next task is described in the [bot-protection plan](docs/bot-protection-plan.md). See the [GitHub/next-chat handoff](docs/github-handoff.md) for publication checks and a short reusable prompt.
+Repository-wide instructions live in [AGENTS.md](AGENTS.md). Current scope/status lives in the [implementation plan](docs/implementation-plan.md), with accepted choices in the [decision register](docs/decisions.md). The [bot-protection plan](docs/bot-protection-plan.md#m9-production-rollout-gate) records the M9 rollout checks. See the [GitHub/next-chat handoff](docs/github-handoff.md) for publication checks and a short reusable prompt.
 
 ## Run locally
 

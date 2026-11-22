@@ -279,3 +279,21 @@ H-026 — 2026-11-07: incidental lexical matches could return unrelated source p
 
 
 M6 close — 2026-11-07: H-026 source-backed irrelevant-evidence issue is corrected and covered by final 177 regressions, 13 browser flows and inspected 120-case replay. H-025 free-form model reliability/semantic review remains deferred and unaccepted under the explicit user-approved source-backed M6 completion scope; it is not marked technically solved. M6 is complete in the revised scope. No M7 or bot implementation.
+
+## H-027: M7 checkout fixture read the wrong attempt field
+
+The initial request-budget integration run reached checkout and replay, then asserted against `payment_attempt_id` even though the checkout response uses `attempt_id`. Updated the fixture to assert on the real API field and check the unchanged expiry and single durable payment attempt after recovery. An initial API-child startup timeout also cleared on repeat. Both results are recorded in the [M7 verification report](testing/m7-request-budgets.md).
+
+## H-028: Early mock verification build exposed an ambiguous admission return type
+
+When the gate started using the count returned from budget admission, TypeScript inferred a possible `undefined` from the denial branch. Made the rejection return type explicit and returned it from that branch. The startup-refusal test now replaces the test process environment temporarily to avoid assigning Next's read-only `NODE_ENV` property. The packaged build and focused test reruns passed. See the [mock verification evidence](testing/m7-human-verification.md).
+
+## H-029: The Turnstile widget needed a separate browser hostname
+
+The initial opaque sandbox loaded provider resources without a callback. The revised sandbox uses a distinct hostname and exact parent and frame origin checks. Chromium received a public dummy token while intercepted script checks confirmed the application DOM and storage boundaries. The first concierge browser attempts also exposed an implicit select label and a fixture expectation for trailing currency decimals. Explicit accessible labels and the existing whole-rupee formatting are exercised in the corrected tests. See the [concierge evidence](testing/m7-concierge.md).
+
+The dedicated widget produced no token in two Playwright attempts. A human completed the challenge in regular Chrome, and TicketFlow created the exact hold and replayed it with the original deadline. [Live acceptance](testing/m7-live-acceptance.md)
+
+## H-030: Concierge verification needed accessible status and stable return focus
+
+The verification dialog did not expose its instructions as its accessible description or announce when the widget enabled Continue. For concierge actions, its previous focus could point to the confirmation dialog that had already closed. The verification dialog now describes its instructions, announces completion, and restores the original Review hold trigger on cancellation. Its keyboard focus management includes the framed widget. The narrow-screen browser check exercised Tab and Shift+Tab, expiry, retry, completion and Escape with a synthetic widget. [Local demo evidence](testing/m7-local-completion.md)

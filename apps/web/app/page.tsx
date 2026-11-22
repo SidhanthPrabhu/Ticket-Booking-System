@@ -13,6 +13,15 @@ import Admin from './admin';
 import Dialog from './dialog';
 import SeatMap from './seat-map';
 import PolicyAssistant from './policy-assistant';
+import ConciergePanel from './concierge';
+import VerificationWidgetFrame, { type VerificationWidget } from './verification-widget-frame';
+type VerificationPrompt = {
+  challenge: string;
+  work: (proof?: string) => Promise<void>;
+  pendingKey?: string;
+  widget?: VerificationWidget;
+  returnFocus?: HTMLElement | null;
+};
 type Performance = {
   id: string;
   label: string;
@@ -87,6 +96,8 @@ export default function Home() {
     [tick, setTick] = useState(Date.now()),
     [offset, setOffset] = useState(0),
     [uncertain, setUncertain] = useState(false);
+  const [verification, setVerification] = useState<VerificationPrompt | null>(null);
+  const [providerToken, setProviderToken] = useState('');
   const [bookings, setBookings] = useState<Booking[]>([]),
     [bookingCursor, setBookingCursor] = useState<string | null>(null);
   const [email, setEmail] = useState('buyer@example.test'),
@@ -101,13 +112,42 @@ export default function Home() {
     setName(u.full_name);
     setPhone(u.phone_e164 || '');
   };
-  const task = async (work: () => Promise<void>) => {
+  const task = async (
+    work: VerificationPrompt['work'],
+    proof?: string,
+    returnFocus?: HTMLElement | null,
+  ) => {
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      await work();
+      await work(proof);
+      setVerification(null);
     } catch (e) {
+      if (
+        e instanceof RequestError &&
+        e.code === 'VERIFICATION_REQUIRED' &&
+        typeof e.details?.challenge === 'string'
+      ) {
+        const { action, widget } = e.details;
+        const config = widget as Partial<VerificationWidget> | undefined;
+        setProviderToken('');
+        setVerification({
+          challenge: e.details.challenge,
+          work,
+          returnFocus,
+          pendingKey: e.details.action === 'hold' ? pending()?.key : undefined,
+          widget:
+            (action === 'hold' || action === 'login') &&
+            typeof config?.site_key === 'string' &&
+            typeof config.nonce === 'string' &&
+            typeof config.origin === 'string'
+              ? { action, site_key: config.site_key, nonce: config.nonce, origin: config.origin }
+              : undefined,
+        });
+        return;
+      }
+      setVerification(null);
       setError(e instanceof Error ? e.message : 'The request failed.');
       if (
         e instanceof RequestError &&
@@ -119,6 +159,47 @@ export default function Home() {
       setBusy(false);
       setUncertain(!!pending());
     }
+  };
+  const confirmVerification = async () => {
+    if (!verification) return;
+    if (verification.widget && !providerToken) return;
+    setBusy(true);
+    setError('');
+    let proof: string;
+    try {
+      ({ proof } = await api<{ proof: string }>(
+        `/auth/verification/${verification.widget ? 'turnstile' : 'mock'}`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            challenge: verification.challenge,
+            token: verification.widget ? providerToken : undefined,
+          }),
+        },
+      ));
+    } catch (e) {
+      if (verification.widget) setProviderToken('');
+      else if (e instanceof RequestError && !e.retryable) setVerification(null);
+      setError(e instanceof Error ? e.message : 'Verification is temporarily unavailable.');
+      setBusy(false);
+      return;
+    }
+    await task(verification.work, proof, verification.returnFocus);
+  };
+  const cancelVerification = () => {
+    if (busy || !verification) return;
+    const operation = pending();
+    // The server checked replay and rolled back this new key before sending the challenge.
+    if (
+      operation &&
+      ['/holds', '/concierge/holds'].includes(operation.path) &&
+      operation.key === verification.pendingKey
+    ) {
+      sessionStorage.removeItem('tf_pending');
+      setUncertain(false);
+    }
+    setError('');
+    setVerification(null);
   };
   const restoreUser = useCallback(async () => {
     try {
@@ -259,23 +340,27 @@ export default function Home() {
     setDialog('checkout');
     window.history.replaceState(null, '', `/?hold=${h.hold_id}`);
   }
-  async function reserve() {
+  async function reserve(proof?: string) {
     if (!user) {
       setDialog('login');
       return;
     }
     if (!pool || !performance) return;
     acceptHold(
-      await domain<HoldView>('/holds', {
-        performance_id: performance.id,
-        pool_id: pool.id,
-        selection:
-          pool.allocation_mode === 'SEATED'
-            ? { mode: 'SEATED', quantity: seats.length, seat_ids: [...seats].sort() }
-            : { mode: 'STANDING', quantity },
-        expected_unit_price_minor: pool.unit_price_minor,
-        currency: 'INR',
-      }),
+      await domain<HoldView>(
+        '/holds',
+        {
+          performance_id: performance.id,
+          pool_id: pool.id,
+          selection:
+            pool.allocation_mode === 'SEATED'
+              ? { mode: 'SEATED', quantity: seats.length, seat_ids: [...seats].sort() }
+              : { mode: 'STANDING', quantity },
+          expected_unit_price_minor: pool.unit_price_minor,
+          currency: 'INR',
+        },
+        proof,
+      ),
     );
   }
   async function saveProfile() {
@@ -311,10 +396,14 @@ export default function Home() {
     setBookingCursor(result.next_cursor);
     setTab('bookings');
   }
-  async function resume() {
+  async function resume(proof?: string) {
     const saved = pending();
     if (!saved) return;
-    const result = await domain<{ booking_id?: string; hold_id?: string }>(saved.path, saved.body);
+    const result = await domain<{ booking_id?: string; hold_id?: string }>(
+      saved.path,
+      saved.body,
+      proof,
+    );
     if (result.booking_id) window.location.assign(`/bookings/${result.booking_id}`);
     else if (result.hold_id) acceptHold(await api<HoldView>(`/holds/${result.hold_id}`));
   }
@@ -406,9 +495,14 @@ export default function Home() {
                 Profile
               </button>
               {user.role === 'BUYER' && (
-                <button className="nav" onClick={() => setTab('policies')}>
-                  Policy help
-                </button>
+                <>
+                  <button className="nav" onClick={() => setTab('concierge')}>
+                    Find tickets
+                  </button>
+                  <button className="nav" onClick={() => setTab('policies')}>
+                    Policy help
+                  </button>
+                </>
               )}
               {user.role === 'ADMIN' && (
                 <button className="nav" onClick={() => setTab('admin')}>
@@ -446,12 +540,29 @@ export default function Home() {
         </nav>
       </header>
       <main>
+        {tab === 'concierge' && user?.role === 'BUYER' && (
+          <ConciergePanel
+            key={user.id}
+            busy={busy}
+            onReserve={(proposal, returnFocus) =>
+              void task(
+                async (proof) => {
+                  acceptHold(
+                    await domain<HoldView>('/concierge/holds', { proposal, approved: true }, proof),
+                  );
+                },
+                undefined,
+                returnFocus,
+              )
+            }
+          />
+        )}
         {tab === 'policies' && user?.role === 'BUYER' && <PolicyAssistant key={user.id} />}
         <div className="ribbon">
           <span className="dot" /> MOVIES. MUSIC. MUCH-NEEDED LAUGHS.
           <span>Simulated payments · INR · No added fees</span>
         </div>
-        {!dialog && messages}
+        {!dialog && !verification && messages}
         {hold && ['ACTIVE', 'CHECKOUT_PENDING'].includes(hold.effective_state) && (
           <div className="reservation-bar">
             <span>
@@ -698,17 +809,65 @@ export default function Home() {
           <span>Local demo · Payments are simulated</span>
         </footer>
       </main>
-      {dialog === 'login' && (
+      {verification && (
+        <Dialog
+          title="Verify this request"
+          onClose={cancelVerification}
+          returnFocus={verification.returnFocus}
+          descriptionId="verification-instructions"
+        >
+          {verification.widget ? (
+            <>
+              <p id="verification-instructions">Complete Cloudflare verification to continue.</p>
+              <VerificationWidgetFrame
+                key={verification.widget.nonce}
+                widget={verification.widget}
+                onToken={setProviderToken}
+                onError={() => {
+                  setProviderToken('');
+                  setError('The verification widget could not finish. Start verification again.');
+                }}
+              />
+              <p role="status">{providerToken ? 'Verification complete. Choose Continue.' : ''}</p>
+              <button
+                disabled={busy}
+                onClick={() => void task(verification.work, undefined, verification.returnFocus)}
+              >
+                Start verification again
+              </button>
+            </>
+          ) : (
+            <p id="verification-instructions">
+              This test simulates verification before the original request continues.
+            </p>
+          )}
+          {error && (
+            <div role="alert" className="alert">
+              {error}
+            </div>
+          )}
+          <button
+            type="button"
+            className="primary"
+            disabled={busy || Boolean(verification.widget && !providerToken)}
+            onClick={() => void confirmVerification()}
+          >
+            {verification.widget ? 'Continue' : 'Complete test verification'}
+          </button>
+        </Dialog>
+      )}
+      {dialog === 'login' && !verification && (
         <Dialog title="Welcome to TicketFlow" onClose={closeDialog}>
           {messages}
           <p>Sign in to save your place. Use a locally seeded demo account.</p>
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              void task(async () => {
+              void task(async (proof) => {
                 const r = await api<{ user: Profile }>('/auth/login', {
                   method: 'POST',
                   body: JSON.stringify({ email, password }),
+                  headers: proof ? { 'X-Human-Verification': proof } : undefined,
                 });
                 applyUser(r.user);
                 setPassword('');
@@ -742,7 +901,7 @@ export default function Home() {
           </form>
         </Dialog>
       )}
-      {dialog === 'seats' && (
+      {dialog === 'seats' && !verification && (
         <Dialog
           title="Choose your spot"
           wide
@@ -906,7 +1065,7 @@ export default function Home() {
           )}
         </Dialog>
       )}
-      {dialog === 'checkout' && hold && (
+      {dialog === 'checkout' && hold && !verification && (
         <Dialog title="Review your reservation" onClose={closeDialog}>
           {messages}
           <span className="step-chip">02 / CONTACT & CHECKOUT</span>

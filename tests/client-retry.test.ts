@@ -78,6 +78,45 @@ test('paise remain exact in displayed and entered INR prices', async () => {
   expect(() => paise('750.005')).toThrow('at most two decimal places');
 });
 
+test('verification resumes the same key and keeps proof out of pending storage', async () => {
+  const { domain, pending } = await import('../apps/web/app/api');
+  const selection = { selection: 'fixture' };
+  fetchMock
+    .mockResolvedValueOnce(response(200, { csrf_token: 'fixture-csrf' }))
+    .mockResolvedValueOnce(
+      response(403, {
+        error: {
+          code: 'VERIFICATION_REQUIRED',
+          message: 'Verify.',
+          retryable: false,
+          details: { challenge: 'fixture-challenge' },
+        },
+      }),
+    )
+    .mockRejectedValueOnce(new TypeError('Network response lost'))
+    .mockResolvedValueOnce(response(201, { hold_id: 'persisted' }));
+  await expect(domain('/holds', selection)).rejects.toMatchObject({
+    code: 'VERIFICATION_REQUIRED',
+    details: { challenge: 'fixture-challenge' },
+  });
+  const original = pending();
+  await expect(domain('/holds', selection, 'fixture-proof')).rejects.toThrow(
+    'Network response lost',
+  );
+  expect(pending()).toEqual(original);
+  expect(sessionStorage.getItem('tf_pending')).not.toContain('fixture-proof');
+  await expect(domain('/holds', selection)).resolves.toEqual({ hold_id: 'persisted' });
+  const mutations = fetchMock.mock.calls.slice(1).map(([, options]) => options.headers);
+  expect(mutations.map((headers) => headers['Idempotency-Key'])).toEqual(
+    Array(3).fill(original?.key),
+  );
+  expect(mutations.map((headers) => headers['X-Human-Verification'])).toEqual([
+    undefined,
+    'fixture-proof',
+    undefined,
+  ]);
+});
+
 test('uncertain hold keeps its exact key through rate rejection before replay', async () => {
   const { domain, pending } = await import('../apps/web/app/api');
   fetchMock

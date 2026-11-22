@@ -2,7 +2,7 @@
 
 Updated: 2026-10-25. Maintained alongside the [milestone tracker](implementation-plan.md).
 
-Articles, online documentation guides and YouTube lectures only; no books. Resources explain the concepts behind TicketFlow rather than just the framework commands. M0–M2 are backfilled below. M3–M4 coverage is complete, M5 evaluation coverage is complete, and M6 now covers implemented retrieval and its evaluation findings. Local model setup/evaluation and M7–M9 remain pending/deferred work. These labels describe project coverage, not whether you have personally studied a resource.
+Articles, online documentation guides and YouTube lectures only. Resources explain the concepts behind TicketFlow and include checkpoints tied to its code or design. M0–M5 cover completed project work, M6 covers source-backed retrieval and controlled generation experiments, and M7 includes request budgets, verification and consent for exact holds. These labels describe project coverage. Personal study is unassessed.
 
 ## How to use this list
 
@@ -208,7 +208,7 @@ Executed learning update: [the controlled Gemini run](testing/m6-gemini-evaluati
 
 | Milestone | Topics to curate when that milestone starts or introduces them | Resource status |
 | --- | --- | --- |
-| M7 | Tool permissions, explicit booking-action approval, prompt injection boundaries and agent evaluation | Not yet curated |
+| M7 | Request-budget scope and proxy trust, human verification, and explicit hold approval | Local demo checkpoints below |
 | M8 | Optional forecasting, data leakage, time-aware validation and baseline comparison | Deferred; curate only if pursued |
 | M9 | Reproducible delivery, CI, deployment configuration, observability and operating the chosen demo | Not yet curated |
 
@@ -283,6 +283,29 @@ Coverage: design preparation only; no bot-control implementation or M7 action is
 | Human-verification boundary | [Turnstile server validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) · documentation guide | Server verification, single-use/expiring proofs and contextual validation | Show why a widget alone cannot authorize a hold; test wrong action/host, replay and idempotent retries without restarting payment |
 | Cost and implementation scope | [Turnstile plans](https://developers.cloudflare.com/turnstile/plans/) · documentation guide | Free candidate versus paid product selection | Read the [proposed readiness plan](bot-protection-plan.md), distinguish provider choice/configuration from activation, and preserve zero spending and strict hold deadlines |
 
+### M7 request-budget checkpoint — 2026-11-22
+
+Read the two primary sources in order, then trace an exhausted counter and a committed retry in the [pilot implementation](../apps/api/src/request-budgets.ts) and [booking transaction](../apps/api/src/booking.ts).
+
+| Concept | Resource and format | Focus and checkpoint |
+| --- | --- | --- |
+| Atomic request counters | [PostgreSQL `INSERT`](https://www.postgresql.org/docs/18/sql-insert.html) · reference | Explain how the conditional upsert serializes concurrent admissions and why raising a denial rolls back the pending booking key. |
+| Transport identity and proxies | [Express behind proxies](https://expressjs.com/en/guide/behind-proxies/) · guide | Trace both a direct API call and a Next.js-proxied call. Explain how the socket peer and a browser-supplied forwarded value differ, and why users behind the proxy currently share a budget. |
+
+
+### M7 human-verification checkpoint — 2026-11-22
+
+Read [Turnstile server-side validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) (provider documentation), then the [WAI modal dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) (accessibility guide). Trace why a one-use provider response and a TicketFlow proof serve different roles. In the [mock implementation](../apps/api/src/human-verification.ts), follow the two-minute application proof, replay check and booking deadline separately. Use the browser test to compare keyboard focus, Esc dismissal, the original hold key and the new checkout dialog.
+
+### M7 concierge checkpoint — 2026-11-22
+
+Read [PostgreSQL transaction isolation](https://www.postgresql.org/docs/18/transaction-iso.html) (reference), then [Turnstile token validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) (guide). In [concierge search](../apps/api/src/concierge.ts), identify which facts share an advisory snapshot. In [booking](../apps/api/src/booking.ts), trace the replay, approval and inventory checks for the same option. Compare upstream token redemption with the local token reservation when two requests race.
+
+Use the [dedicated-widget run](testing/m7-live-acceptance.md) to trace the failed automated challenge, the successful human completion and the safe hold replay. In Find tickets, compare the catalog-backed filter choices to availability returned by a fresh inventory search.
+
+### M7 local demo checkpoint — 2026-11-22
+
+Trace the two local browser sessions through the Next.js proxy and compare transport-peer and account-plus-peer bucket counts. Then use the [named dialog](../apps/web/app/dialog.tsx) and [local browser evidence](testing/m7-local-completion.md) to follow Tab into the frame, the expiry alert, the completion announcement and focus returning to Review hold. The local checks exercise the application flow. The M9 gate covers the actual hosted proxy, production thresholds and monitoring. [WAI modal dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) · [Cloudflare widget configuration](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/widget-configurations/)
 
 ## M6 closing-verification checkpoint — 2026-11-07
 

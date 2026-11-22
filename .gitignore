@@ -18,6 +18,7 @@ coverage/
 .nyc_output/
 playwright-report/
 test-results/
+/playwright/.auth/
 
 # Environment secrets; sanitized configuration templates belong in Git.
 .env
@@ -26,6 +27,12 @@ test-results/
 !.env.*.example
 !.env.template
 !.env.*.template
+
+# Machine-specific Compose overrides for local ports, widget and database settings.
+/compose.override.yaml
+/compose.override.yml
+/compose*.local.yaml
+/compose*.local.yml
 
 # Local credentials and mounted assistant/cloud configuration.
 /.aws/

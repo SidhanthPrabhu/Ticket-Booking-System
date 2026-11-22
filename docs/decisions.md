@@ -1,6 +1,6 @@
 # Decision register
 
-Updated: 2026-11-07. Approval owner: project user.
+Updated: 2026-11-22. Approval owner: project user.
 
 | ID | Decision | Recommendation | Status | Acceptance evidence | Required before |
 | --- | --- | --- | --- | --- | --- |
@@ -9,9 +9,12 @@ Updated: 2026-11-07. Approval owner: project user.
 | D-03 | Stack and architecture | Next.js, NestJS modular monolith, PostgreSQL, pg, SQL migrations, shared-code worker | Accepted | User: “Approve all”, 2026-10-23; approval history below | Implementation |
 | D-04 | Hold/payment lifecycle | Fixed 10-minute hold, DB time, one attempt, expiry/failure release, late-success compensation; ADR-005 | Accepted | User: “approve all” to revised eight-item M1 checklist, 2026-10-23 | Booking-engine implementation |
 | D-05 | Policy Q&A and later buyer-agent scope | [M6 accepted design](m6-d05-review.md): versioned public policy collection, PostgreSQL lexical baseline, cited answers/abstention, no model tools; Gemini selected as the free API provider on 2026-11-07; local-model evaluation removed from the active plan; source-backed M6 completed under explicit revised scope; buyer synthesis deferred/unaccepted; spending prohibited. M7 action permissions remain deferred | Accepted — M6; M7 deferred | User authorized M6 planning on 2026-10-25; User: “yes approved”, 2026-10-25; subsequent instruction: retrieval now, model evaluation pending | M6 RAG implementation; separate M7 tool/action review |
-| D-06 | Automated-traffic and booking-abuse protection | [Pre-M7 readiness plan](bot-protection-plan.md): shared server-side budgets and risk-triggered verification; Turnstile Free proposed; no booking-rule changes or Redis adoption | Scope requested; implementation/provider configuration proposed | User: wants bot-checking measures, 2026-11-07 | Enablement of M7 booking actions; also protects manual booking |
+| D-06 | Automated-traffic and booking-abuse protection | [Readiness plan](bot-protection-plan.md) with PostgreSQL request budgets, mock verification and Turnstile Free | Isolated live test passed. Production rollout deferred to M9 | User approved Turnstile Free and an isolated live test and chose local M7 completion on 2026-11-22 | Public activation in M9 |
+| D-07 | Concierge action scope | Local guided ticket search and hold creation after exact buyer confirmation, with manual checkout | Local hold-only scope complete. Public activation deferred to M9 | User selected “Approve hold creation only” and chose local completion on 2026-11-22 | M7 local demo |
 
 Rationale and alternatives for D-01/D-02 are in [scope](scope.md); D-03 is in [architecture](architecture.md). The original handoff preserves the initial alternatives. Accepted ADRs: [D-01 scope](adr/001-mvp-boundary.md), [D-02 revision](adr/004-seat-map-and-hybrid-inventory.md) (supersedes ADR-002), and [D-03 architecture](adr/003-technology-stack.md). The later revised M1 checklist accepts the detailed selection/lifecycle design and schema refinements; see [ADR-005](adr/005-hold-payment-lifecycle.md) and [ADR-006](adr/006-profile-and-complete-schema.md).
+
+2026-11-22 M7 scope revision. The user selected **“Finish the local demo and defer production rollout to M9.”** Shared-network behavior in the local Next.js proxy is part of M7 evidence. The actual hosted proxy topology, production limits and monitoring belong to the M9 release gate. The approved concierge mutation remains exact, buyer-confirmed hold creation in an isolated stack.
 
 ## Approval history
 
