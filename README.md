@@ -2,6 +2,8 @@
 
 A ticket booking project focused on transactional correctness, concurrency, recovery, and measured scaling, with a later buyer-facing RAG and booking concierge.
 
+**M8 complete — ticket-sales forecasting experiment.** Admins can open **Manage events → Forecasts** to compare a trailing-week baseline and a nearest-neighbor model across fictional sales cohorts. The candidate reduced held-out MAE from 3.85 to 3.02 tickets. The baseline performed better under a sales shift. [Results and reproduction](docs/testing/m8-forecasting.md)
+
 **M7 complete in the local demo scope.** Signed-in buyers can use **Find tickets** to filter by city and event title. The isolated demo supports exact, buyer-confirmed holds with Turnstile. Production rollout is deferred to M9. [Run the local demo and see the evidence](docs/testing/m7-local-completion.md)
 
 **M6 complete — source-backed policy Q&A.** The user explicitly approved [this revised completion scope](docs/m6-completion-review.md). Versioned policy sources, conservative evidence selection, exact citations and abstention are implemented. [Final evidence](docs/testing/m6-completion-evidence.md) records 177 regressions, 13 Chromium flows and a 120-case inspected replay. Gemini remains selected for later work. Buyer-facing free-form synthesis is deferred at a ledger count of 75.

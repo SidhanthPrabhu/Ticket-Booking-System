@@ -2,7 +2,7 @@
 
 Updated: 2026-10-25. Maintained alongside the [milestone tracker](implementation-plan.md).
 
-Articles, online documentation guides and YouTube lectures only. Resources explain the concepts behind TicketFlow and include checkpoints tied to its code or design. M0–M5 cover completed project work, M6 covers source-backed retrieval and controlled generation experiments, and M7 includes request budgets, verification and consent for exact holds. These labels describe project coverage. Personal study is unassessed.
+Articles, online documentation guides and YouTube lectures only. Resources explain the concepts behind TicketFlow and include checkpoints tied to its code or design. M0–M5 cover completed project work, M6 covers source-backed retrieval and controlled generation experiments, M7 includes request budgets, verification and consent for exact holds, and M8 covers the completed fictional ticket-sales forecasting experiment. These labels describe project coverage. Personal study is unassessed.
 
 ## How to use this list
 
@@ -209,7 +209,7 @@ Executed learning update: [the controlled Gemini run](testing/m6-gemini-evaluati
 | Milestone | Topics to curate when that milestone starts or introduces them | Resource status |
 | --- | --- | --- |
 | M7 | Request-budget scope and proxy trust, human verification, and explicit hold approval | Local demo checkpoints below |
-| M8 | Optional forecasting, data leakage, time-aware validation and baseline comparison | Deferred; curate only if pursued |
+| M8 | Time-aware ticket-sales evaluation, nearest-neighbor prediction and capacity censoring | [M8 forecasting checkpoint](#m8-ticket-sales-forecasting-checkpoint--2026-11-22) |
 | M9 | Reproducible delivery, CI, deployment configuration, observability and operating the chosen demo | Not yet curated |
 
 ## Maintenance at every milestone
@@ -306,6 +306,16 @@ Use the [dedicated-widget run](testing/m7-live-acceptance.md) to trace the faile
 ### M7 local demo checkpoint — 2026-11-22
 
 Trace the two local browser sessions through the Next.js proxy and compare transport-peer and account-plus-peer bucket counts. Then use the [named dialog](../apps/web/app/dialog.tsx) and [local browser evidence](testing/m7-local-completion.md) to follow Tab into the frame, the expiry alert, the completion announcement and focus returning to Review hold. The local checks exercise the application flow. The M9 gate covers the actual hosted proxy, production thresholds and monitoring. [WAI modal dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) · [Cloudflare widget configuration](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/widget-configurations/)
+
+### M8 ticket-sales forecasting checkpoint — 2026-11-22
+
+Read the resources in order, then reproduce the [M8 experiment](testing/m8-forecasting.md). The primary documentation pages were checked on 2026-11-22.
+
+| Concept | Resource and format | Focus and TicketFlow checkpoint |
+| --- | --- | --- |
+| Features available at forecast time | [Lagged features for time series forecasting](https://scikit-learn.org/stable/auto_examples/applications/plot_time_series_lagged_features.html) · worked documentation example | Explain why random row splits can leak outcomes when several cutoffs belong to one event. Trace why the [M8 evaluator](../scripts/forecast/evaluation.ts) keeps events whole and only reads sales before each cutoff. |
+| Historical analogues | [Nearest-neighbor regression](https://scikit-learn.org/stable/modules/neighbors.html#nearest-neighbors-regression) · documentation guide | Trace the [candidate](../scripts/forecast/model.ts) from normalized weekly totals to an outcome estimate. Compare its median with averaging neighbor outcomes and explain why a comparable event must be complete. |
+| Forecast error in ticket units | [Mean absolute error](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.mean_absolute_error.html) · reference | Recalculate MAE on a few [forecast rows](testing/m8/predictions-v1.csv). Compare all windows with the windows that had stock at the cutoff, and explain why zero remaining stock does not tell us how many people still wanted tickets. |
 
 ## M6 closing-verification checkpoint — 2026-11-07
 

@@ -1,0 +1,18 @@
+# Layer over the M3 and M6 browser Compose files to verify the M8 image.
+x-app: &app
+  image: ticketflow:m8-forecast
+x-feature-flags: &feature-flags
+  REQUEST_BUDGETS: 'off'
+  HUMAN_VERIFICATION: 'off'
+  CONCIERGE_HOLDS: 'off'
+services:
+  migrate: *app
+  seed: *app
+  policies: *app
+  web: *app
+  api:
+    <<: *app
+    environment: *feature-flags
+  worker:
+    <<: *app
+    environment: *feature-flags

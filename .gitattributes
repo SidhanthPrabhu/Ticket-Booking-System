@@ -5,3 +5,7 @@ docs/testing/m6-close/regression.log -whitespace
 docs/testing/m6-close/browser-cleanup.log -whitespace
 docs/testing/m6-close/test-cleanup.log -whitespace
 docs/testing/m6-close/browser-reconciliation.txt -whitespace
+
+# The M8 reproduction check compares the versioned artifacts byte for byte.
+docs/testing/m8/forecast-v1.json text eol=lf
+docs/testing/m8/predictions-v1.csv text eol=lf

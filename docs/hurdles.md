@@ -297,3 +297,7 @@ The dedicated widget produced no token in two Playwright attempts. A human compl
 ## H-030: Concierge verification needed accessible status and stable return focus
 
 The verification dialog did not expose its instructions as its accessible description or announce when the widget enabled Continue. For concierge actions, its previous focus could point to the confirmation dialog that had already closed. The verification dialog now describes its instructions, announces completion, and restores the original Review hold trigger on cancellation. Its keyboard focus management includes the framed widget. The narrow-screen browser check exercised Tab and Shift+Tab, expiry, retry, completion and Escape with a synthetic widget. [Local demo evidence](testing/m7-local-completion.md)
+
+## H-031: Synthetic sales and stock limits constrain forecasting evidence
+
+TicketFlow's existing seeds and load tests model booking behavior and provide no representative market history. M8 uses a declared fictional generator. Forecasting confirmed sales treats a sold-out window as zero even when unmet demand could be high. The report includes results with stock at the cutoff and a separate sales shift test. The candidate improved holdout average error but lost to the trailing-week baseline under the shift. This supports an organizer comparison view and a fresh evaluation gate for live forecasting. [M8 results](testing/m8-forecasting.md#results)

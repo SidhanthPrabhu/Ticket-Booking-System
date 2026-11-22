@@ -916,6 +916,31 @@ summary:focus-visible {
 .studio-tabs .active:hover {
   background: #365a44;
 }
+.forecast-panel {
+  max-width: 740px;
+}
+.forecast-table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: right;
+}
+.forecast-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding: 0.65rem 0;
+}
+.forecast-table th,
+.forecast-table td {
+  padding: 0.6rem 0.4rem;
+  border-bottom: 1px solid #b9c3b6;
+  font-variant-numeric: tabular-nums;
+}
+.forecast-table th:first-child {
+  text-align: left;
+}
+.forecast-panel details {
+  margin: 1rem 0;
+}
 .search-label {
   width: min(320px, 100%);
   font-size: 11px;

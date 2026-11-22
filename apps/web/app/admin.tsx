@@ -10,6 +10,7 @@ import {
 } from '../../../packages/contracts/src';
 import { arcLayout } from '../../../packages/contracts/src/layout';
 import SeatMap from './seat-map';
+import Forecast from './forecast';
 type Draft = Configuration & { id: string; status: string; configuration_version: number };
 type DeskBooking = {
   id: string;
@@ -355,6 +356,7 @@ export default function Admin() {
           ['bookings', 'Booking desk'],
           ['venues', 'Venues'],
           ['operations', 'Operations'],
+          ['forecast', 'Forecasts'],
         ].map(([id, label]) => (
           <button
             key={id}
@@ -1138,6 +1140,7 @@ export default function Admin() {
           )}
         </section>
       )}
+      {view === 'forecast' && <Forecast />}
       {view === 'operations' && (
         <>
           <h2>Recovery backlog</h2>

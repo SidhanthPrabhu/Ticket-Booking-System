@@ -1,0 +1,366 @@
+{
+  "version": "forecast-v1",
+  "dataset": {
+    "version": "m8-synthetic-v1",
+    "seed": 734901,
+    "sha256": "896fdaeabc012449bd85753d26e0021946641dab935c6f2eb4fe4041594635d2",
+    "events": 204,
+    "dailyCounts": 5712,
+    "salesDays": 28,
+    "cohorts": [
+      {
+        "cohort": "reference",
+        "events": 84,
+        "firstOpenUtc": "2024-01-01",
+        "lastCloseUtc": "2024-04-21"
+      },
+      {
+        "cohort": "validation",
+        "events": 36,
+        "firstOpenUtc": "2024-06-01",
+        "lastCloseUtc": "2024-08-03"
+      },
+      {
+        "cohort": "holdout",
+        "events": 48,
+        "firstOpenUtc": "2024-09-01",
+        "lastCloseUtc": "2024-11-15"
+      },
+      {
+        "cohort": "stress",
+        "events": 36,
+        "firstOpenUtc": "2024-12-01",
+        "lastCloseUtc": "2025-02-02"
+      }
+    ]
+  },
+  "horizonDays": 7,
+  "origins": [
+    14,
+    21
+  ],
+  "neighborCount": 5,
+  "selectedMethod": "candidate",
+  "predictionsSha256": "fd86bc804d75c5447a60a50f691f8127cc12167b078a1caad10535d77a7b75d5",
+  "validation": {
+    "windows": 72,
+    "baseline": {
+      "mae": 5.014,
+      "rmse": 11.898,
+      "bias": -4.097
+    },
+    "candidate": {
+      "mae": 3.681,
+      "rmse": 6.765,
+      "bias": -0.625
+    },
+    "fallbacks": 0,
+    "zeroSales": 29,
+    "soldOutAtCutoff": 27,
+    "soldOutDuringHorizon": 12,
+    "byCategory": [
+      {
+        "category": "CONCERT",
+        "windows": 24,
+        "baseline": {
+          "mae": 9.208,
+          "rmse": 18.144,
+          "bias": -7.792
+        },
+        "candidate": {
+          "mae": 5.292,
+          "rmse": 9.104,
+          "bias": -0.375
+        }
+      },
+      {
+        "category": "MOVIE",
+        "windows": 24,
+        "baseline": {
+          "mae": 2.417,
+          "rmse": 4.83,
+          "bias": -1.25
+        },
+        "candidate": {
+          "mae": 2.75,
+          "rmse": 4.153,
+          "bias": 1.417
+        }
+      },
+      {
+        "category": "STAND_UP",
+        "windows": 24,
+        "baseline": {
+          "mae": 3.417,
+          "rmse": 8.495,
+          "bias": -3.25
+        },
+        "candidate": {
+          "mae": 3,
+          "rmse": 6.096,
+          "bias": -2.917
+        }
+      }
+    ],
+    "byAge": [
+      {
+        "age": 14,
+        "windows": 36,
+        "baseline": {
+          "mae": 2.667,
+          "rmse": 5.132,
+          "bias": -0.833
+        },
+        "candidate": {
+          "mae": 2.972,
+          "rmse": 4.89,
+          "bias": -0.639
+        }
+      },
+      {
+        "age": 21,
+        "windows": 36,
+        "baseline": {
+          "mae": 7.361,
+          "rmse": 16.025,
+          "bias": -7.361
+        },
+        "candidate": {
+          "mae": 4.389,
+          "rmse": 8.223,
+          "bias": -0.611
+        }
+      }
+    ],
+    "example": {
+      "cohort": "validation",
+      "id": "validation-003",
+      "category": "STAND_UP",
+      "cutoffUtc": "2024-06-17",
+      "endUtcExclusive": "2024-06-24",
+      "age": 14,
+      "capacity": 134,
+      "previousWeek": 14,
+      "recentWeek": 16,
+      "remaining": 104,
+      "actual": 15,
+      "baseline": 16,
+      "candidate": 11,
+      "fallback": false
+    }
+  },
+  "holdout": {
+    "windows": 96,
+    "baseline": {
+      "mae": 3.854,
+      "rmse": 9.425,
+      "bias": -3.021
+    },
+    "candidate": {
+      "mae": 3.021,
+      "rmse": 5.204,
+      "bias": -0.313
+    },
+    "fallbacks": 0,
+    "zeroSales": 36,
+    "soldOutAtCutoff": 33,
+    "soldOutDuringHorizon": 18,
+    "byCategory": [
+      {
+        "category": "CONCERT",
+        "windows": 32,
+        "baseline": {
+          "mae": 5,
+          "rmse": 13.179,
+          "bias": -4.063
+        },
+        "candidate": {
+          "mae": 3.344,
+          "rmse": 5.376,
+          "bias": -1.031
+        }
+      },
+      {
+        "category": "MOVIE",
+        "windows": 32,
+        "baseline": {
+          "mae": 2.563,
+          "rmse": 5.673,
+          "bias": -2.063
+        },
+        "candidate": {
+          "mae": 2.938,
+          "rmse": 5.54,
+          "bias": 1.438
+        }
+      },
+      {
+        "category": "STAND_UP",
+        "windows": 32,
+        "baseline": {
+          "mae": 4,
+          "rmse": 7.786,
+          "bias": -2.938
+        },
+        "candidate": {
+          "mae": 2.781,
+          "rmse": 4.654,
+          "bias": -1.344
+        }
+      }
+    ],
+    "byAge": [
+      {
+        "age": 14,
+        "windows": 48,
+        "baseline": {
+          "mae": 1.792,
+          "rmse": 3.062,
+          "bias": -0.25
+        },
+        "candidate": {
+          "mae": 2.813,
+          "rmse": 4.603,
+          "bias": -0.771
+        }
+      },
+      {
+        "age": 21,
+        "windows": 48,
+        "baseline": {
+          "mae": 5.917,
+          "rmse": 12.973,
+          "bias": -5.792
+        },
+        "candidate": {
+          "mae": 3.229,
+          "rmse": 5.743,
+          "bias": 0.146
+        }
+      }
+    ],
+    "example": {
+      "cohort": "holdout",
+      "id": "holdout-005",
+      "category": "MOVIE",
+      "cutoffUtc": "2024-09-19",
+      "endUtcExclusive": "2024-09-26",
+      "age": 14,
+      "capacity": 97,
+      "previousWeek": 58,
+      "recentWeek": 25,
+      "remaining": 14,
+      "actual": 14,
+      "baseline": 14,
+      "candidate": 14,
+      "fallback": false
+    }
+  },
+  "stress": {
+    "windows": 72,
+    "baseline": {
+      "mae": 9.361,
+      "rmse": 17.264,
+      "bias": -4
+    },
+    "candidate": {
+      "mae": 11.347,
+      "rmse": 19.15,
+      "bias": -2.569
+    },
+    "fallbacks": 0,
+    "zeroSales": 17,
+    "soldOutAtCutoff": 15,
+    "soldOutDuringHorizon": 18,
+    "byCategory": [
+      {
+        "category": "CONCERT",
+        "windows": 24,
+        "baseline": {
+          "mae": 11.333,
+          "rmse": 19.837,
+          "bias": -6.75
+        },
+        "candidate": {
+          "mae": 14,
+          "rmse": 21.152,
+          "bias": -0.25
+        }
+      },
+      {
+        "category": "MOVIE",
+        "windows": 24,
+        "baseline": {
+          "mae": 8.125,
+          "rmse": 15.534,
+          "bias": -0.792
+        },
+        "candidate": {
+          "mae": 10.875,
+          "rmse": 18.966,
+          "bias": -2.125
+        }
+      },
+      {
+        "category": "STAND_UP",
+        "windows": 24,
+        "baseline": {
+          "mae": 8.625,
+          "rmse": 16.105,
+          "bias": -4.458
+        },
+        "candidate": {
+          "mae": 9.167,
+          "rmse": 17.12,
+          "bias": -5.333
+        }
+      }
+    ],
+    "byAge": [
+      {
+        "age": 14,
+        "windows": 36,
+        "baseline": {
+          "mae": 15.861,
+          "rmse": 23.702,
+          "bias": -5.306
+        },
+        "candidate": {
+          "mae": 15.444,
+          "rmse": 23.392,
+          "bias": -5
+        }
+      },
+      {
+        "age": 21,
+        "windows": 36,
+        "baseline": {
+          "mae": 2.861,
+          "rmse": 5.857,
+          "bias": -2.694
+        },
+        "candidate": {
+          "mae": 7.25,
+          "rmse": 13.649,
+          "bias": -0.139
+        }
+      }
+    ],
+    "example": {
+      "cohort": "stress",
+      "id": "stress-002",
+      "category": "MOVIE",
+      "cutoffUtc": "2024-12-16",
+      "endUtcExclusive": "2024-12-23",
+      "age": 14,
+      "capacity": 68,
+      "previousWeek": 41,
+      "recentWeek": 12,
+      "remaining": 15,
+      "actual": 15,
+      "baseline": 12,
+      "candidate": 15,
+      "fallback": false
+    }
+  }
+}

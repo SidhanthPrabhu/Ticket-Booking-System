@@ -24,7 +24,8 @@
     "format:check": "prettier --check \"apps/**/*.{ts,tsx,css,json}\" \"packages/**/*.{ts,json}\" \"db/scripts/*.ts\" \"tests/**/*.ts\" \"*.{json,cjs,yaml,ts}\" \"scripts/**/*.{mjs,ts}\"",
     "test:browser": "playwright test",
     "env:init": "node scripts/init-env.mjs",
-    "perf:m4": "tsx scripts/perf/m4.ts baseline"
+    "perf:m4": "tsx scripts/perf/m4.ts baseline",
+    "forecast:evaluate": "tsx scripts/forecast/evaluate.ts"
   },
   "dependencies": {
     "@nestjs/common": "11.2.8",
