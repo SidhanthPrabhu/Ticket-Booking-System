@@ -35,6 +35,7 @@ The findings below were encountered during M1 design/review and repository setup
 | H-023 | 2026-10-25 | M6 retrieval | Nullable historical flag and overbroad instruction filter produced incorrect metadata/false refusals | Corrected — PostgreSQL regressions/replay verified | [Initial failures, preserved sources and corrected checks](testing/m6-policy-retrieval.md) |
 | H-024 | 2026-10-25 | M6 Gemini setup | API-key/model access cannot establish billing linkage or quota | Boundary documented — user attestation, bounded calls | [ADR-009](adr/009-gemini-free-tier-evaluation.md) |
 | H-025 | 2026-10-25 | M6 Gemini evaluation | Valid citations did not prevent ticket/hold unit drift; later attempt failed with opaque diagnostics | Open — buyer generation not enabled; diagnostics improved locally | [Partial live evidence](testing/m6-gemini-evaluation.md) |
+| H-032 | 2026-12-04 | M1–M8 hardening | Dependency audit drift (`cross-spawn` critical, `next` 7 moderate) and slim multi-stage runtime path mismatches (`worker` forecast path, `policies:publish` ADR provenance) | Resolved — audit, 205 Jest tests, and 20 Chromium flows verified | Patched `next@16.5.0`, `node-pg-migrate@9.0.1`, `cross-spawn@7.1.2` (`npm audit --omit=dev`: 0 vulnerabilities); compiled `db/scripts` + `next.config.mjs` + `docs/adr` in slim runtime image (`1.45 GB → 1.02 GB`); [journal](journal/2026-12-04.md) |
 
 ## H-016: Reconciliation exceeded its bounded timeout at baseline scale
 

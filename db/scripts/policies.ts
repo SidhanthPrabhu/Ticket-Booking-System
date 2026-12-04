@@ -1,12 +1,20 @@
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Database } from '../../apps/api/src/db';
 import { loadCollection } from '../../apps/api/src/policy-artifacts';
 import { PolicyRepository } from '../../apps/api/src/policy-repository';
 
+function resolveRepoRoot() {
+  const candidates = [
+    process.cwd(),
+    resolve(__dirname, '../..'),
+    resolve(__dirname, '../../../../..'),
+  ];
+  return candidates.find((dir) => existsSync(resolve(dir, 'knowledge/policies'))) ?? process.cwd();
+}
+
 export async function publishPolicies(db: Database, filename = 'ticketflow-v1.json') {
-  return new PolicyRepository(db).publish(
-    await loadCollection(resolve(__dirname, '../..'), filename),
-  );
+  return new PolicyRepository(db).publish(await loadCollection(resolveRepoRoot(), filename));
 }
 if (require.main === module) {
   const db = new Database();

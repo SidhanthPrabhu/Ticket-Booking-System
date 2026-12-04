@@ -1,8 +1,8 @@
 name: ticketflow-m4
 x-runtime: &runtime
   image: ticketflow:m4
-  build: .
-  env_file: .env
+  build: ../..
+  env_file: ../../.env
   init: true
   environment: &environment
     DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@perf-db:5432/ticketflow_m4
@@ -64,11 +64,11 @@ services:
     working_dir: /app
     cpus: 1
     mem_limit: 512m
-    env_file: .env
+    env_file: ../../.env
     environment:
       <<: *environment
       M4_API_URL: http://api:3001/api/v1
-    volumes: ['.:/app']
+    volumes: ['../..:/app']
     depends_on:
       api: { condition: service_healthy }
     command: ['npx', '--no-install', 'tsx', 'scripts/perf/m4.ts', 'baseline']

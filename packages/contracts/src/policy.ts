@@ -30,7 +30,7 @@ export interface PolicyCitation {
 }
 export interface PolicyAnswer {
   outcome: 'ANSWER' | 'ABSTAIN' | 'CLARIFY' | 'UNAVAILABLE';
-  mode: 'EXTRACTIVE';
+  mode: 'EXTRACTIVE' | 'SYNTHESIZED';
   reason: string;
   message: string;
   collection_revision: string | null;

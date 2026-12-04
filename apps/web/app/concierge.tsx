@@ -34,9 +34,11 @@ function Terms({ option }: { option: TicketOption }) {
 export default function ConciergePanel({
   busy,
   onReserve,
+  onOpenEvent,
 }: {
   busy: boolean;
   onReserve: (proposal: string, returnFocus: HTMLButtonElement | null) => void;
+  onOpenEvent?: (eventId: string, performanceId: string) => void;
 }) {
   const reviewTrigger = useRef<HTMLButtonElement>(null);
   const [result, setResult] = useState<ConciergeResult | null>(null);
@@ -216,15 +218,12 @@ export default function ConciergePanel({
               : 'No matching tickets in the search results.'}
           </p>
           {result.limited && <p>Results are limited. Narrow your search to check other options.</p>}
-          {result.options.some((option) => !option.proposal) && (
-            <p>Use Discover to choose and reserve tickets.</p>
-          )}
           <div className="cards">
             {result.options.map((option) => (
               <article className="panel" key={option.request.pool_id}>
                 <h2>{option.event_title}</h2>
                 <Terms option={option} />
-                {option.proposal && (
+                {option.proposal ? (
                   <button
                     disabled={busy}
                     onClick={(event) => {
@@ -234,6 +233,16 @@ export default function ConciergePanel({
                   >
                     Review hold
                   </button>
+                ) : (
+                  onOpenEvent && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onOpenEvent(option.event_id, option.request.performance_id)}
+                    >
+                      Choose seats on map →
+                    </button>
+                  )
                 )}
               </article>
             ))}

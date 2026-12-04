@@ -1,0 +1,37 @@
+# Layer over compose.yaml in a dedicated checkout with fresh staging credentials.
+# The web listener is for private Tailscale Serve staging.
+name: ticketflow-m9-oracle-staging
+
+x-staging-app: &staging-app
+  image: ticketflow:m9-oracle-staging
+  environment:
+    APP_ORIGIN: ${TICKETFLOW_STAGING_ORIGIN:?Set the HTTPS staging origin without a trailing slash}
+    COOKIE_SECURE: 'true'
+    NODE_ENV: production
+    REQUEST_BUDGETS: 'off'
+    HUMAN_VERIFICATION: 'off'
+    CONCIERGE_HOLDS: 'off'
+    HOLD_LIMITER: 'off'
+    CATALOG_CACHE: 'off'
+    TURNSTILE_SITE_KEY: ''
+    TURNSTILE_SECRET_KEY: ''
+    TURNSTILE_WIDGET_ORIGIN: ''
+    GEMINI_API_KEY: ''
+    SIMULATOR_SCENARIO: success
+
+services:
+  db:
+    restart: unless-stopped
+  migrate: *staging-app
+  seed: *staging-app
+  policies: *staging-app
+  api:
+    <<: *staging-app
+    restart: unless-stopped
+  worker:
+    <<: *staging-app
+    restart: unless-stopped
+  web:
+    <<: *staging-app
+    ports: !override ['127.0.0.1:3109:3000']
+    restart: unless-stopped

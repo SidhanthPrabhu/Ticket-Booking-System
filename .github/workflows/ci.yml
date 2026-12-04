@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18-bookworm
+        env:
+          POSTGRES_USER: ticketflow
+          POSTGRES_DB: ticketflow_test
+          POSTGRES_PASSWORD: ci-disposable-password-123456
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ticketflow -d ticketflow_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgres://ticketflow:ci-disposable-password-123456@127.0.0.1:5432/ticketflow_test
+      APP_ORIGIN: http://localhost:3000
+      CSRF_SECRET: ci-disposable-csrf-secret-at-least-32-chars-0001
+      SEED_BUYER_PASSWORD: ci-disposable-buyer-password
+      SEED_ADMIN_PASSWORD: ci-disposable-admin-password
+      COOKIE_SECURE: 'false'
+      NEXT_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
+
+      - name: Lint, typecheck, format, and forecast artifact check
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run format:check
+          npm run forecast:evaluate -- --check
+
+      - name: Run migrations, integration & concurrency suite, and reconciliation
+        run: |
+          npm run db:migrate
+          npm test
+          npm run db:reconcile
+
+      - name: Verify production build
+        run: npm run build

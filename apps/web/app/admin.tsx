@@ -97,10 +97,7 @@ export default function Admin() {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [notice, setNotice] = useState('');
-  const [operations, setOperations] = useState<Record<
-    string,
-    { count: number; oldest_age_seconds: number | null }
-  > | null>(null);
+  const [operations, setOperations] = useState<Record<string, any> | null>(null);
   const [rows, setRows] = useState<DeskBooking[]>([]),
     [summary, setSummary] = useState<Summary | null>(null),
     [deskCursor, setDeskCursor] = useState<string | null>(null),
@@ -1146,7 +1143,7 @@ export default function Admin() {
           <h2>Recovery backlog</h2>
           <div className="status-grid">
             {Object.entries(operations || {})
-              .filter(([, v]) => v && typeof v === 'object')
+              .filter(([k, v]) => k !== 'telemetry' && v && typeof v === 'object' && 'count' in v)
               .map(([name, v]) => (
                 <div key={name}>
                   <dt>{name.replaceAll('_', ' ')}</dt>
@@ -1156,6 +1153,53 @@ export default function Admin() {
                 </div>
               ))}
           </div>
+          {operations?.telemetry && (
+            <>
+              <h2>Runtime telemetry & DB pool</h2>
+              <div className="status-grid">
+                <div>
+                  <dt>HTTP responses</dt>
+                  <dd>
+                    {operations.telemetry.http.requests_total} total (
+                    {operations.telemetry.http.status_2xx} 2xx ·{' '}
+                    {operations.telemetry.http.status_429} 429 ·{' '}
+                    {operations.telemetry.http.status_5xx} 5xx)
+                  </dd>
+                </div>
+                <div>
+                  <dt>Request budgets</dt>
+                  <dd>
+                    {operations.telemetry.budgets.admitted} admitted ·{' '}
+                    {operations.telemetry.budgets.throttled} throttled (catalog:{' '}
+                    {operations.telemetry.budgets.catalog_mode})
+                  </dd>
+                </div>
+                <div>
+                  <dt>Human verification ({operations.telemetry.verification.mode})</dt>
+                  <dd>
+                    {operations.telemetry.verification.challenges_issued} challenges ·{' '}
+                    {operations.telemetry.verification.proofs_consumed} consumed ·{' '}
+                    {operations.telemetry.verification.provider_errors} errors
+                  </dd>
+                </div>
+                <div>
+                  <dt>Policy help</dt>
+                  <dd>
+                    {operations.telemetry.policy.extractive_answers} extractive ·{' '}
+                    {operations.telemetry.policy.synthesized_answers} synthesized ·{' '}
+                    {operations.telemetry.policy.abstentions} abstained
+                  </dd>
+                </div>
+                <div>
+                  <dt>PostgreSQL pool</dt>
+                  <dd>
+                    {operations.telemetry.db_pool.total} total · {operations.telemetry.db_pool.idle}{' '}
+                    idle · {operations.telemetry.db_pool.waiting} waiting
+                  </dd>
+                </div>
+              </div>
+            </>
+          )}
         </>
       )}
     </section>

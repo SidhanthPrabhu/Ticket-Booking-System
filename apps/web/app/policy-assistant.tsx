@@ -12,8 +12,8 @@ export default function PolicyAssistant() {
     <section className="card policy-assistant" aria-labelledby="policy-heading">
       <h2 id="policy-heading">TicketFlow policy help</h2>
       <p>
-        Ask about holds, limits or checkout. Answers show approved source passages. Live
-        availability and booking actions use the existing booking flow.
+        Ask about holds, limits or checkout. Answers show approved, versioned policy passages with
+        source links. Live availability and booking actions use the existing booking flow.
       </p>
       <form
         onSubmit={async (e) => {
@@ -55,10 +55,25 @@ export default function PolicyAssistant() {
         <div aria-live="polite">
           <p role="status">{answer.message}</p>
           {answer.citations.length > 0 && (
-            <p>
-              Collection: {answer.collection_revision}. Source extracts; local model evaluation is
-              pending.
+            <p className="small muted">
+              Collection: {answer.collection_revision}.{' '}
+              {answer.mode === 'SYNTHESIZED'
+                ? 'Grounded synthesis verified against the approved source passages below.'
+                : 'Verified source passages with immutable revision links.'}
             </p>
+          )}
+          {answer.mode === 'SYNTHESIZED' && answer.claims.length > 0 && (
+            <div className="policy-summary">
+              <h3>Grounded summary</h3>
+              <ul>
+                {answer.claims.map((claim, index) => (
+                  <li key={index}>
+                    {claim.text}{' '}
+                    <span className="small muted">[{claim.citation_ids.join(', ')}]</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           {answer.citations.map((c) => (
             <article key={c.chunk_id} className="policy-passage">

@@ -1,5 +1,10 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": { "outDir": "dist", "rootDir": "../.." },
-  "include": ["src/**/*.ts", "../../packages/contracts/src/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "../../packages/contracts/src/**/*.ts",
+    "../../scripts/forecast/**/*.ts",
+    "../../db/scripts/**/*.ts"
+  ]
 }

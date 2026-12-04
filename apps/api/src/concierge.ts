@@ -14,6 +14,7 @@ import { parse } from './identity';
 import { HumanVerification } from './human-verification';
 
 type Candidate = {
+  event_id: string;
   event_title: string;
   performance_label: string | null;
   starts_at: Date;
@@ -122,7 +123,7 @@ export class Concierge {
       const checked: Date = (await c.query('SELECT clock_timestamp() AS checked')).rows[0].checked;
       const candidates: Candidate[] = (
         await c.query<Candidate>(
-          `SELECT e.title AS event_title, p.label AS performance_label, p.starts_at,
+          `SELECT e.id AS event_id, e.title AS event_title, p.label AS performance_label, p.starts_at,
                 p.venue_snapshot->>'name' AS venue, p.venue_snapshot->>'city' AS city,
                 p.venue_snapshot->>'timezone' AS timezone, t.label AS tier, s.label AS section,
                 p.id AS performance_id, i.id AS pool_id, i.allocation_mode, i.unit_price_minor

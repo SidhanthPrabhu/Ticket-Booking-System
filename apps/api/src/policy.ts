@@ -1,9 +1,11 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { Database, fail } from './db';
 import { parse } from './identity';
 import { PolicyRepository } from './policy-repository';
 import { focusPolicyEvidence } from './policy-evidence';
+import { GeminiPolicyGenerator } from './policy-generation';
+import { Telemetry } from './telemetry';
 import { policyQuestionInput, PolicyAnswer } from '../../../packages/contracts/src/policy';
 
 export function policyBoundary(
@@ -101,10 +103,21 @@ export function policyBoundary(
 }
 @Injectable()
 export class Policy {
+  private readonly synthesisEnabled = process.env.POLICY_SYNTHESIS === 'gemini';
+  private readonly synthesizer?: Pick<GeminiPolicyGenerator, 'generate'>;
+
   constructor(
     @Inject(Database) private readonly db: Database,
     @Inject(PolicyRepository) private readonly repository: PolicyRepository,
-  ) {}
+    @Optional() @Inject(Telemetry) private readonly telemetry?: Telemetry,
+    @Optional() @Inject('POLICY_SYNTHESIZER') synthesizer?: Pick<GeminiPolicyGenerator, 'generate'>,
+  ) {
+    if (synthesizer) {
+      this.synthesizer = synthesizer;
+    } else if (this.synthesisEnabled && process.env.GEMINI_API_KEY) {
+      this.synthesizer = new GeminiPolicyGenerator(process.env.GEMINI_API_KEY);
+    }
+  }
   async answer(buyerId: string, value: unknown): Promise<PolicyAnswer> {
     const input = parse(policyQuestionInput, value);
     const key = createHash('sha256').update(`policy-question:${buyerId}`).digest('hex');
@@ -134,9 +147,13 @@ export class Policy {
     };
     const boundary = policyBoundary(input.question);
     // Unsafe/private inputs never reach retrieval, logging or inference.
-    if (boundary) return { ...empty, ...boundary };
+    if (boundary) {
+      this.telemetry?.recordPolicy('abstain');
+      return { ...empty, ...boundary };
+    }
     const snapshot = await this.repository.search(input.question, input.scope);
-    if (!snapshot)
+    if (!snapshot) {
+      this.telemetry?.recordPolicy('abstain');
       return {
         ...empty,
         outcome: 'UNAVAILABLE',
@@ -144,12 +161,15 @@ export class Policy {
         message:
           'Policy assistance is unavailable until an approved collection is published. Manual booking is still available.',
       };
-    if (!snapshot.chunks.length)
+    }
+    if (!snapshot.chunks.length) {
+      this.telemetry?.recordPolicy('abstain');
       return {
         ...empty,
         collection_revision: snapshot.revision,
         reason: input.scope ? 'NO_SCOPED_POLICY' : 'NO_EVIDENCE',
       };
+    }
     // Tokenizer-independent conservative budget: at most 2,500 UTF-8 evidence bytes.
     // No evidence/qualifier is truncated. Related rule prerequisites must also fit.
     const chosen = new Map<string, (typeof snapshot.chunks)[number]>();
@@ -166,35 +186,72 @@ export class Policy {
       unique.forEach((c) => chosen.set(c.chunk_id, c));
       bytes += size;
     }
-    if (!chosen.size)
+    if (!chosen.size) {
+      this.telemetry?.recordPolicy('abstain');
       return { ...empty, collection_revision: snapshot.revision, reason: 'INCOMPLETE_EVIDENCE' };
-    if (!(await this.repository.stillCurrent(snapshot)))
+    }
+    if (!(await this.repository.stillCurrent(snapshot))) {
+      this.telemetry?.recordPolicy('abstain');
       return {
         ...empty,
         outcome: 'UNAVAILABLE',
         reason: 'POLICY_CHANGED',
         message: 'The policy collection changed. Please ask again.',
       };
+    }
     const focused = focusPolicyEvidence(
       input.question,
       [...chosen.values()].map((c) => this.repository.citation(c)),
     );
-    if (!focused.selected.length || focused.missing.length)
+    if (!focused.selected.length || focused.missing.length) {
+      this.telemetry?.recordPolicy('abstain');
       return {
         ...empty,
         collection_revision: snapshot.revision,
         reason: focused.topics.length ? 'INCOMPLETE_TOPIC_EVIDENCE' : 'NO_APPROVED_TOPIC',
       };
+    }
     const citations = focused.selected;
-    return {
+    const extractive: PolicyAnswer = {
       ...empty,
       outcome: 'ANSWER',
       reason: 'CITED_EXTRACTS',
       collection_revision: snapshot.revision,
-      message:
-        'Relevant approved policy passages are shown below. These are source extracts; model-generated answers are not enabled.',
+      message: 'Relevant approved policy passages are shown below.',
       claims: citations.map((c) => ({ text: c.passage, citation_ids: [c.chunk_id] })),
       citations,
     };
+    // Opt-in guarded synthesis with deterministic fallback to verified source extracts.
+    if (this.synthesizer) {
+      try {
+        const generated = await this.synthesizer.generate(
+          input.question,
+          extractive,
+          async () => undefined,
+        );
+        if (generated.status === 'GENERATED' && generated.output?.outcome === 'ANSWER') {
+          this.telemetry?.recordPolicy('synthesized');
+          return {
+            ...extractive,
+            mode: 'SYNTHESIZED',
+            reason: 'SYNTHESIZED_CITED',
+            message:
+              'Summary synthesized from the approved policy passages below. Verify exact terms in the linked sources.',
+            claims: generated.output.claims,
+          };
+        }
+      } catch {
+        // Any provider, quota, network, or validation failure falls back safely to extracts.
+      }
+      this.telemetry?.recordPolicy('fallback');
+      return {
+        ...extractive,
+        reason: 'CITED_EXTRACTS_FALLBACK',
+        message:
+          'Relevant approved policy passages are shown below (verified source extracts fallback).',
+      };
+    }
+    this.telemetry?.recordPolicy('extractive');
+    return extractive;
   }
 }

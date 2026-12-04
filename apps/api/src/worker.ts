@@ -44,7 +44,13 @@ async function main() {
   await cleanup;
   await app.close();
 }
-main().catch(() => {
-  console.error('WORKER_START_FAILED');
+main().catch((error: unknown) => {
+  console.error(
+    JSON.stringify({
+      component: 'worker',
+      code: 'WORKER_START_FAILED',
+      reason: error instanceof Error ? error.message.slice(0, 200) : 'unknown',
+    }),
+  );
   process.exitCode = 1;
 });

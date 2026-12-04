@@ -197,21 +197,26 @@ export class Catalog {
       )
         fail(404, 'NOT_FOUND', 'Performance not found.');
       const clock = (await c.query('SELECT clock_timestamp() AS time')).rows[0].time;
+      const pools = (
+        await c.query(
+          'SELECT id,available,held,confirmed FROM inventory_pools WHERE performance_id=$1 ORDER BY id',
+          [performanceId],
+        )
+      ).rows;
+      const poolIds = pools.map((pool) => pool.id);
+      const seats = poolIds.length
+        ? (
+            await c.query(
+              'SELECT id,state FROM performance_seats WHERE pool_id = ANY($1::uuid[]) ORDER BY id',
+              [poolIds],
+            )
+          ).rows
+        : [];
       return {
         server_now: clock,
         snapshot_at: clock,
-        pools: (
-          await c.query(
-            'SELECT id,available,held,confirmed FROM inventory_pools WHERE performance_id=$1 ORDER BY id',
-            [performanceId],
-          )
-        ).rows,
-        seats: (
-          await c.query(
-            'SELECT s.id,s.state FROM performance_seats s JOIN inventory_pools p ON p.id=s.pool_id WHERE p.performance_id=$1 ORDER BY s.id',
-            [performanceId],
-          )
-        ).rows,
+        pools,
+        seats,
       };
     }, true);
   }

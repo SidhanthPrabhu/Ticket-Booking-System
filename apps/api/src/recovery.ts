@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { Database, Row, history, now, nonterminal } from './db';
+import { Database, Row, history, nonterminal } from './db';
 import { Booking } from './booking';
 import { parse, digest } from './identity';
 const eventInput = z

@@ -168,6 +168,7 @@ export interface ConciergeFilters {
   events: { title: string; cities: string[] }[];
 }
 export interface TicketOption {
+  event_id: string;
   event_title: string;
   performance_label: string | null;
   starts_at: string;

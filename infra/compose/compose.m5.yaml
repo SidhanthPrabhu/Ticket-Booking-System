@@ -1,8 +1,8 @@
 name: ticketflow-m5
 x-runtime: &runtime
   image: ticketflow:m5
-  build: .
-  env_file: .env
+  build: ../..
+  env_file: ../../.env
   init: true
   environment: &environment
     DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@perf-db:5432/ticketflow_m5
@@ -97,7 +97,7 @@ services:
     working_dir: /app
     cpus: 1
     mem_limit: 512m
-    env_file: .env
+    env_file: ../../.env
     environment:
       <<: *environment
       M5_API_URLS: ${M5_API_URLS:-http://api:3001/api/v1,http://api-b:3001/api/v1}
@@ -105,7 +105,7 @@ services:
       M5_PROFILES: ${M5_PROFILES:-reads,mixed,contention}
       M5_CONCURRENCIES: ${M5_CONCURRENCIES:-32}
       M5_REPETITIONS: ${M5_REPETITIONS:-3}
-    volumes: ['.:/app']
+    volumes: ['../..:/app']
     depends_on:
       api: { condition: service_healthy }
     command: ['npx', '--no-install', 'tsx', 'scripts/perf/m5.ts', 'baseline']

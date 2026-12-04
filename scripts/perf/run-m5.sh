@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p artifacts/m5 docs/testing/m5/raw
-m5_compose=(docker compose -f compose.m5.yaml)
+m5_compose=(docker compose --env-file .env -f infra/compose/compose.m5.yaml)
 timeout 30s "${m5_compose[@]}" stop redis || true
 # Driver routes every HTTP request round-robin, without session affinity or retries.
 for m5_cohort in single dual-equal dual-added cache; do

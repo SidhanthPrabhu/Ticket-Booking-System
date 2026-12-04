@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run after run-m5.sh succeeds; all targets are the disposable M5 stack.
 set -euo pipefail
-m5_compose=(docker compose -f compose.m5.yaml)
+m5_compose=(docker compose --env-file .env -f infra/compose/compose.m5.yaml)
 export M5_API_CPUS=0.5 M5_API_MEMORY=256m M5_LIMIT_WINDOW_MS=10000
 export M5_API_URLS=http://api:3001/api/v1,http://api-b:3001/api/v1
 export M5_CACHE=off M5_LIMITER=redis M5_COHORT=limiter-normal M5_PROFILES=mixed

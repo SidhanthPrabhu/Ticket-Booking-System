@@ -1,6 +1,9 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { createHmac } from 'node:crypto';
+import { isIP } from 'node:net';
+import type { Request } from 'express';
 import { Client, Database, fail } from './db';
+import { Telemetry } from './telemetry';
 
 const limits = {
   login_source: { count: 40, seconds: 60 },
@@ -13,13 +16,52 @@ const limits = {
 type Scope = keyof typeof limits;
 type BookingScope = 'hold' | 'checkout';
 
+export function normalizeIp(raw: string | undefined): string {
+  const value = (raw ?? '').trim().replace(/^::ffff:(?=\d+\.)/, '');
+  return value || 'unknown';
+}
+
 @Injectable()
 export class RequestBudgets {
   readonly enabled = process.env.REQUEST_BUDGETS === 'postgres';
+  // In production, delegate read-flood limiting to the edge reverse proxy by default
+  // to avoid hot-row PostgreSQL write amplification on GET catalog/availability traffic.
+  readonly catalogMode: 'edge' | 'postgres' =
+    process.env.CATALOG_BUDGET_MODE === 'edge'
+      ? 'edge'
+      : process.env.CATALOG_BUDGET_MODE === 'postgres'
+        ? 'postgres'
+        : process.env.NODE_ENV === 'production'
+          ? 'edge'
+          : 'postgres';
   private readonly secret = process.env.CSRF_SECRET ?? '';
+  private readonly trustedProxies = new Set(
+    (process.env.TRUSTED_PROXY_IPS ?? '')
+      .split(',')
+      .map((entry) => normalizeIp(entry))
+      .filter((entry) => entry !== 'unknown' && isIP(entry) !== 0),
+  );
+  private readonly proxyHeader = (
+    process.env.TRUSTED_PROXY_HEADER || 'x-ticketflow-client-ip'
+  ).toLowerCase();
   private activeLogins = 0;
 
-  constructor(@Inject(Database) private readonly db: Database) {}
+  constructor(
+    @Inject(Database) private readonly db: Database,
+    @Optional() @Inject(Telemetry) private readonly telemetry?: Telemetry,
+  ) {}
+
+  // Accept a forwarded client IP only when the direct TCP peer matches an explicitly
+  // configured trusted reverse proxy and the dedicated internal header contains a valid IP.
+  clientSource(req: Pick<Request, 'socket' | 'headers'>): string {
+    const peer = normalizeIp(req.socket?.remoteAddress);
+    if (!this.trustedProxies.size || !this.trustedProxies.has(peer)) return peer;
+    const rawHeader = req.headers[this.proxyHeader];
+    const headerValue = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
+    if (typeof headerValue !== 'string') return peer;
+    const candidate = normalizeIp(headerValue.split(',')[0]);
+    return isIP(candidate) !== 0 ? candidate : peer;
+  }
 
   private subject(scope: Scope, value: string) {
     return createHmac('sha256', this.secret)
@@ -28,6 +70,7 @@ export class RequestBudgets {
   }
 
   private rejected(seconds: number): never {
+    this.telemetry?.recordBudget('throttled');
     fail(429, 'RATE_LIMITED', 'Too many requests. Wait before trying again.', {
       retry_after_seconds: seconds,
     });
@@ -46,7 +89,10 @@ export class RequestBudgets {
        RETURNING admitted`,
       [scope, subject, count, seconds],
     );
-    if (result.rowCount) return result.rows[0].admitted as number;
+    if (result.rowCount) {
+      this.telemetry?.recordBudget('admitted');
+      return result.rows[0].admitted as number;
+    }
     const retry = await c.query(
       `SELECT greatest(1, ceil(extract(epoch FROM expires_at - clock_timestamp())))::int AS seconds
        FROM request_budget_windows WHERE scope = $1 AND subject = $2`,
@@ -66,8 +112,7 @@ export class RequestBudgets {
     if (this.activeLogins >= 4) this.rejected(1);
     this.activeLogins++;
     try {
-      const source = (peer ?? 'unknown').replace(/^::ffff:(?=\d+\.)/, '');
-      // Use only the transport peer. Email is already normalized by the login input schema.
+      const source = normalizeIp(peer);
       // Admission is all-or-nothing so a throttled source doesn't consume the global budget.
       await this.db.transaction(async (c) => {
         await this.admit(c, 'login_source', source);
@@ -90,7 +135,8 @@ export class RequestBudgets {
   }
 
   async catalog(route: string) {
-    if (this.enabled) await this.db.transaction((c) => this.admit(c, 'catalog', route));
+    if (this.enabled && this.catalogMode === 'postgres')
+      await this.db.transaction((c) => this.admit(c, 'catalog', route));
   }
 
   async cleanup() {

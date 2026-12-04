@@ -1,0 +1,65 @@
+# Layer over compose.yaml in a disposable source copy with a fresh local .env.
+x-app: &app
+  image: ticketflow:m9-local
+  environment: &local-env
+    DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/ticketflow_m3_browser
+    APP_ORIGIN: http://localhost:3100
+    HOLD_LIMITER: 'off'
+    CATALOG_CACHE: 'off'
+    TURNSTILE_SITE_KEY: ''
+    TURNSTILE_SECRET_KEY: ''
+    TURNSTILE_WIDGET_ORIGIN: http://127.0.0.1:3100
+    GEMINI_API_KEY: ''
+x-api: &api
+  <<: *app
+  environment:
+    <<: *local-env
+    NODE_ENV: ${M9_API_NODE_ENV:-production}
+    REQUEST_BUDGETS: ${M9_REQUEST_BUDGETS:-off}
+    HUMAN_VERIFICATION: ${M9_VERIFICATION:-off}
+    CONCIERGE_HOLDS: ${M9_CONCIERGE_HOLDS:-off}
+services:
+  db:
+    environment:
+      POSTGRES_DB: ticketflow_m3_browser
+    volumes: !reset []
+    tmpfs: ['/var/lib/postgresql']
+  migrate: *app
+  seed: *app
+  policies: *app
+  api: *api
+  worker: *api
+  web:
+    <<: *app
+    command: ['npm', 'run', 'start', '-w', '@ticketflow/web', '--', '--port', '3100']
+    ports: !reset []
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3100/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  browser:
+    image: mcr.microsoft.com/playwright:v1.64.1-noble
+    user: '${M9_UID:-1000}:${M9_GID:-1000}'
+    working_dir: /app
+    volumes: ['.:/app']
+    env_file: .env
+    environment:
+      <<: *local-env
+      BROWSER_BASE_URL: http://localhost:3100
+      BROWSER_RECONCILE: 'true'
+      BROWSER_POLICY_TESTS: 'true'
+      BROWSER_HUMAN_VERIFICATION: ${M9_VERIFICATION:-off}
+      BROWSER_CONCIERGE_HOLDS: ${M9_CONCIERGE_HOLDS:-off}
+    network_mode: service:web
+    shm_size: '256mb'
+    command: ['npm', 'run', 'test:browser']
+    depends_on:
+      web: { condition: service_healthy }
+volumes: !reset {}

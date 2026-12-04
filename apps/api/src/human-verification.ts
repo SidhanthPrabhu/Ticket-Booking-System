@@ -1,7 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
-import { Client, Database, fail } from './db';
+import { Client, Database, DomainError, fail } from './db';
 import { verifyTurnstile } from './turnstile';
+import { Telemetry } from './telemetry';
 
 type Action = 'login' | 'hold';
 type TokenKind = 'challenge' | 'proof';
@@ -12,6 +13,7 @@ export interface VerificationContext {
 
 const tokenFormat =
   /^(login|hold)\.([0-9a-f-]{36})\.([0-9]{13})\.([0-9a-f]{64})\.([0-9a-f]{64})\.([0-9a-f]{64})$/;
+const dummyTurnstileKey = /^[123]x0{10,}/;
 
 @Injectable()
 export class HumanVerification {
@@ -25,35 +27,81 @@ export class HumanVerification {
   private readonly widget = URL.parse(this.widgetOrigin);
   private activeExchanges = 0;
 
-  constructor(@Inject(Database) private readonly db: Database) {
+  constructor(
+    @Inject(Database) private readonly db: Database,
+    @Optional() @Inject(Telemetry) private readonly telemetry?: Telemetry,
+  ) {
     if (!this.enabled) return;
+    const isTest = process.env.NODE_ENV === 'test';
+    const isProd = process.env.NODE_ENV === 'production';
     const database = URL.parse(process.env.DATABASE_URL ?? '')?.pathname ?? '';
+    const loopback = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(this.origin);
+
+    if (this.mode === 'mock') {
+      if (
+        !isTest ||
+        !['/ticketflow_test', '/ticketflow_m3_browser'].includes(database) ||
+        process.env.REQUEST_BUDGETS !== 'postgres' ||
+        process.env.HOLD_LIMITER === 'redis' ||
+        this.secret.length < 32 ||
+        !loopback
+      )
+        throw new Error(
+          'Mock verification requires a loopback test stack with PostgreSQL request budgets.',
+        );
+      return;
+    }
+
+    if (this.mode !== 'turnstile')
+      throw new Error('Invalid human verification mode; use off, mock, or turnstile.');
+
     if (
-      process.env.NODE_ENV !== 'test' ||
-      !['/ticketflow_test', '/ticketflow_m3_browser'].includes(database) ||
       process.env.REQUEST_BUDGETS !== 'postgres' ||
       process.env.HOLD_LIMITER === 'redis' ||
       this.secret.length < 32
     )
       throw new Error(
-        'Mock verification requires a loopback test stack with PostgreSQL request budgets.',
+        'Turnstile verification requires PostgreSQL request budgets and CSRF_SECRET.',
       );
-    const loopback = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(this.origin);
-    if (this.mode === 'mock' && loopback) return;
+
+    const parsedOrigin = URL.parse(this.origin);
+    const validKeyShape =
+      /^[A-Za-z0-9_-]{20,100}$/.test(this.siteKey) &&
+      /^[A-Za-z0-9_-]{20,100}$/.test(this.providerSecret);
+
     if (
-      this.mode !== 'turnstile' ||
-      (!loopback && !this.origin.startsWith('https://')) ||
-      URL.parse(this.origin)?.origin !== this.origin ||
+      !parsedOrigin ||
+      parsedOrigin.origin !== this.origin ||
       !this.widget ||
       this.widget.origin !== this.widgetOrigin ||
-      this.widget.hostname === URL.parse(this.origin)?.hostname ||
+      this.widget.hostname === parsedOrigin.hostname ||
+      !validKeyShape
+    )
+      throw new Error('Invalid Turnstile verification origin or key configuration.');
+
+    if (isProd) {
+      if (
+        process.env.COOKIE_SECURE !== 'true' ||
+        parsedOrigin.protocol !== 'https:' ||
+        this.widget.protocol !== 'https:' ||
+        dummyTurnstileKey.test(this.siteKey) ||
+        dummyTurnstileKey.test(this.providerSecret)
+      )
+        throw new Error(
+          'Production Turnstile requires HTTPS app/widget origins, secure cookies, and non-test keys.',
+        );
+      return;
+    }
+
+    if (
+      !isTest ||
+      !['/ticketflow_test', '/ticketflow_m3_browser'].includes(database) ||
+      (!loopback && !this.origin.startsWith('https://')) ||
       (this.widget.protocol !== 'https:' &&
         !(
           this.widget.protocol === 'http:' &&
           ['localhost', '127.0.0.1'].includes(this.widget.hostname)
-        )) ||
-      !/^[A-Za-z0-9_-]{20,100}$/.test(this.siteKey) ||
-      !/^[A-Za-z0-9_-]{20,100}$/.test(this.providerSecret)
+        ))
     )
       throw new Error('Invalid isolated human verification configuration.');
   }
@@ -85,24 +133,36 @@ export class HumanVerification {
     if (mode !== this.mode) fail(404, 'NOT_FOUND', 'Resource not found.');
     const input = body as { challenge?: unknown; token?: unknown } | null;
     const challenge = this.read('challenge', input?.challenge);
-    if (!challenge) fail(403, 'VERIFICATION_INVALID', 'Request a new verification.');
-    const actor = await authorize(challenge.action);
-    if (challenge.actor !== this.mac('actor', actor))
+    if (!challenge) {
+      this.telemetry?.recordVerification('exchange_rejected');
       fail(403, 'VERIFICATION_INVALID', 'Request a new verification.');
-    const expired = () =>
+    }
+    const actor = await authorize(challenge.action);
+    if (challenge.actor !== this.mac('actor', actor)) {
+      this.telemetry?.recordVerification('exchange_rejected');
+      fail(403, 'VERIFICATION_INVALID', 'Request a new verification.');
+    }
+    const expired = () => {
+      this.telemetry?.recordVerification('exchange_rejected');
       fail(403, 'VERIFICATION_EXPIRED', 'Verification expired. Try the original request again.');
+    };
     if (mode === 'mock') {
       await this.db.transaction(async (c) => {
         await this.db.checkpoint('verification.mockExchange', c);
         if (challenge.deadline <= (await this.time(c))) expired();
       });
+      this.telemetry?.recordVerification('exchange_ok');
       return { proof: this.sign('proof', challenge.payload) };
     }
     const token = input?.token;
-    if (typeof token !== 'string' || token.length < 1 || token.length > 2048)
+    if (typeof token !== 'string' || token.length < 1 || token.length > 2048) {
+      this.telemetry?.recordVerification('exchange_rejected');
       fail(403, 'VERIFICATION_INVALID', 'Start verification again.');
-    if (this.activeExchanges >= 4)
+    }
+    if (this.activeExchanges >= 4) {
+      this.telemetry?.recordVerification('provider_error');
       fail(503, 'VERIFICATION_UNAVAILABLE', 'Verification is busy. Try again.');
+    }
     this.activeExchanges++;
     try {
       const time = await this.db.transaction(async (c) => {
@@ -113,16 +173,27 @@ export class HumanVerification {
            VALUES ($1, $2, clock_timestamp() + interval '10 minutes') ON CONFLICT DO NOTHING`,
           [this.mac('provider-token', token), challenge.id],
         );
-        if (!reservation.rowCount) fail(403, 'VERIFICATION_INVALID', 'Start verification again.');
+        if (!reservation.rowCount) {
+          this.telemetry?.recordVerification('exchange_rejected');
+          fail(403, 'VERIFICATION_INVALID', 'Start verification again.');
+        }
         return time;
       });
-      await verifyTurnstile(this.providerSecret, token, {
-        id: challenge.id,
-        hostname: this.widget!.hostname,
-        action: challenge.action,
-        now: time,
-      });
+      try {
+        await verifyTurnstile(this.providerSecret, token, {
+          id: challenge.id,
+          hostname: this.widget!.hostname,
+          action: challenge.action,
+          now: time,
+        });
+      } catch (e) {
+        if (e instanceof DomainError && e.status === 503)
+          this.telemetry?.recordVerification('provider_error');
+        else this.telemetry?.recordVerification('exchange_rejected');
+        throw e;
+      }
       if ((await this.db.transaction((c) => this.time(c), true)) >= challenge.deadline) expired();
+      this.telemetry?.recordVerification('exchange_ok');
       return { proof: this.sign('proof', challenge.payload) };
     } finally {
       this.activeExchanges--;
@@ -153,10 +224,14 @@ export class HumanVerification {
          ON CONFLICT DO NOTHING`,
         [proof.id, new Date(proof.deadline)],
       );
-      if (used.rowCount && proof.deadline > (await this.time(c))) return;
+      if (used.rowCount && proof.deadline > (await this.time(c))) {
+        this.telemetry?.recordVerification('proof_consumed');
+        return;
+      }
     }
     const deadline = (await this.time(c)) + 120_000;
     const id = randomUUID();
+    this.telemetry?.recordVerification('challenge');
     fail(403, 'VERIFICATION_REQUIRED', 'Complete verification to continue.', {
       action,
       ...(this.mode === 'turnstile'

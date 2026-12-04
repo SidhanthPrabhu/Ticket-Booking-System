@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-m5_compose=(docker compose -f compose.m5.yaml)
+m5_compose=(docker compose --env-file .env -f infra/compose/compose.m5.yaml)
 export M5_CACHE=redis M5_LIMITER=off M5_COHORT=cache-reconnect
 # Record and verify that only Redis restarts; both API processes remain the same.
 docker inspect ticketflow-m5-api-1 ticketflow-m5-api-b-1 --format '{{.Id}}' > artifacts/m5/api-before-reconnect.ids

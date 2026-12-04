@@ -104,6 +104,8 @@ export default function Home() {
     [password, setPassword] = useState(''),
     [name, setName] = useState(''),
     [phone, setPhone] = useState('');
+  const [demoMode, setDemoMode] = useState(false),
+    [envLabel, setEnvLabel] = useState('DEMO');
   const pool = map?.pools.find((p) => p.id === poolId);
   const sync = (value: { server_now: string }) =>
     setOffset(Date.parse(value.server_now) - Date.now());
@@ -246,7 +248,16 @@ export default function Home() {
     };
   }, [catalogPath, tab]);
   useEffect(() => {
-    void Promise.all([restoreUser(), loadPromotions()]).catch((e) => setError(e.message));
+    void Promise.all([
+      restoreUser(),
+      loadPromotions(),
+      api<{ demo_mode?: boolean; environment_label?: string }>('/auth/csrf')
+        .then((meta) => {
+          if (typeof meta.demo_mode === 'boolean') setDemoMode(meta.demo_mode);
+          if (meta.environment_label) setEnvLabel(meta.environment_label);
+        })
+        .catch(() => undefined),
+    ]).catch((e) => setError(e.message));
     setUncertain(!!pending());
     const timer = setInterval(() => setTick(Date.now()), 1000);
     return () => clearInterval(timer);
@@ -320,19 +331,37 @@ export default function Home() {
     setSeats([]);
     setQuantity(1);
   }
-  async function chooseEvent(event: EventSummary) {
+  async function chooseEvent(event: EventSummary, preferredPerformanceId?: string) {
     eventTrigger.current = document.activeElement as HTMLElement;
     setSelectedEvent(event);
     setPerformance(null);
     setMap(null);
     setPerformances([]);
     setDialog('seats');
-    const e = await api<{ performances: Performance[] }>(`/events/${event.id}`);
+    const e = await api<EventSummary & { performances: Performance[] }>(`/events/${event.id}`);
+    setSelectedEvent(e);
     setPerformances(e.performances);
-    if (e.performances[0])
-      await choosePerformance(
-        e.performances.find((p) => Date.parse(p.starts_at) > Date.now()) || e.performances[0],
-      );
+    if (e.performances[0]) {
+      const target =
+        (preferredPerformanceId && e.performances.find((p) => p.id === preferredPerformanceId)) ||
+        e.performances.find((p) => Date.parse(p.starts_at) > Date.now()) ||
+        e.performances[0];
+      await choosePerformance(target);
+    }
+  }
+  async function openEventById(eventId: string, performanceId?: string) {
+    const existing = events.find((item) => item.id === eventId);
+    const placeholder: EventSummary = existing ?? {
+      id: eventId,
+      title: 'Loading show…',
+      description: '',
+      category: 'CONCERT',
+      promoted: false,
+      sponsor_name: null,
+      promotion_priority: 0,
+      version: 1,
+    };
+    await chooseEvent(placeholder, performanceId);
   }
   function acceptHold(h: HoldView) {
     setHold(h);
@@ -474,7 +503,7 @@ export default function Home() {
     <>
       <header className="header">
         <a href="/" className="brand">
-          <span className="brand-mark">t</span>ticketflow<span className="demo">LOCAL DEMO</span>
+          <span className="brand-mark">t</span>ticketflow<span className="demo">{envLabel}</span>
         </a>
         <nav aria-label="Main navigation">
           <button
@@ -544,6 +573,9 @@ export default function Home() {
           <ConciergePanel
             key={user.id}
             busy={busy}
+            onOpenEvent={(eventId, performanceId) =>
+              void task(() => openEventById(eventId, performanceId))
+            }
             onReserve={(proposal, returnFocus) =>
               void task(
                 async (proof) => {
@@ -806,7 +838,7 @@ export default function Home() {
         <footer>
           <span className="brand">ticketflow</span>
           <span>Make time for a good time.</span>
-          <span>Local demo · Payments are simulated</span>
+          <span>Payments are simulated · No real charges</span>
         </footer>
       </main>
       {verification && (
@@ -859,7 +891,33 @@ export default function Home() {
       {dialog === 'login' && !verification && (
         <Dialog title="Welcome to TicketFlow" onClose={closeDialog}>
           {messages}
-          <p>Sign in to save your place. Use a locally seeded demo account.</p>
+          <p>Sign in to reserve tickets and manage your bookings.</p>
+          {demoMode && (
+            <div className="panel" style={{ marginBottom: '1rem' }}>
+              <p className="small muted" style={{ marginTop: 0 }}>
+                Exploring the portfolio demo? Sign in immediately as the fictional buyer account.
+              </p>
+              <button
+                type="button"
+                className="primary"
+                disabled={busy}
+                onClick={() =>
+                  void task(async (proof) => {
+                    const r = await api<{ user: Profile }>('/auth/demo-buyer', {
+                      method: 'POST',
+                      body: '{}',
+                      headers: proof ? { 'X-Human-Verification': proof } : undefined,
+                    });
+                    applyUser(r.user);
+                    setPassword('');
+                    setDialog(performance ? 'seats' : null);
+                  })
+                }
+              >
+                Continue as Demo Buyer (1-click) →
+              </button>
+            </div>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();

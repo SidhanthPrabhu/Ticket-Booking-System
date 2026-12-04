@@ -44,9 +44,17 @@ export function snapshot(plan: EventPlan, observed: readonly number[]): SalesSna
   };
 }
 
-export function forecast(target: SalesSnapshot, reference: readonly ReferenceWindow[]) {
+export function forecastWithInterval(target: SalesSnapshot, reference: readonly ReferenceWindow[]) {
   const baseline = Math.min(target.remaining, target.recent);
-  if (target.remaining === 0) return { baseline, candidate: 0, fallback: false };
+  if (target.remaining === 0)
+    return {
+      baseline,
+      candidate: 0,
+      intervalMin: 0,
+      intervalMax: 0,
+      fallback: false,
+      analogues: 0,
+    };
 
   const nearest = reference
     .filter(
@@ -64,10 +72,35 @@ export function forecast(target: SalesSnapshot, reference: readonly ReferenceWin
     }))
     .sort((a, b) => a.distance - b.distance || a.match.id.localeCompare(b.match.id, 'en'))
     .slice(0, neighborCount);
-  if (nearest.length < neighborCount) return { baseline, candidate: baseline, fallback: true };
+  if (nearest.length < neighborCount)
+    return {
+      baseline,
+      candidate: baseline,
+      intervalMin: baseline,
+      intervalMax: baseline,
+      fallback: true,
+      analogues: nearest.length,
+    };
   const outcomeShares = nearest.map(({ match }) => match.outcome / match.capacity);
   outcomeShares.sort((a, b) => a - b);
   const median = outcomeShares[Math.floor(neighborCount / 2)];
   const candidate = Math.min(target.remaining, Math.round(median * target.capacity));
-  return { baseline, candidate, fallback: false };
+  const intervalMin = Math.min(target.remaining, Math.round(outcomeShares[0] * target.capacity));
+  const intervalMax = Math.min(
+    target.remaining,
+    Math.round(outcomeShares[outcomeShares.length - 1] * target.capacity),
+  );
+  return {
+    baseline,
+    candidate,
+    intervalMin,
+    intervalMax,
+    fallback: false,
+    analogues: nearest.length,
+  };
+}
+
+export function forecast(target: SalesSnapshot, reference: readonly ReferenceWindow[]) {
+  const { baseline, candidate, fallback } = forecastWithInterval(target, reference);
+  return { baseline, candidate, fallback };
 }

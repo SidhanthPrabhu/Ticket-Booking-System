@@ -44,6 +44,13 @@ export const publicProfile = (u: Row): Profile => ({
 export class Identity {
   private readonly origin = process.env.APP_ORIGIN || 'http://localhost:3000';
   private readonly secret = process.env.CSRF_SECRET || '';
+  readonly publicDemoMode = process.env.PUBLIC_DEMO_MODE === 'true';
+  readonly environmentLabel =
+    process.env.DEMO_ENVIRONMENT_LABEL ||
+    (process.env.NODE_ENV === 'production' &&
+    !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(this.origin)
+      ? 'LIVE DEMO'
+      : 'LOCAL DEMO');
   private readonly dummy = argon2.hash(random(), {
     type: argon2.argon2id,
     memoryCost: 65536,
@@ -112,7 +119,11 @@ export class Identity {
       this.cookie(res, 'tf_bootstrap', `${data}.${this.signature(data)}`, true, 600000);
     }
     this.cookie(res, 'tf_csrf', token, false);
-    return { csrf_token: token };
+    return {
+      csrf_token: token,
+      demo_mode: this.publicDemoMode,
+      environment_label: this.environmentLabel,
+    };
   }
   async validateMutation(req: Request, bootstrap = false) {
     if (req.headers.origin !== this.origin)
@@ -142,7 +153,7 @@ export class Identity {
     await this.validateMutation(req, true);
     const input = parse(loginInput, body);
     const user = await this.budgets.login(
-      req.socket.remoteAddress,
+      this.budgets.clientSource(req),
       input.email,
       async () => {
         const candidate = (await this.db.query('SELECT * FROM users WHERE email=$1', [input.email]))
@@ -167,6 +178,42 @@ export class Identity {
           admitted >= 4,
         ),
     );
+    return this.createSession(req, res, user);
+  }
+  // Opt-in one-click demo buyer sign-in for public portfolio demos.
+  // Never exposes admin access or puts passwords in browser bundles.
+  async loginDemoBuyer(req: Request, res: Response) {
+    if (!this.publicDemoMode) fail(404, 'NOT_FOUND', 'Resource not found.');
+    await this.validateMutation(req, true);
+    const demoEmail = 'buyer@example.test';
+    const user = await this.budgets.login(
+      this.budgets.clientSource(req),
+      demoEmail,
+      async () => {
+        const candidate = (
+          await this.db.query(
+            "SELECT * FROM users WHERE email=$1 AND role='BUYER' AND account_status='ACTIVE'",
+            [demoEmail],
+          )
+        ).rows[0];
+        if (!candidate) fail(401, 'UNAUTHENTICATED', 'Demo buyer account is unavailable.');
+        return candidate;
+      },
+      (c, admitted) =>
+        this.verification.require(
+          c,
+          'login',
+          {
+            actor: cookies(req).tf_bootstrap,
+            proof: req.headers['x-human-verification'],
+          },
+          demoEmail,
+          admitted >= 4,
+        ),
+    );
+    return this.createSession(req, res, user);
+  }
+  private async createSession(req: Request, res: Response, user: Row) {
     const token = random(),
       csrf = random();
     await this.db.transaction(async (c) => {

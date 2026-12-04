@@ -2,7 +2,7 @@
 # Run from repository root; .env supplies private local credentials, never printed.
 set -euo pipefail
 mkdir -p artifacts/m4 docs/testing/m4/raw
-m4_compose=(docker compose -f compose.m4.yaml)
+m4_compose=(docker compose --env-file .env -f infra/compose/compose.m4.yaml)
 if [[ "${M4_SKIP_BUILD:-0}" != 1 ]]; then
   "${m4_compose[@]}" build api > artifacts/m4/build.log 2>&1
 fi

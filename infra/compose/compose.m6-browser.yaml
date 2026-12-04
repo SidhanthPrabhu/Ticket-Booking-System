@@ -5,7 +5,7 @@ services:
     image: ticketflow:m6-retrieval
   policies:
     image: ticketflow:m6-retrieval
-    env_file: .env
+    env_file: ../../.env
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/ticketflow_m3_browser
     command: ['npm', 'run', 'policies:publish']
