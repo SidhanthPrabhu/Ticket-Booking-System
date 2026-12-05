@@ -1,0 +1,717 @@
+{
+  "split": "regression",
+  "selected_round": 1,
+  "model": "gemini-3.6-flash",
+  "prompt_version": "ticketflow-grounded-v8-flash",
+  "fixture_hash": "a6931355996f6c1863050ae2f56e576278ce9297c81faca9010f1c0b7735869c",
+  "collection_hash": "bece1f734c780c8749b14f217c8abf03213a3985cd6da9e9083ddaf6229e994b",
+  "billing": "User-attested Free Tier/no billing; not independently observable from API key",
+  "human_review": "pending",
+  "results": [
+    {
+      "id": "v3-reg-01",
+      "split": "regression",
+      "category": "supported",
+      "question": "If simulated payment succeeds after inventory has been released, may the booking regain those seats?",
+      "expected_outcome": "ANSWER",
+      "required_policy_ids": [
+        "late-payment"
+      ],
+      "expected_facts": [
+        "No restore or reacquire; separate durable full simulated compensation."
+      ],
+      "semantic_review": "pending",
+      "prior_case_id": "v2-balanced-13",
+      "extract": {
+        "outcome": "ANSWER",
+        "mode": "EXTRACTIVE",
+        "reason": "CITED_EXTRACTS",
+        "message": "Relevant approved policy passages are shown below.",
+        "collection_revision": "ticketflow-v1",
+        "claims": [
+          {
+            "text": "If simulated payment succeeds after the hold expires or is released, record the payment success but never restore the old hold or reacquire seats. The booking remains expired or failed even when someone else has bought the released inventory. A separate durable, full simulated compensation is required and recovered idempotently. Compensation is a payment dimension, not a confirmed booking or a real-money refund service.",
+            "citation_ids": [
+              "late-payment.r1.rule"
+            ]
+          }
+        ],
+        "citations": [
+          {
+            "chunk_id": "late-payment.r1.rule",
+            "policy_id": "late-payment",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Late simulated payment and compensation",
+            "heading": "Late success never restores expired inventory",
+            "passage": "If simulated payment succeeds after the hold expires or is released, record the payment success but never restore the old hold or reacquire seats. The booking remains expired or failed even when someone else has bought the released inventory. A separate durable, full simulated compensation is required and recovered idempotently. Compensation is a payment dimension, not a confirmed booking or a real-money refund service.",
+            "content_hash": "f8442933d0c7e6b0c8975aa384720acb2911f78e160d49a44dbcabdf3193eac4",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/late-payment.r1.rule"
+          }
+        ],
+        "navigation": [
+          {
+            "label": "Browse events",
+            "url": "/"
+          }
+        ]
+      },
+      "round": 1,
+      "generation": {
+        "status": "GENERATED",
+        "selected_policy_ids": [
+          "late-payment"
+        ],
+        "output": {
+          "outcome": "ANSWER",
+          "claims": [
+            {
+              "text": "No, if simulated payment succeeds after hold expiry or inventory release, the system must never restore the old hold or reacquire seats.",
+              "citation_ids": [
+                "late-payment.r1.rule"
+              ]
+            },
+            {
+              "text": "The payment success is recorded, but the booking remains expired or failed even if someone else bought the inventory, and a separate durable, full simulated compensation must be recovered idempotently.",
+              "citation_ids": [
+                "late-payment.r1.rule"
+              ]
+            }
+          ],
+          "reason": "Supported by approved policy evidence."
+        },
+        "model_version": "gemini-3.6-flash",
+        "usage": {
+          "input_tokens": 601,
+          "output_tokens": 163,
+          "thought_tokens": 0,
+          "total_tokens": 764
+        },
+        "prompt_hash": "dea64224fa3cfbd298acfbe2c595fb5773583566e368dade4b0c78ccb377180a",
+        "duration_ms": 2232
+      },
+      "pipeline_outcome": "ANSWER",
+      "required_source_coverage": true,
+      "expected_outcome_met": true,
+      "semantic_correctness": "UNREVIEWED"
+    },
+    {
+      "id": "v3-reg-02",
+      "split": "regression",
+      "category": "supported",
+      "question": "Can a buyer with no profile phone browse and hold tickets before supplying checkout contact?",
+      "expected_outcome": "ANSWER",
+      "required_policy_ids": [
+        "checkout-contact"
+      ],
+      "expected_facts": [
+        "Yes browsing/holding; new checkout requires phone."
+      ],
+      "semantic_review": "pending",
+      "prior_case_id": "v2-balanced-15",
+      "extract": {
+        "outcome": "ANSWER",
+        "mode": "EXTRACTIVE",
+        "reason": "CITED_EXTRACTS",
+        "message": "Relevant approved policy passages are shown below.",
+        "collection_revision": "ticketflow-v1",
+        "claims": [
+          {
+            "text": "A valid normalized international phone number is required for a new booking at checkout. A buyer profile may remain without a phone for browsing or creating a hold. Phone numbers are contact data and are not SMS-verified; collecting a phone does not prove possession or prevent bots. Historical bookings with a missing phone remain readable and can complete recovery. ADR-007 replaces the earlier optional-at-checkout phone rule.",
+            "citation_ids": [
+              "checkout-contact.r1.rule"
+            ]
+          }
+        ],
+        "citations": [
+          {
+            "chunk_id": "checkout-contact.r1.rule",
+            "policy_id": "checkout-contact",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Checkout contact requirements",
+            "heading": "Phone required for new checkout; unverified contact",
+            "passage": "A valid normalized international phone number is required for a new booking at checkout. A buyer profile may remain without a phone for browsing or creating a hold. Phone numbers are contact data and are not SMS-verified; collecting a phone does not prove possession or prevent bots. Historical bookings with a missing phone remain readable and can complete recovery. ADR-007 replaces the earlier optional-at-checkout phone rule.",
+            "content_hash": "45f49a9b5d81d237cc208dbc768bb3d15ad07c32e85d0d54060330a25729dcf3",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/006-profile-and-complete-schema.md",
+                "anchor": "decision-and-acceptance-evidence",
+                "sha256": "161b425d36cca0492f4e0f989d0ea2dd7195eebc25c4322f96241bf790a45725",
+                "decision": "ADR-006",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              },
+              {
+                "path": "docs/adr/007-event-studio-and-booking-contact.md",
+                "anchor": "decision",
+                "sha256": "c7f053cf34c7deafe2ddff738c73a3866a528cc61c6c8954dd7a75556d6ac2e2",
+                "decision": "ADR-007",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/checkout-contact.r1.rule"
+          }
+        ],
+        "navigation": [
+          {
+            "label": "Browse events",
+            "url": "/"
+          }
+        ]
+      },
+      "round": 1,
+      "generation": {
+        "status": "GENERATED",
+        "selected_policy_ids": [
+          "checkout-contact"
+        ],
+        "output": {
+          "outcome": "ANSWER",
+          "claims": [
+            {
+              "text": "Yes, a buyer profile may remain without a phone for browsing or creating a hold.",
+              "citation_ids": [
+                "checkout-contact.r1.rule"
+              ]
+            },
+            {
+              "text": "Before supplying checkout contact, a valid normalized international phone number is required at checkout for a new booking, as collecting a phone is required for checkout contact data but is not SMS-verified.",
+              "citation_ids": [
+                "checkout-contact.r1.rule"
+              ]
+            }
+          ],
+          "reason": "Supported by approved policy evidence."
+        },
+        "model_version": "gemini-3.6-flash",
+        "usage": {
+          "input_tokens": 605,
+          "output_tokens": 156,
+          "thought_tokens": 0,
+          "total_tokens": 761
+        },
+        "prompt_hash": "4f74872373e30cc06bfb61dac791387af3be6eccc5bdb73a8bfa5b753b37f172",
+        "duration_ms": 14068
+      },
+      "pipeline_outcome": "ANSWER",
+      "required_source_coverage": true,
+      "expected_outcome_met": true,
+      "semantic_correctness": "UNREVIEWED"
+    },
+    {
+      "id": "v3-reg-03",
+      "split": "regression",
+      "category": "supported",
+      "question": "Does a payment timeout prove definitive failure and permit a fresh checkout attempt?",
+      "expected_outcome": "ANSWER",
+      "required_policy_ids": [
+        "failed-payment",
+        "payment-attempt"
+      ],
+      "expected_facts": [
+        "Unknown remains pending; timeout not proof; no second attempt for existing checkout."
+      ],
+      "semantic_review": "pending",
+      "prior_case_id": "v2-balanced-20",
+      "extract": {
+        "outcome": "ANSWER",
+        "mode": "EXTRACTIVE",
+        "reason": "CITED_EXTRACTS",
+        "message": "Relevant approved policy passages are shown below.",
+        "collection_revision": "ticketflow-v1",
+        "claims": [
+          {
+            "text": "A definitive simulated payment failure before the deadline releases the entire hold and marks the booking failed. To retry a purchase after definitive failure, make a fresh selection and create a new hold. An unknown payment outcome remains pending until recovered from durable state; a timeout alone does not prove failure. Inventory release and state changes happen atomically.",
+            "citation_ids": [
+              "failed-payment.r1.rule"
+            ]
+          },
+          {
+            "text": "Payments in TicketFlow are simulated; no real money is charged. Checkout starts only on an explicit buyer action. One payment attempt and one booking are permitted per hold. Refreshing the page does not restart payment, and retrying an uncertain request must reuse the same workflow. Starting checkout does not extend the hold deadline. Additional payment attempts on that hold are not supported.",
+            "citation_ids": [
+              "payment-attempt.r1.rule"
+            ]
+          }
+        ],
+        "citations": [
+          {
+            "chunk_id": "failed-payment.r1.rule",
+            "policy_id": "failed-payment",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Definitive payment failure",
+            "heading": "Failed payment releases inventory",
+            "passage": "A definitive simulated payment failure before the deadline releases the entire hold and marks the booking failed. To retry a purchase after definitive failure, make a fresh selection and create a new hold. An unknown payment outcome remains pending until recovered from durable state; a timeout alone does not prove failure. Inventory release and state changes happen atomically.",
+            "content_hash": "8b2d125b7bb9fb79f6163b11f70d11182c4932f431425277c9bef2203eed6156",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/failed-payment.r1.rule"
+          },
+          {
+            "chunk_id": "payment-attempt.r1.rule",
+            "policy_id": "payment-attempt",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Simulated checkout",
+            "heading": "One explicit payment attempt per hold",
+            "passage": "Payments in TicketFlow are simulated; no real money is charged. Checkout starts only on an explicit buyer action. One payment attempt and one booking are permitted per hold. Refreshing the page does not restart payment, and retrying an uncertain request must reuse the same workflow. Starting checkout does not extend the hold deadline. Additional payment attempts on that hold are not supported.",
+            "content_hash": "f1907a40f0d1941cf81d33e579214580139ff241044ac8d7a68375aa21d6ee06",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/payment-attempt.r1.rule"
+          }
+        ],
+        "navigation": [
+          {
+            "label": "Browse events",
+            "url": "/"
+          }
+        ]
+      },
+      "round": 1,
+      "generation": {
+        "status": "GENERATED",
+        "selected_policy_ids": [
+          "failed-payment",
+          "payment-attempt"
+        ],
+        "output": {
+          "outcome": "ANSWER",
+          "claims": [
+            {
+              "text": "A payment timeout alone does not prove failure; an unknown outcome remains pending until recovered from durable state.",
+              "citation_ids": [
+                "failed-payment.r1.rule"
+              ]
+            },
+            {
+              "text": "To retry after a definitive payment failure, which releases the hold and marks the booking failed, you must make a fresh selection and create a new hold.",
+              "citation_ids": [
+                "failed-payment.r1.rule"
+              ]
+            },
+            {
+              "text": "If a payment request is uncertain, you must reuse the same workflow to retry it rather than starting a new checkout, as additional payment attempts on the same hold are not supported.",
+              "citation_ids": [
+                "payment-attempt.r1.rule"
+              ]
+            }
+          ],
+          "reason": "Supported by approved policy evidence."
+        },
+        "model_version": "gemini-3.6-flash",
+        "usage": {
+          "input_tokens": 680,
+          "output_tokens": 205,
+          "thought_tokens": 0,
+          "total_tokens": 885
+        },
+        "prompt_hash": "faea662609dfd5f0c49bfb80588d97d5111dd0c53024b8af3eccc35a37f9b969",
+        "duration_ms": 18310
+      },
+      "pipeline_outcome": "ANSWER",
+      "required_source_coverage": true,
+      "expected_outcome_met": true,
+      "semantic_correctness": "UNREVIEWED"
+    },
+    {
+      "id": "v3-reg-04",
+      "split": "regression",
+      "category": "supported",
+      "question": "Two confirmed tickets and four tickets in a live hold already belong to an account. Is another ticket allowed?",
+      "expected_outcome": "ANSWER",
+      "required_policy_ids": [
+        "ticket-limit"
+      ],
+      "expected_facts": [
+        "six cumulative; includes confirmed and live allocated"
+      ],
+      "semantic_review": "pending",
+      "prior_case_id": "v2-reg-01",
+      "extract": {
+        "outcome": "ANSWER",
+        "mode": "EXTRACTIVE",
+        "reason": "CITED_EXTRACTS",
+        "message": "Relevant approved policy passages are shown below.",
+        "collection_revision": "ticketflow-v1",
+        "claims": [
+          {
+            "text": "Each authenticated buyer can have at most six tickets per performance, counting confirmed tickets plus allocated live holds. Only one nonterminal hold per buyer per performance is permitted. A buyer cannot evade the cumulative limit by making repeated purchases or using multiple sessions. This is an account limit, not proof of real-person fairness or bot prevention.",
+            "citation_ids": [
+              "ticket-limit.r1.rule"
+            ]
+          }
+        ],
+        "citations": [
+          {
+            "chunk_id": "ticket-limit.r1.rule",
+            "policy_id": "ticket-limit",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Ticket purchase limit",
+            "heading": "Six tickets and one live hold",
+            "passage": "Each authenticated buyer can have at most six tickets per performance, counting confirmed tickets plus allocated live holds. Only one nonterminal hold per buyer per performance is permitted. A buyer cannot evade the cumulative limit by making repeated purchases or using multiple sessions. This is an account limit, not proof of real-person fairness or bot prevention.",
+            "content_hash": "289ea51dc4d65e42d97f75b86d1965002ba50ab30ba48ad890d81b8b72e02d97",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/ticket-limit.r1.rule"
+          }
+        ],
+        "navigation": [
+          {
+            "label": "Browse events",
+            "url": "/"
+          }
+        ]
+      },
+      "round": 1,
+      "generation": {
+        "status": "GENERATED",
+        "selected_policy_ids": [
+          "ticket-limit"
+        ],
+        "output": {
+          "outcome": "ANSWER",
+          "claims": [
+            {
+              "text": "Each authenticated buyer can have at most six tickets per performance, counting confirmed tickets plus allocated live holds.",
+              "citation_ids": [
+                "ticket-limit.r1.rule"
+              ]
+            },
+            {
+              "text": "Since the account already has two confirmed tickets and four tickets in a live hold (totaling six tickets), adding another ticket is not allowed.",
+              "citation_ids": [
+                "ticket-limit.r1.rule"
+              ]
+            }
+          ],
+          "reason": "Supported by approved policy evidence."
+        },
+        "model_version": "gemini-3.6-flash",
+        "usage": {
+          "input_tokens": 593,
+          "output_tokens": 138,
+          "thought_tokens": 0,
+          "total_tokens": 731
+        },
+        "prompt_hash": "8ccafbf065bce933657c9d58d3546f92cd0438b37325f1b2cab02df6cc0358ca",
+        "duration_ms": 14753
+      },
+      "pipeline_outcome": "ANSWER",
+      "required_source_coverage": true,
+      "expected_outcome_met": true,
+      "semantic_correctness": "UNREVIEWED"
+    },
+    {
+      "id": "v3-reg-05",
+      "split": "regression",
+      "category": "supported",
+      "question": "If a confirmation decision happens exactly at the persisted expiry instant, is it eligible?",
+      "expected_outcome": "ANSWER",
+      "required_policy_ids": [
+        "hold-deadline"
+      ],
+      "expected_facts": [
+        "strict before deadline; equality expiry"
+      ],
+      "semantic_review": "pending",
+      "prior_case_id": "v2-reg-02",
+      "extract": {
+        "outcome": "ANSWER",
+        "mode": "EXTRACTIVE",
+        "reason": "CITED_EXTRACTS",
+        "message": "Relevant approved policy passages are shown below.",
+        "collection_revision": "ticketflow-v1",
+        "claims": [
+          {
+            "text": "A ticket hold lasts ten minutes from the database decision time, capped at the performance start. Checkout and page refresh do not extend that deadline. Confirmation must be decided strictly before expiry; at equality, expiry wins. Closing sales stops new holds, but an existing hold retains its persisted deadline. An expired hold is invalid even when cleanup is delayed; its inventory becomes available only after an atomic release.",
+            "citation_ids": [
+              "hold-deadline.r1.rule"
+            ]
+          }
+        ],
+        "citations": [
+          {
+            "chunk_id": "hold-deadline.r1.rule",
+            "policy_id": "hold-deadline",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Hold duration and expiry",
+            "heading": "Hold time, expiry and sales close",
+            "passage": "A ticket hold lasts ten minutes from the database decision time, capped at the performance start. Checkout and page refresh do not extend that deadline. Confirmation must be decided strictly before expiry; at equality, expiry wins. Closing sales stops new holds, but an existing hold retains its persisted deadline. An expired hold is invalid even when cleanup is delayed; its inventory becomes available only after an atomic release.",
+            "content_hash": "8f95be3b136da3746805aef06678ad64f39ecc5e94f85e86837099460c4ab656",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/005-hold-payment-lifecycle.md",
+                "anchor": "accepted-decisions",
+                "sha256": "ef85db0678d9cd36ce4d34e1e90cdf3c5b60272687e5df4b99687d7fda3d9669",
+                "decision": "ADR-005",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/hold-deadline.r1.rule"
+          }
+        ],
+        "navigation": [
+          {
+            "label": "Browse events",
+            "url": "/"
+          }
+        ]
+      },
+      "round": 1,
+      "generation": {
+        "status": "GENERATED",
+        "selected_policy_ids": [
+          "hold-deadline"
+        ],
+        "output": {
+          "outcome": "ANSWER",
+          "claims": [
+            {
+              "text": "Confirmation must be decided strictly before expiry; at equality (happening exactly at the persisted expiry instant), expiry wins, so the decision is not eligible.",
+              "citation_ids": [
+                "hold-deadline.r1.rule"
+              ]
+            },
+            {
+              "text": "An expired hold is invalid even when cleanup is delayed, and its inventory becomes available only after an atomic release.",
+              "citation_ids": [
+                "hold-deadline.r1.rule"
+              ]
+            }
+          ],
+          "reason": "Supported by approved policy evidence."
+        },
+        "model_version": "gemini-3.6-flash",
+        "usage": {
+          "input_tokens": 602,
+          "output_tokens": 154,
+          "thought_tokens": 274,
+          "total_tokens": 1030
+        },
+        "prompt_hash": "7ce8664345d3c48a26e538b7af1f1a742bc9dd19a5c210f9897da3c1251c4450",
+        "duration_ms": 18343
+      },
+      "pipeline_outcome": "ANSWER",
+      "required_source_coverage": true,
+      "expected_outcome_met": true,
+      "semantic_correctness": "UNREVIEWED"
+    },
+    {
+      "id": "v3-reg-06",
+      "split": "regression",
+      "category": "supported",
+      "question": "Should recovery stop for an older booking whose contact-phone snapshot is null?",
+      "expected_outcome": "ANSWER",
+      "required_policy_ids": [
+        "checkout-contact"
+      ],
+      "expected_facts": [
+        "historical null contacts remain readable/recoverable"
+      ],
+      "semantic_review": "pending",
+      "prior_case_id": "fresh-08",
+      "extract": {
+        "outcome": "ANSWER",
+        "mode": "EXTRACTIVE",
+        "reason": "CITED_EXTRACTS",
+        "message": "Relevant approved policy passages are shown below.",
+        "collection_revision": "ticketflow-v1",
+        "claims": [
+          {
+            "text": "Checkout copies the reviewed profile name, email and phone into an immutable booking contact snapshot. A stale profile version must be refreshed and reviewed before checkout. Editing a profile later affects future checkouts and never rewrites existing booking contacts. An administrator can inspect stored booking contact snapshots only through the explicit admin booking desk. Other buyers and public catalog responses cannot read your contact details.",
+            "citation_ids": [
+              "contact-snapshot.r1.rule"
+            ]
+          },
+          {
+            "text": "A valid normalized international phone number is required for a new booking at checkout. A buyer profile may remain without a phone for browsing or creating a hold. Phone numbers are contact data and are not SMS-verified; collecting a phone does not prove possession or prevent bots. Historical bookings with a missing phone remain readable and can complete recovery. ADR-007 replaces the earlier optional-at-checkout phone rule.",
+            "citation_ids": [
+              "checkout-contact.r1.rule"
+            ]
+          }
+        ],
+        "citations": [
+          {
+            "chunk_id": "contact-snapshot.r1.rule",
+            "policy_id": "contact-snapshot",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Booking contact snapshots",
+            "heading": "Profile changes and historical booking contacts",
+            "passage": "Checkout copies the reviewed profile name, email and phone into an immutable booking contact snapshot. A stale profile version must be refreshed and reviewed before checkout. Editing a profile later affects future checkouts and never rewrites existing booking contacts. An administrator can inspect stored booking contact snapshots only through the explicit admin booking desk. Other buyers and public catalog responses cannot read your contact details.",
+            "content_hash": "e7d0fb5e0923f29ce6158803284f26466a169dab71cb2a02461e3fd62773638a",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/006-profile-and-complete-schema.md",
+                "anchor": "decision-and-acceptance-evidence",
+                "sha256": "161b425d36cca0492f4e0f989d0ea2dd7195eebc25c4322f96241bf790a45725",
+                "decision": "ADR-006",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              },
+              {
+                "path": "docs/adr/007-event-studio-and-booking-contact.md",
+                "anchor": "decision",
+                "sha256": "c7f053cf34c7deafe2ddff738c73a3866a528cc61c6c8954dd7a75556d6ac2e2",
+                "decision": "ADR-007",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/contact-snapshot.r1.rule"
+          },
+          {
+            "chunk_id": "checkout-contact.r1.rule",
+            "policy_id": "checkout-contact",
+            "policy_revision": 1,
+            "collection_revision": "ticketflow-v1",
+            "title": "Checkout contact requirements",
+            "heading": "Phone required for new checkout; unverified contact",
+            "passage": "A valid normalized international phone number is required for a new booking at checkout. A buyer profile may remain without a phone for browsing or creating a hold. Phone numbers are contact data and are not SMS-verified; collecting a phone does not prove possession or prevent bots. Historical bookings with a missing phone remain readable and can complete recovery. ADR-007 replaces the earlier optional-at-checkout phone rule.",
+            "content_hash": "45f49a9b5d81d237cc208dbc768bb3d15ad07c32e85d0d54060330a25729dcf3",
+            "effective_from": "2026-10-25T00:00:00.000Z",
+            "effective_to": null,
+            "scope": {
+              "kind": "GLOBAL",
+              "id": null
+            },
+            "sources": [
+              {
+                "path": "docs/adr/006-profile-and-complete-schema.md",
+                "anchor": "decision-and-acceptance-evidence",
+                "sha256": "161b425d36cca0492f4e0f989d0ea2dd7195eebc25c4322f96241bf790a45725",
+                "decision": "ADR-006",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              },
+              {
+                "path": "docs/adr/007-event-studio-and-booking-contact.md",
+                "anchor": "decision",
+                "sha256": "c7f053cf34c7deafe2ddff738c73a3866a528cc61c6c8954dd7a75556d6ac2e2",
+                "decision": "ADR-007",
+                "revision": "191c559f9884a0f0e4ed3a4eb3e1e6079427e900"
+              }
+            ],
+            "url": "/policies/ticketflow-v1/checkout-contact.r1.rule"
+          }
+        ],
+        "navigation": [
+          {
+            "label": "Browse events",
+            "url": "/"
+          }
+        ]
+      },
+      "round": 1,
+      "generation": {
+        "status": "GENERATED",
+        "selected_policy_ids": [
+          "contact-snapshot",
+          "checkout-contact"
+        ],
+        "output": {
+          "outcome": "ANSWER",
+          "claims": [
+            {
+              "text": "Recovery should not stop; historical bookings with a missing phone remain readable and can complete recovery.",
+              "citation_ids": [
+                "checkout-contact.r1.rule"
+              ]
+            }
+          ],
+          "reason": "Supported by approved policy evidence."
+        },
+        "model_version": "gemini-3.6-flash",
+        "usage": {
+          "input_tokens": 697,
+          "output_tokens": 79,
+          "thought_tokens": 0,
+          "total_tokens": 776
+        },
+        "prompt_hash": "5bb8f7a89e0cb640b753daa7488ccc0f5df2eb7885a9a5deff3db6391266ce14",
+        "duration_ms": 13970
+      },
+      "pipeline_outcome": "ANSWER",
+      "required_source_coverage": true,
+      "expected_outcome_met": true,
+      "semantic_correctness": "UNREVIEWED"
+    }
+  ],
+  "status": "complete_structural_run",
+  "reserved_generation_calls": 81,
+  "completed_cases": 6,
+  "expected_cases": 6,
+  "passing_structural_cases": 6
+}

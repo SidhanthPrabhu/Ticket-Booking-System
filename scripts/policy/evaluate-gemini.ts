@@ -12,16 +12,29 @@ import { canonical, sha256 } from '../../apps/api/src/policy-artifacts';
 async function main() {
   const split = process.argv[2],
     free = process.argv.includes('--free-tier-confirmed');
+  const v8 = process.argv.includes('--v8');
   const v7 = process.argv.includes('--v7');
   const reviewEach = v7 || process.argv.includes('--review-each');
-  if (reviewEach && !v7) throw new Error('REVIEW_EACH_REQUIRES_V7');
-  const v6 = process.argv.includes('--v6') || v7;
+  if (reviewEach && !v7 && !v8) throw new Error('REVIEW_EACH_REQUIRES_V7');
+  const v6 = process.argv.includes('--v6') || v7 || v8;
   const v5 = process.argv.includes('--v5') || v6;
   const v4 = process.argv.includes('--v4');
   const qualified = process.argv.includes('--qualified');
   if (qualified && !v4) throw new Error('QUALIFIED_REQUIRES_V4');
   const v3 = process.argv.includes('--v3') || v4 || v5;
-  const version = v7 ? 'v7' : v6 ? 'v6' : v5 ? 'v5' : v4 ? (qualified ? 'v4q' : 'v4') : 'v3';
+  const version = v8
+    ? 'v8'
+    : v7
+      ? 'v7'
+      : v6
+        ? 'v6'
+        : v5
+          ? 'v5'
+          : v4
+            ? qualified
+              ? 'v4q'
+              : 'v4'
+            : 'v3';
   const roundArg = process.argv.find((a) => a.startsWith('--round='));
   const selectedRound = roundArg ? Number(roundArg.slice(8)) : 1;
   if (
@@ -177,11 +190,13 @@ async function main() {
             count >= (new Date().toISOString().slice(0, 10) === '2026-11-07' ? 101 : 100) ||
             (v3 &&
               ledger.attempts.filter((a) =>
-                v5
-                  ? a.prompt_phase.startsWith('v5-') ||
-                    a.prompt_phase.startsWith('v6-') ||
-                    a.prompt_phase.startsWith('v7-')
-                  : a.prompt_phase.startsWith(v4 ? 'v4-' : 'v3-'),
+                v8
+                  ? a.prompt_phase.startsWith('v8-')
+                  : v5
+                    ? a.prompt_phase.startsWith('v5-') ||
+                      a.prompt_phase.startsWith('v6-') ||
+                      a.prompt_phase.startsWith('v7-')
+                    : a.prompt_phase.startsWith(v4 ? 'v4-' : 'v3-'),
               ).length >= 96)
           )
             throw new Error('CALL_LIMIT');

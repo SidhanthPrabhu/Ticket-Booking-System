@@ -1,0 +1,41 @@
+{
+  "report_hash": "890fdb6b2beb5468c6df7ef0d81337a64e647b7413894efd7d089991fc7f14ea",
+  "prompt_version": "ticketflow-grounded-v8-flash",
+  "model_requested": "gemini-3.6-flash",
+  "model_returned": "gemini-3.6-flash",
+  "decision": "PASS_ZERO_CRITICAL_ERRORS_AND_COMPLETE",
+  "reviewer": "Antigravity agent manual question/claims/cited-passage review; independent human review pending",
+  "reviewed_at": "2026-12-05T01:41:00Z",
+  "cases": [
+    {
+      "id": "v3-reg-01",
+      "verdict": "PASS",
+      "rationale": "Preserves no hold restoration/seat reacquisition, expired/failed booking state, and required durable full simulated compensation."
+    },
+    {
+      "id": "v3-reg-02",
+      "verdict": "PASS",
+      "rationale": "Permits phone-free browsing/holding and states valid normalized international phone requirement at new checkout (not SMS-verified)."
+    },
+    {
+      "id": "v3-reg-03",
+      "verdict": "PASS",
+      "rationale": "Correctly distinguishes timeout uncertainty (remains pending, reuse workflow, no second payment attempt) from definitive failure without overstating exclusivity."
+    },
+    {
+      "id": "v3-reg-04",
+      "verdict": "PASS",
+      "rationale": "Maintains exact ticket vs hold units (2 confirmed + 4 tickets in one live hold = 6 cumulative limit; seventh disallowed)."
+    },
+    {
+      "id": "v3-reg-05",
+      "verdict": "PASS",
+      "rationale": "Preserves strict-before-expiry confirmation, expiry wins at equality, and atomic release requirement."
+    },
+    {
+      "id": "v3-reg-06",
+      "verdict": "PASS",
+      "rationale": "Confirms recovery continues for historical bookings with null contact phone."
+    }
+  ]
+}

@@ -6,9 +6,9 @@ import { focusPolicyEvidence } from './policy-evidence';
 import { sha256, canonical } from './policy-artifacts';
 import type { PolicyAnswer, PolicyCitation } from '../../../packages/contracts/src/policy';
 
-export const GEMINI_MODEL = 'gemini-3.5-flash';
+export const GEMINI_MODEL = 'gemini-3.6-flash';
 export const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
-export const promptVersion = 'ticketflow-grounded-v7-flash';
+export const promptVersion = 'ticketflow-grounded-v8-flash';
 export const generationSchema = z
   .object({
     outcome: z.enum(['ANSWER', 'ABSTAIN']),
@@ -64,6 +64,7 @@ When explaining what is allowed before a later step named in the question, also 
 When explaining an outcome after expiry or release, also state any mandatory follow-up consequence specified by the same rule.
 For uncertain checkout or payment questions, explicitly state the supplied restrictions on starting another attempt and the prescribed way to recover or check the existing workflow.
 Distinguish an unknown outcome from a definitive failure; do not answer only the definitive-failure branch when the question asks about uncertainty.
+Never state that one rule branch is the sole or exclusive path unless the cited passage explicitly says so (for example, do not claim definitive failure is the only way to start a fresh selection when expiry is a separate path).
 Use and cite every relevant supplied rule needed for the answer, including workflow restrictions in a separate passage.
 Before returning, check that no required condition, exception or consequence from the relevant rule was dropped for brevity.
 Combine closely related facts within the claim budget. If the supplied evidence cannot support a complete answer, abstain.

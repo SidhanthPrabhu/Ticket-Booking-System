@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-05",
+  "prompt_version": "ticketflow-grounded-v8-flash",
+  "model_requested": "gemini-3.6-flash",
+  "model_returned": "gemini-3.6-flash",
+  "rubric": "User-approved question-relevant qualifications; frozen before this phase",
+  "fixture_hash": "a6931355996f6c1863050ae2f56e576278ce9297c81faca9010f1c0b7735869c",
+  "collection_hash": "bece1f734c780c8749b14f217c8abf03213a3985cd6da9e9083ddaf6229e994b",
+  "regressions_planned": 6,
+  "regressions_executed": 6,
+  "regressions_structural_and_agent_pass": 6,
+  "round1_planned": 60,
+  "round1_executed": 35,
+  "round1_structural_and_agent_pass": 34,
+  "round1_generated_answers_pass": 14,
+  "round1_local_boundaries_pass": 20,
+  "round1_provider_failures": 1,
+  "round1_false_abstentions": 0,
+  "round1_critical_semantic_errors_agent_review": 0,
+  "stop_case_id": "v3-fresh-35",
+  "stop_status": "stopped_on_provider_failure",
+  "stop_reason": "QUOTA_EXHAUSTED",
+  "stop_http_status": 429,
+  "complete_rounds": 0,
+  "later_rounds_run": 0,
+  "new_calls_this_phase": 21,
+  "lifetime_calls": 96,
+  "usage_regression": {
+    "input_tokens": 3778,
+    "output_tokens": 895,
+    "thought_tokens": 274,
+    "total_tokens": 4947
+  },
+  "usage_balanced_round1": {
+    "input_tokens": 8675,
+    "output_tokens": 1772,
+    "thought_tokens": 272,
+    "total_tokens": 10719
+  },
+  "usage_combined": {
+    "input_tokens": 12453,
+    "output_tokens": 2667,
+    "thought_tokens": 546,
+    "total_tokens": 15666
+  },
+  "http_failures": 1,
+  "retries": 0,
+  "paid_fallback": false,
+  "acceptance": "INCOMPLETE_STOPPED_ON_PROVIDER_QUOTA",
+  "independent_human_review": "pending",
+  "buyer_generation_default": "off"
+}

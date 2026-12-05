@@ -11,20 +11,25 @@ async function main() {
     new URL(process.env.DATABASE_URL ?? '').pathname !== '/ticketflow_test'
   )
     throw new Error('DISPOSABLE_DB_REQUIRED');
-  const v7 = process.argv.includes('--v7');
+  const v8 = process.argv.includes('--v8');
+  const v7 = process.argv.includes('--v7') || v8;
   const v6 = process.argv.includes('--v6') || v7;
   const v5 = process.argv.includes('--v5') || v6;
   const v4 = process.argv.includes('--v4');
   const v3 = process.argv.includes('--v3') || v4 || v5;
-  const version = v6
-    ? 'v6'
-    : v5
-      ? 'v5'
-      : v4
-        ? process.argv.includes('--qualified')
-          ? 'v4q'
-          : 'v4'
-        : 'v3';
+  const version = v8
+    ? 'v8'
+    : v7
+      ? 'v7'
+      : v6
+        ? 'v6'
+        : v5
+          ? 'v5'
+          : v4
+            ? process.argv.includes('--qualified')
+              ? 'v4q'
+              : 'v4'
+            : 'v3';
   const variant = process.argv.includes('--v2');
   const root = resolve(__dirname, '../..'),
     fixture = JSON.parse(

@@ -34,7 +34,7 @@ The findings below were encountered during M1 design/review and repository setup
 | H-022 | 2026-10-25 | M6 | Docker/WSL memory is too tight for the approved 4B model plus app/context | Model execution deferred by user | 3.5 GiB total/12 CPUs, no NVIDIA runtime; user chose retrieval now/model evaluation pending |
 | H-023 | 2026-10-25 | M6 retrieval | Nullable historical flag and overbroad instruction filter produced incorrect metadata/false refusals | Corrected — PostgreSQL regressions/replay verified | [Initial failures, preserved sources and corrected checks](testing/m6-policy-retrieval.md) |
 | H-024 | 2026-10-25 | M6 Gemini setup | API-key/model access cannot establish billing linkage or quota | Boundary documented — user attestation, bounded calls | [ADR-009](adr/009-gemini-free-tier-evaluation.md) |
-| H-025 | 2026-10-25 | M6 Gemini evaluation | Valid citations did not prevent ticket/hold unit drift; later attempt failed with opaque diagnostics | Open — buyer generation not enabled; diagnostics improved locally | [Partial live evidence](testing/m6-gemini-evaluation.md) |
+| H-025 | 2026-10-25 | M6 Gemini evaluation | Valid citations did not prevent ticket/hold unit drift; later runs hit quota/503 or semantic issues | Open — V8 passed 20/20 live calls before HTTP 429 (20 RPD); buyer synthesis stays `off` by default | [V1](testing/m6-gemini-evaluation.md), [V4](testing/m6-gemini-v4-evaluation.md), [V8](testing/m6-gemini-v8-evaluation.md) |
 | H-032 | 2026-12-04 | M1–M8 hardening | Dependency audit drift (`cross-spawn` critical, `next` 7 moderate) and slim multi-stage runtime path mismatches (`worker` forecast path, `policies:publish` ADR provenance) | Resolved — audit, 205 Jest tests, and 20 Chromium flows verified | Patched `next@16.5.0`, `node-pg-migrate@9.0.1`, `cross-spawn@7.1.2` (`npm audit --omit=dev`: 0 vulnerabilities); compiled `db/scripts` + `next.config.mjs` + `docs/adr` in slim runtime image (`1.45 GB → 1.02 GB`); [journal](journal/2026-12-04.md) |
 
 ## H-016: Reconciliation exceeded its bounded timeout at baseline scale
@@ -280,6 +280,8 @@ H-026 — 2026-11-07: incidental lexical matches could return unrelated source p
 
 
 M6 close — 2026-11-07: H-026 source-backed irrelevant-evidence issue is corrected and covered by final 177 regressions, 13 browser flows and inspected 120-case replay. H-025 free-form model reliability/semantic review remains deferred and unaccepted under the explicit user-approved source-backed M6 completion scope; it is not marked technically solved. M6 is complete in the revised scope. No M7 or bot implementation.
+
+H-025 V8 live update — 2026-12-05: explicit `gemini-3.6-flash` (`ticketflow-grounded-v8-flash`) passed 6/6 regressions (resolving the V7 `v3-reg-03` exclusivity wording) and 34/34 completed balanced Round 1 cases (14/14 generated answers including prior V4q false-abstention `v3-fresh-05`, plus 20/20 local boundaries; 0 critical errors in agent review, independent human review pending). Stopped fail-closed on the 21st UTC-day call (`v3-fresh-35`, lifetime ledger 96/500) with HTTP 429 `QUOTA_EXHAUSTED` (20 RPD Free Tier cap). Zero retries, zero spending; `0/3` complete broader rounds; buyer `POLICY_SYNTHESIS` stays `off` by default. [V8 evidence](testing/m6-gemini-v8-evaluation.md).
 
 ## H-027: M7 checkout fixture read the wrong attempt field
 
