@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "buildCommand": "npm run build --prefix ../.. -w @ticketflow/contracts && npm run build",
+  "installCommand": "cd ../.. && npm ci",
+  "buildCommand": "cd ../.. && npm run build -w @ticketflow/contracts && npm run build -w @ticketflow/web",
   "outputDirectory": ".next"
 }
