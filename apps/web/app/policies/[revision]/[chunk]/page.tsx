@@ -16,10 +16,10 @@ export default async function PolicyPassage({
     );
   let record: { citation: PolicyCitation; historical: boolean } | null = null;
   try {
-    const response = await fetch(
-      `${process.env.API_INTERNAL_URL || 'http://api:3001'}/api/v1/policies/${revision}/${chunk}`,
-      { cache: 'no-store' },
-    );
+    const apiBase = (process.env.API_INTERNAL_URL || 'http://api:3001').replace(/\/+$/, '');
+    const response = await fetch(`${apiBase}/api/v1/policies/${revision}/${chunk}`, {
+      cache: 'no-store',
+    });
     if (response.ok) record = await response.json();
   } catch {
     /* No secrets or raw requests in rendering errors. */

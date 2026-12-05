@@ -304,3 +304,15 @@ The verification dialog did not expose its instructions as its accessible descri
 ## H-031: Synthetic sales and stock limits constrain forecasting evidence
 
 TicketFlow's existing seeds and load tests model booking behavior and provide no representative market history. M8 uses a declared fictional generator. Forecasting confirmed sales treats a sold-out window as zero even when unmet demand could be high. The report includes results with stock at the cutoff and a separate sales shift test. The candidate improved holdout average error but lost to the trailing-week baseline under the shift. This supports an organizer comparison view and a fresh evaluation gate for live forecasting. [M8 results](testing/m8-forecasting.md#results)
+
+## H-032: Vercel Root Directory build required explicit Next.js workspace dependencies
+
+When importing the monorepo on Vercel with `Root Directory = apps/web`, Vercel inspects `apps/web/package.json` for `next` before installing workspace dependencies hoisted to the root `package.json`. Added explicit `next`, `react`, and `react-dom` entries to `apps/web/package.json`, synced `package-lock.json`, and added `"installCommand": "cd ../.. && npm ci"` and root-scoped `buildCommand` to `apps/web/vercel.json`. Verified with `npm ci`, `npm run build`, `docker build`, and a clean `46s` Vercel production deploy.
+
+## H-033: Render Free card-verification hold and fail-closed Turnstile origin validation
+
+Render's anti-abuse check placed a temporary \$1.00 USD (~₹93 INR) debit-card authorization hold during Blueprint setup even though the workspace and service remain on Free (\$0.00 invoiced); the uncaptured hold reverses via the bank. On initial container boot, `HumanVerification` failed closed with `Invalid Turnstile verification origin or key configuration.` until `APP_ORIGIN`, `TURNSTILE_WIDGET_ORIGIN`, and Turnstile keys were entered as exact bare `https://` origins without trailing slashes or whitespace.
+
+## H-034: Trailing slash on `API_INTERNAL_URL` broke SSR policy provenance links
+
+While `apps/web/app/api/[...path]/route.ts` stripped trailing slashes from `API_INTERNAL_URL`, `apps/web/app/policies/[revision]/[chunk]/page.tsx` concatenated `${API_INTERNAL_URL}/api/v1/policies/...` directly, turning a trailing slash into `//api/v1/policies/...` (HTTP `404` → `Policy passage unavailable`). Normalized `API_INTERNAL_URL` with `.replace(/\/+$/, '')` in `page.tsx` and removed the trailing slash in Vercel settings; live `/policies/ticketflow-v1/hold-deadline.r1.rule` now returns `200 OK`. [M9 release evidence](testing/m9-release-evidence.md)

@@ -1,8 +1,11 @@
 # TicketFlow
 
 [![CI](https://github.com/SidhanthPrabhu/Ticket-Booking-System/actions/workflows/ci.yml/badge.svg)](https://github.com/SidhanthPrabhu/Ticket-Booking-System/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel%20%2B%20Render%20%2B%20Supabase-0f766e)](https://ticketflow-demo-flame.vercel.app)
 
 **A PostgreSQL-authoritative event ticketing platform engineered for transactional correctness, deterministic concurrency/crash recovery, measured scaling, abuse defense, and grounded policy retrieval.**
+
+> **Live Portfolio Demo:** **[https://ticketflow-demo-flame.vercel.app](https://ticketflow-demo-flame.vercel.app)** — Click **Sign in → Demo Buyer** for 1-click access (simulated payments only, no real charges). Hosted on a zero-spend free tier (Vercel Hobby + Render Free + Supabase Free + Cloudflare Turnstile Free); the first request after 15 minutes of inactivity may take ~45–60s to wake the Render API container. [M9 Release Evidence](docs/testing/m9-release-evidence.md)
 
 TicketFlow models real-world ticket booking invariants end-to-end: atomic numbered-seat & standing holds, database-authoritative 10-minute deadlines, one-attempt idempotent checkout, asynchronous settlement with late-success compensation, multi-instance load & Redis benchmarking, cross-origin sandboxed Cloudflare Turnstile verification, versioned cited policy Q&A, and a 7-day sales forecasting workbench.
 

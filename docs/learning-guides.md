@@ -334,7 +334,7 @@ Reuse the checked primary articles/guides above. Checkpoint: trace an unknown um
 
 ## M9 hosted release preparation — Option A (Vercel + Render + Supabase), 2026-12-05
 
-Project coverage: **M9 preparation & local adapters (Phases 1–3); live hosted deployment and Turnstile rollout gate (Phases 4–6) remain pending.** Suggested reading order: reverse-proxy IP trust → managed PostgreSQL pooling/TLS → container spin-down & worker recovery → cross-origin Turnstile isolation. Primary documentation below was checked on 2026-12-05. No books or inferred personal study/mastery.
+Project coverage: **M9 complete (Phases 1–6) under Option A ([release evidence](testing/m9-release-evidence.md)).** Suggested reading order: reverse-proxy IP trust → managed PostgreSQL pooling/TLS → container spin-down & worker recovery → cross-origin Turnstile isolation. Primary documentation below was checked on 2026-12-05. No books or inferred personal study/mastery.
 
 | Concept | Resource and format | Focus | TicketFlow checkpoint |
 | --- | --- | --- | --- |

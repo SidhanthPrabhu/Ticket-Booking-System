@@ -1,6 +1,6 @@
 # M9 Hosted Release Plan & Runbook (Option A — Zero-Spend)
 
-Updated: 2026-12-05. Status: **In progress — Phase 1–3 local preparation; Phase 4–6 live deployment & verification pending provisioning.**
+Updated: 2026-12-05. Status: **Done — Option A live hosted demo deployed and verified ([release evidence](testing/m9-release-evidence.md)).**
 
 Architecture decision: [ADR-010: Zero-Spend Hosted Release Topology](adr/010-hosted-release-topology.md).
 
