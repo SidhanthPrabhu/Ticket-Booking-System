@@ -1,5 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
-import { createHmac } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import type { Request } from 'express';
 import { Client, Database, fail } from './db';
@@ -16,9 +16,22 @@ const limits = {
 type Scope = keyof typeof limits;
 type BookingScope = 'hold' | 'checkout';
 
+const PROXY_SIGNATURE_WINDOW_MS = 60_000;
+
 export function normalizeIp(raw: string | undefined): string {
   const value = (raw ?? '').trim().replace(/^::ffff:(?=\d+\.)/, '');
   return value || 'unknown';
+}
+
+export function signProxyClientIp(secret: string, ip: string, timestampMs: number): string {
+  return createHmac('sha256', secret)
+    .update(`proxy-client-ip:v1:${ip}:${timestampMs}`)
+    .digest('hex');
+}
+
+function firstHeader(value: string | string[] | undefined): string | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return typeof raw === 'string' ? raw : undefined;
 }
 
 @Injectable()
@@ -41,6 +54,7 @@ export class RequestBudgets {
       .map((entry) => normalizeIp(entry))
       .filter((entry) => entry !== 'unknown' && isIP(entry) !== 0),
   );
+  private readonly trustedProxySecret = (process.env.TRUSTED_PROXY_SECRET ?? '').trim();
   private readonly proxyHeader = (
     process.env.TRUSTED_PROXY_HEADER || 'x-ticketflow-client-ip'
   ).toLowerCase();
@@ -51,16 +65,29 @@ export class RequestBudgets {
     @Optional() @Inject(Telemetry) private readonly telemetry?: Telemetry,
   ) {}
 
-  // Accept a forwarded client IP only when the direct TCP peer matches an explicitly
-  // configured trusted reverse proxy and the dedicated internal header contains a valid IP.
-  clientSource(req: Pick<Request, 'socket' | 'headers'>): string {
+  // Accept a forwarded client IP only when either:
+  // 1) the direct TCP peer matches an explicitly configured static TRUSTED_PROXY_IPS entry, or
+  // 2) TRUSTED_PROXY_SECRET (>=32 chars) is configured and the proxy's HMAC signature + timestamp verify.
+  clientSource(req: Pick<Request, 'socket' | 'headers'>, nowMs = Date.now()): string {
     const peer = normalizeIp(req.socket?.remoteAddress);
-    if (!this.trustedProxies.size || !this.trustedProxies.has(peer)) return peer;
-    const rawHeader = req.headers[this.proxyHeader];
-    const headerValue = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
-    if (typeof headerValue !== 'string') return peer;
+    const headerValue = firstHeader(req.headers[this.proxyHeader]);
+    if (!headerValue) return peer;
     const candidate = normalizeIp(headerValue.split(',')[0]);
-    return isIP(candidate) !== 0 ? candidate : peer;
+    if (isIP(candidate) === 0) return peer;
+
+    if (this.trustedProxies.size && this.trustedProxies.has(peer)) return candidate;
+
+    if (this.trustedProxySecret.length >= 32) {
+      const tsRaw = firstHeader(req.headers['x-ticketflow-proxy-ts']);
+      const sigRaw = firstHeader(req.headers['x-ticketflow-proxy-sig']);
+      if (!tsRaw || !sigRaw || !/^[0-9a-f]{64}$/.test(sigRaw)) return peer;
+      const ts = Number(tsRaw);
+      if (!Number.isInteger(ts) || Math.abs(nowMs - ts) > PROXY_SIGNATURE_WINDOW_MS) return peer;
+      const expected = signProxyClientIp(this.trustedProxySecret, candidate, ts);
+      if (timingSafeEqual(Buffer.from(sigRaw), Buffer.from(expected))) return candidate;
+    }
+
+    return peer;
   }
 
   private subject(scope: Scope, value: string) {

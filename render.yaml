@@ -1,0 +1,56 @@
+services:
+  - type: web
+    name: ticketflow-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: EMBEDDED_WORKER
+        value: 'true'
+      - key: DATABASE_SSL
+        value: no-verify
+      - key: PG_POOL_MAX
+        value: '8'
+      - key: PG_CONNECT_TIMEOUT_MS
+        value: '5000'
+      - key: COOKIE_SECURE
+        value: 'true'
+      - key: SIMULATOR_SCENARIO
+        value: success
+      - key: REQUEST_BUDGETS
+        value: postgres
+      - key: CATALOG_BUDGET_MODE
+        value: edge
+      - key: HUMAN_VERIFICATION
+        value: turnstile
+      - key: CONCIERGE_HOLDS
+        value: 'on'
+      - key: PUBLIC_DEMO_MODE
+        value: 'true'
+      - key: DEMO_ENVIRONMENT_LABEL
+        value: LIVE DEMO
+      - key: STRUCTURED_LOGS
+        value: 'true'
+      - key: POLICY_SYNTHESIS
+        value: 'off'
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_ORIGIN
+        sync: false
+      - key: TURNSTILE_WIDGET_ORIGIN
+        sync: false
+      - key: CSRF_SECRET
+        sync: false
+      - key: TRUSTED_PROXY_SECRET
+        sync: false
+      - key: SEED_BUYER_PASSWORD
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: TURNSTILE_SITE_KEY
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false

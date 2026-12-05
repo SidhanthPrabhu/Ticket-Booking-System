@@ -69,3 +69,13 @@ jobs:
 
       - name: Verify production build
         run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify production Docker image builds cleanly
+        run: docker build -t ticketflow:ci .

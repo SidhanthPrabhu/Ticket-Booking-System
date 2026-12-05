@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { Database } from '../apps/api/src/db';
+import { buildPoolConfig, Database } from '../apps/api/src/db';
 import { HumanVerification } from '../apps/api/src/human-verification';
 import { Policy } from '../apps/api/src/policy';
 import { PolicyRepository } from '../apps/api/src/policy-repository';
-import { RequestBudgets } from '../apps/api/src/request-budgets';
+import { RequestBudgets, signProxyClientIp } from '../apps/api/src/request-budgets';
 import { Telemetry } from '../apps/api/src/telemetry';
+import { startRecoveryLoop } from '../apps/api/src/worker-loop';
 import { reconcile } from '../db/scripts/reconcile';
 import { seed } from '../db/scripts/seed';
 import { publishPolicies } from '../db/scripts/policies';
@@ -287,4 +288,143 @@ test('admin forecast API, interactive simulator, operations telemetry, and opt-i
   expect(search.status).toBe(200);
   expect(typeof search.body.options[0].event_id).toBe('string');
   expect(search.body.options[0].event_id).not.toBe(randomUUID());
+});
+
+test('signed proxy client-IP verification accepts valid HMAC within window and rejects spoofed or stale headers', () => {
+  const secret = 'test-proxy-hmac-secret-at-least-32-characters-long';
+  const nowMs = 1_765_000_000_000;
+  jest.replaceProperty(process, 'env', {
+    ...process.env,
+    TRUSTED_PROXY_IPS: '',
+    TRUSTED_PROXY_SECRET: secret,
+    TRUSTED_PROXY_HEADER: 'x-ticketflow-client-ip',
+  });
+  const budgets = new RequestBudgets(db);
+  const validSig = signProxyClientIp(secret, '203.0.113.77', nowMs);
+
+  expect(
+    budgets.clientSource(
+      {
+        socket: { remoteAddress: '198.51.100.44' } as any,
+        headers: {
+          'x-ticketflow-client-ip': '203.0.113.77',
+          'x-ticketflow-proxy-ts': String(nowMs),
+          'x-ticketflow-proxy-sig': validSig,
+        },
+      },
+      nowMs + 5_000,
+    ),
+  ).toBe('203.0.113.77');
+
+  // Direct call with forged IP header and no signature falls back to socket peer.
+  expect(
+    budgets.clientSource(
+      {
+        socket: { remoteAddress: '198.51.100.44' } as any,
+        headers: { 'x-ticketflow-client-ip': '203.0.113.77' },
+      },
+      nowMs,
+    ),
+  ).toBe('198.51.100.44');
+
+  // Tampered IP with original signature fails verification.
+  expect(
+    budgets.clientSource(
+      {
+        socket: { remoteAddress: '198.51.100.44' } as any,
+        headers: {
+          'x-ticketflow-client-ip': '203.0.113.78',
+          'x-ticketflow-proxy-ts': String(nowMs),
+          'x-ticketflow-proxy-sig': validSig,
+        },
+      },
+      nowMs,
+    ),
+  ).toBe('198.51.100.44');
+
+  // Expired signature (>60s) fails verification.
+  expect(
+    budgets.clientSource(
+      {
+        socket: { remoteAddress: '198.51.100.44' } as any,
+        headers: {
+          'x-ticketflow-client-ip': '203.0.113.77',
+          'x-ticketflow-proxy-ts': String(nowMs),
+          'x-ticketflow-proxy-sig': validSig,
+        },
+      },
+      nowMs + 61_000,
+    ),
+  ).toBe('198.51.100.44');
+});
+
+test('database pool config supports managed PostgreSQL TLS, pool limits, and rejects invalid modes', () => {
+  const local = buildPoolConfig({ DATABASE_URL: 'postgres://u:p@localhost:5432/db' });
+  expect(local.max).toBe(12);
+  expect(local.connectionTimeoutMillis).toBe(3000);
+  expect(local.ssl).toBeUndefined();
+
+  const hosted = buildPoolConfig({
+    DATABASE_URL: 'postgres://u:p@pooler.supabase.com:5432/postgres?sslmode=require',
+    DATABASE_SSL: 'no-verify',
+    PG_POOL_MAX: '8',
+    PG_CONNECT_TIMEOUT_MS: '5000',
+  });
+  expect(hosted.max).toBe(8);
+  expect(hosted.connectionTimeoutMillis).toBe(5000);
+  expect(hosted.ssl).toEqual({ rejectUnauthorized: false });
+
+  const verified = buildPoolConfig({
+    DATABASE_URL: 'postgres://u:p@pooler.supabase.com:5432/postgres',
+    DATABASE_SSL: 'verify-full',
+    DATABASE_SSL_CA: '-----BEGIN CERTIFICATE-----\\nTEST\\n-----END CERTIFICATE-----',
+  });
+  expect(verified.ssl).toEqual({
+    rejectUnauthorized: true,
+    ca: '-----BEGIN CERTIFICATE-----\nTEST\n-----END CERTIFICATE-----',
+  });
+
+  expect(() => buildPoolConfig({ DATABASE_SSL: 'bogus' })).toThrow('Invalid DATABASE_SSL');
+  expect(() => buildPoolConfig({ PG_POOL_MAX: '999' })).toThrow('Invalid numeric pool');
+});
+
+test('shared recovery loop runs ticks and abuse-control cleanup and stops cleanly', async () => {
+  let ticks = 0;
+  let budgetCleanups = 0;
+  let verifyCleanups = 0;
+  let conciergeCleanups = 0;
+  const loop = startRecoveryLoop(
+    {
+      recovery: {
+        tick: async () => {
+          ticks++;
+          return { errors: 0 };
+        },
+      },
+      budgets: {
+        enabled: true,
+        cleanup: async () => {
+          budgetCleanups++;
+          return 0;
+        },
+      },
+      verification: {
+        cleanup: async () => {
+          verifyCleanups++;
+        },
+      },
+      concierge: {
+        cleanup: async () => {
+          conciergeCleanups++;
+        },
+      },
+    },
+    10,
+  );
+  await new Promise((r) => setTimeout(r, 35));
+  await loop.stop();
+  expect(ticks).toBeGreaterThanOrEqual(1);
+  expect(budgetCleanups).toBe(1);
+  expect(verifyCleanups).toBe(1);
+  expect(conciergeCleanups).toBe(1);
 });

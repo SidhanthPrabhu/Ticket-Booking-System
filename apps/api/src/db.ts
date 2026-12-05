@@ -1,5 +1,5 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
-import { Pool, PoolClient, types } from 'pg';
+import { Pool, PoolClient, PoolConfig, types } from 'pg';
 // Currency bounds are enforced in SQL; never silently round a bigint.
 types.setTypeParser(20, (value) => {
   const n = Number(value);
@@ -9,6 +9,33 @@ types.setTypeParser(20, (value) => {
 types.setTypeParser(1700, Number);
 export type Row = Record<string, any>;
 export type Client = PoolClient;
+
+function boundedInt(raw: string | undefined, fallback: number, min: number, max: number): number {
+  if (!raw?.trim()) return fallback;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < min || parsed > max)
+    throw new Error(`Invalid numeric pool configuration: expected integer in [${min}, ${max}].`);
+  return parsed;
+}
+
+export function buildPoolConfig(env: Record<string, string | undefined> = process.env): PoolConfig {
+  const sslMode = (env.DATABASE_SSL ?? '').trim().toLowerCase();
+  let ssl: PoolConfig['ssl'];
+  if (sslMode === 'require' || sslMode === 'verify-full') {
+    const ca = env.DATABASE_SSL_CA?.trim().replace(/\\n/g, '\n');
+    ssl = ca ? { rejectUnauthorized: true, ca } : { rejectUnauthorized: true };
+  } else if (sslMode === 'no-verify') {
+    ssl = { rejectUnauthorized: false };
+  } else if (sslMode && sslMode !== 'off') {
+    throw new Error('Invalid DATABASE_SSL mode; use off, require, verify-full, or no-verify.');
+  }
+  return {
+    connectionString: env.DATABASE_URL,
+    max: boundedInt(env.PG_POOL_MAX, 12, 2, 20),
+    connectionTimeoutMillis: boundedInt(env.PG_CONNECT_TIMEOUT_MS, 3000, 1000, 15000),
+    ...(ssl ? { ssl } : {}),
+  };
+}
 // Installed explicitly by the disposable-database harness, never by configuration or HTTP.
 export interface TestControl {
   checkpoint(name: string, client?: Client, details?: Row): Promise<void>;
@@ -49,11 +76,7 @@ export class Database implements OnModuleDestroy {
   async decisionTime(client: Client): Promise<Date> {
     return this.control?.decisionTime ? this.control.decisionTime(client) : now(client);
   }
-  readonly pool = new Pool({
-    connectionString: process.env.DATABASE_URL,
-    max: 12,
-    connectionTimeoutMillis: 3000,
-  });
+  readonly pool = new Pool(buildPoolConfig());
   async onModuleDestroy() {
     await this.pool.end();
   }

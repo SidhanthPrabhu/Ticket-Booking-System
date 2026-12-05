@@ -1,6 +1,6 @@
 # Decision register
 
-Updated: 2026-11-22. Approval owner: project user.
+Updated: 2026-12-05. Approval owner: project user.
 
 | ID | Decision | Recommendation | Status | Acceptance evidence | Required before |
 | --- | --- | --- | --- | --- | --- |
@@ -12,6 +12,7 @@ Updated: 2026-11-22. Approval owner: project user.
 | D-06 | Automated-traffic and booking-abuse protection | [Readiness plan](bot-protection-plan.md) with PostgreSQL request budgets, mock verification and Turnstile Free | Isolated live test passed. Production rollout deferred to M9 | User approved Turnstile Free and an isolated live test and chose local M7 completion on 2026-11-22 | Public activation in M9 |
 | D-07 | Concierge action scope | Local guided ticket search and hold creation after exact buyer confirmation, with manual checkout | Local hold-only scope complete. Public activation deferred to M9 | User selected “Approve hold creation only” and chose local completion on 2026-11-22 | M7 local demo |
 | D-08 | Ticket-sales forecasting experiment | Seven-day confirmed sales from fictional aggregate histories, chronological baseline comparison, and admin review of recorded results | M8 experiment complete. Live forecasting requires real aggregate history and a fresh evaluation | User requested full M8 implementation on 2026-11-22. [Method and scope](m8-forecasting-plan.md) · [Verified results](testing/m8-forecasting.md) | Use of forecasts in live operations |
+| D-09 | M9 zero-spend hosted release topology | [ADR-010](adr/010-hosted-release-topology.md): Option A — Vercel Hobby (`apps/web` + 2nd distinct `.vercel.app` widget hostname) + Render Free Docker Web Service (NestJS API + opt-in co-located worker) + Supabase Free PostgreSQL (Session Pooler IPv4 + TLS) + Cloudflare Turnstile Free | Accepted — Option A selected; Phases 1–3 local prep underway, Phases 4–6 live deployment pending provisioning | User: “Option A, free hostnames and start from phase 1”, 2026-12-05 | M9 hosted deployment and M7/M9 production rollout gate |
 
 Rationale and alternatives for D-01/D-02 are in [scope](scope.md); D-03 is in [architecture](architecture.md). The original handoff preserves the initial alternatives. Accepted ADRs: [D-01 scope](adr/001-mvp-boundary.md), [D-02 revision](adr/004-seat-map-and-hybrid-inventory.md) (supersedes ADR-002), and [D-03 architecture](adr/003-technology-stack.md). The later revised M1 checklist accepts the detailed selection/lifecycle design and schema refinements; see [ADR-005](adr/005-hold-payment-lifecycle.md) and [ADR-006](adr/006-profile-and-complete-schema.md).
 
@@ -106,3 +107,7 @@ User explicitly chooses Gemini because local model download/runtime is infeasibl
 ## M6 completion scope approved — 2026-11-07
 
 After the concrete review package showed 177 passing regressions, 13 Chromium flows, a 120-case inspected source-backed replay and unaccepted Gemini drafts, user explicitly selected **“Complete source-backed M6; defer synthesis (Recommended)”**. [Recorded review](m6-completion-review.md) accepts the delivered source-backed Q&A exit and finite evidence limits; original free-form generation criteria are deferred, not relabeled passed. M6 is Done in this revised scope. Gemini remains selected for later guarded work. No booking rule, bot provider, M7 action, spending, commit or push is approved by this scope decision.
+
+## M9 zero-spend hosted release topology accepted — 2026-12-05
+
+After evaluating Firebase (rejected due to mandatory Blaze billing and paid Cloud SQL), all-on-Vercel (rejected due to daily-only Hobby Cron and NestJS/worker mismatch), and free/low-cost hybrid architectures from scratch, the user selected **Option A with free platform hostnames** and authorized starting from Phase 1. [ADR-010](adr/010-hosted-release-topology.md) and the [M9 release plan](m9-hosted-rollout.md) record the accepted topology: Vercel Hobby (`apps/web` + distinct `.vercel.app` widget hostname) + Render Free Docker Web Service (NestJS API + opt-in co-located recovery worker) + Supabase Free PostgreSQL (Supavisor Session Pooler IPv4 + TLS) + Cloudflare Turnstile Free. All prior booking, security, zero-spending, default-off Redis, and extractive-only M6 policy invariants remain unchanged. No paid billing, cloud provisioning, commit, or push is authorized by local preparation alone.
