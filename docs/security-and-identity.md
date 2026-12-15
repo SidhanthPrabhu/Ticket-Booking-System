@@ -1,6 +1,6 @@
 # M1 identity and authorization boundary
 
-Date: 2026-10-23. Status: Accepted M1 design, approved 2026-10-23; implemented in M2 with ownership, profile, CSRF and role tests; see [verification](testing/m2-booking-slice.md).
+Date: 2026-10-23. Status: Accepted M1 design, approved 2026-10-23; implemented in M2 with ownership, profile, CSRF and role tests; see [verification](testing/m3-concurrency-and-recovery.md).
 
 ## Initial identity flow
 
@@ -51,7 +51,7 @@ D-05/ADR-008 are accepted, with current execution limited to PostgreSQL retrieva
 
 The service has no model, network fetch, arbitrary SQL/URL generation, uploads, private-status tool or booking mutation capability. Instruction/privacy filters are conservative request handling, not a security proof or a substitute for absent capabilities. Raw questions/answers are not application logs; reviewed synthetic evaluation artifacts are separate from buyer data. There is no paid fallback, provider key, hosted inference or model download. Exact citation IDs/hashes are server-resolved from one pinned collection and the active generation is rechecked before response release.
 
-Operator CLI imports use allowlisted source paths/hashes and immutable versions. Retrieved or user-supplied text cannot publish a policy or grant permissions. Policy import is independent of API/worker startup, and policy request failures leave existing manual booking routes intact. [M6 evidence](testing/m6-policy-retrieval.md) distinguishes controlled privacy/access tests from unclaimed general injection resistance and pending model evaluation.
+Operator CLI imports use allowlisted source paths/hashes and immutable versions. Retrieved or user-supplied text cannot publish a policy or grant permissions. Policy import is independent of API/worker startup, and policy request failures leave existing manual booking routes intact. [M6 evidence](testing/m6-completion-evidence.md) distinguishes controlled privacy/access tests from unclaimed general injection resistance and pending model evaluation.
 
 ### Controlled Gemini evaluation exception
 

@@ -1,8 +1,26 @@
 import { z } from 'zod';
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const IDEMPOTENCY_KEY_PATTERN = /^[\x20-\x7e]{16,128}$/;
+export const AUTH_BODY_LIMIT_BYTES = 4 * 1024;
+export const BUYER_BODY_LIMIT_BYTES = 64 * 1024;
+export const ADMIN_BODY_LIMIT_BYTES = 1024 * 1024;
+export const PROXY_CLIENT_IP_SIGNATURE_PREFIX = 'proxy-client-ip:v1:';
+export const DEFAULT_TRUSTED_PROXY_HEADER = 'x-ticketflow-client-ip';
+export const MAX_UNIT_PRICE_MINOR = 1_000_000_000;
+export const MAX_TOTAL_MINOR = 6_000_000_000;
+
+export function normalizeClientIp(raw: string | null | undefined): string {
+  return (raw ?? '').trim().replace(/^::ffff:(?=\d+\.)/, '');
+}
+
+export function isStrictAuthBodyPath(apiSubPath: string): boolean {
+  return /^\/?v1\/auth\/(login|demo-buyer|verification\/(mock|turnstile))\/?$/i.test(apiSubPath);
+}
+
 export const uuid = z.string().uuid();
-export const quantity = z.number().int().min(1).max(6);
-export const money = z.number().int().min(0).max(6_000_000_000);
-export const price = money.max(1_000_000_000);
+const quantity = z.number().int().min(1).max(6);
+const money = z.number().int().min(0).max(MAX_TOTAL_MINOR);
+const price = money.max(MAX_UNIT_PRICE_MINOR);
 const label = (max: number) => z.string().trim().min(1).max(max);
 export const profileInput = z
   .object({
@@ -23,7 +41,7 @@ export const loginInput = z
     password: z.string().min(1).max(256),
   })
   .strict();
-export const selectionInput = z
+const selectionInput = z
   .discriminatedUnion('mode', [
     z
       .object({ mode: z.literal('SEATED'), quantity, seat_ids: z.array(uuid).min(1).max(6) })
@@ -111,7 +129,7 @@ export const categoryLabels = {
   STAND_UP: 'Stand-up',
   CONCERT: 'Concerts',
 } as const;
-export const geometryInput = z
+const geometryInput = z
   .object({
     x: z.number().min(0),
     y: z.number().min(0),
@@ -168,7 +186,6 @@ export const configurationInput = z
   .strict();
 export type Configuration = z.infer<typeof configurationInput>;
 export type HoldInput = z.infer<typeof holdInput>;
-export type CheckoutInput = z.infer<typeof checkoutInput>;
 export const conciergeInput = z
   .object({
     event: label(100).optional(),

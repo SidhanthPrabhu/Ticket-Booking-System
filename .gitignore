@@ -61,6 +61,7 @@ appendonlydir/
 /artifacts/
 /tmp/
 /temp/
+.vercel/
 
 # OS/editor-specific files; shared editor settings may be committed deliberately.
 .DS_Store
@@ -72,16 +73,6 @@ Desktop.ini
 *.swo
 *~
 
-# M4 reviewed raw evidence belongs in docs/testing/m4/raw (compressed/sanitized).
-# Local execution logs, Docker snapshots and temporary control files remain ignored.
-/artifacts/m4/
-
-# M5 sanitized reviewed evidence is retained under docs/testing/m5/raw.
-/artifacts/m5/
-
-# Explicitly reviewed M6 closing evidence referenced by retained manifests.
-# All other execution/debug logs remain local.
-!/docs/testing/m6-close/build.log
-!/docs/testing/m6-close/regression.log
-!/docs/testing/m6-close/browser-cleanup.log
-!/docs/testing/m6-close/test-cleanup.log
+# Local raw benchmark dumps produced when running scripts/perf/run-m4.sh or run-m5.sh.
+/docs/testing/m4/raw/
+/docs/testing/m5/raw/

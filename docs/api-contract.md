@@ -1,6 +1,6 @@
 # M1 REST API contract
 
-Date: 2026-10-23. Version: `/api/v1`. Status: Accepted M1 design, approved 2026-10-23; routes implemented in M2; see [runtime evidence](testing/m2-booking-slice.md).
+Date: 2026-10-23. Version: `/api/v1`. Status: Accepted M1 design, approved 2026-10-23; routes implemented in M2; see [runtime evidence](testing/m3-concurrency-and-recovery.md).
 
 Business rules come from [ADR-005](adr/005-hold-payment-lifecycle.md). [Identity](security-and-identity.md) defines cookies, CSRF, roles, and ownership. All buyer IDs come from the authenticated session.
 
@@ -158,7 +158,7 @@ Questions return HTTP 200 with `outcome: ANSWER/ABSTAIN/CLARIFY/UNAVAILABLE`, `m
 
 Five policy questions/minute per authenticated account are coordinated atomically in PostgreSQL; 429 POLICY_RATE_LIMITED includes Retry-After. No booking-domain idempotency key is required or consumed: this operation cannot allocate tickets, edit a profile or begin payment. The body never supplies buyer identity. An unconfigured collection returns UNAVAILABLE/NO_COLLECTION without blocking manual booking; a database failure uses the existing sanitized error boundary. Explicit scope with no approved policy returns NO_SCOPED_POLICY, rather than pretending a global policy establishes venue admission terms.
 
-The buyer source page is `/policies/{collectionRevision}/{chunkId}`. Historical/retired evidence remains readable as historical, excluded from current retrieval. Policy publication/rollback is an operator CLI action, never a buyer/admin HTTP upload endpoint. No Redis caching or paid services. [D-05](m6-d05-review.md), [ADR-008](adr/008-policy-question-answering.md) and [retrieval evidence](testing/m6-policy-retrieval.md) record scope, evaluated limits and pending model work.
+The buyer source page is `/policies/{collectionRevision}/{chunkId}`. Historical/retired evidence remains readable as historical, excluded from current retrieval. Policy publication/rollback is an operator CLI action, never a buyer/admin HTTP upload endpoint. No Redis caching or paid services. [D-05](adr/008-policy-question-answering.md), [ADR-008](adr/008-policy-question-answering.md) and [retrieval evidence](testing/m6-completion-evidence.md) record scope, evaluated limits and pending model work.
 
 Later [controlled Gemini evaluation](adr/009-gemini-free-tier-evaluation.md) adds no HTTP route or buyer response change. The public contract remains `mode: EXTRACTIVE`. Generated answers, raw model output and provider errors cannot be enabled through question fields or client headers. Only the operator evaluation runner can request inference on its frozen public/synthetic bundle; public buyer generation requires a later explicit quality/privacy decision.
 
@@ -178,6 +178,6 @@ In the isolated mock stack, login and hold creation can return `403 VERIFICATION
 - In Turnstile mode, a challenge includes its widget origin, public site key and random nonce. `POST /auth/verification/turnstile` accepts `{ challenge, token }` with the original mutation context. It checks the provider response before issuing the application proof. Invalid context or reuse returns `403`; upstream failure returns a retryable `503` and the buyer starts a new challenge. Both exchange routes are gated by their respective modes.
 
 
-## M6 source-backed completion — 2026-11-07
+## M6 policy synthesis and extractive default
 
-The shipped policy-question response remains `mode: EXTRACTIVE`; no buyer Gemini-generation endpoint is enabled. Topic-focused selection returns `ABSTAIN / NO_APPROVED_TOPIC` for unrecognized policy topics and `ABSTAIN / INCOMPLETE_TOPIC_EVIDENCE` when a recognized compound question lacks retrieved prerequisites. Such responses have no claims/citations. Answered requests contain exact complete source passages with immutable citation URLs. Existing auth, CSRF/Origin, bounds, five-per-minute account budget and no-store behavior remain. Model draft schemas are operator-only and not part of this buyer contract. M6 completion is the explicit source-backed scope in the completion review.
+The default policy-question response is `mode: EXTRACTIVE` (`POLICY_SYNTHESIS=off`); no buyer text leaves the application unless `POLICY_SYNTHESIS=gemini` and `GEMINI_API_KEY` are explicitly configured server-side. Topic-focused selection returns `ABSTAIN / NO_APPROVED_TOPIC` for unrecognized policy topics and `ABSTAIN / INCOMPLETE_TOPIC_EVIDENCE` when a recognized compound question lacks retrieved prerequisites. Answered requests contain exact complete source passages with immutable citation URLs; when opt-in synthesis is enabled, any provider, quota, or validation failure falls back deterministically to verified source extracts (`CITED_EXTRACTS_FALLBACK`). Existing auth, CSRF/Origin, bounds, five-per-minute account budget, and `no-store` behavior remain unchanged.

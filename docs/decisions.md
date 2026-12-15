@@ -8,7 +8,7 @@ Updated: 2026-12-05. Approval owner: project user.
 | D-02 | Inventory and seat-map UI | Seat map, visible tiers and quantities accepted; hybrid numbered seats/standing; one-pool/6-ticket rules and complete schema in ADR-005/ADR-006 | Accepted | User approved revised M1 checklist, 2026-10-23; approval record below | Inventory implementation |
 | D-03 | Stack and architecture | Next.js, NestJS modular monolith, PostgreSQL, pg, SQL migrations, shared-code worker | Accepted | User: “Approve all”, 2026-10-23; approval history below | Implementation |
 | D-04 | Hold/payment lifecycle | Fixed 10-minute hold, DB time, one attempt, expiry/failure release, late-success compensation; ADR-005 | Accepted | User: “approve all” to revised eight-item M1 checklist, 2026-10-23 | Booking-engine implementation |
-| D-05 | Policy Q&A and later buyer-agent scope | [M6 accepted design](m6-d05-review.md): versioned public policy collection, PostgreSQL lexical baseline, cited answers/abstention, no model tools; Gemini selected as the free API provider on 2026-11-07; local-model evaluation removed from the active plan; source-backed M6 completed under explicit revised scope; buyer synthesis deferred/unaccepted; spending prohibited. M7 action permissions remain deferred | Accepted — M6; M7 deferred | User authorized M6 planning on 2026-10-25; User: “yes approved”, 2026-10-25; subsequent instruction: retrieval now, model evaluation pending | M6 RAG implementation; separate M7 tool/action review |
+| D-05 | Policy Q&A and later buyer-agent scope | [M6 accepted design](adr/008-policy-question-answering.md): versioned public policy collection, PostgreSQL lexical baseline, cited answers/abstention, no model tools; Gemini selected as the free API provider on 2026-11-07; local-model evaluation removed from the active plan; source-backed M6 completed under explicit revised scope; buyer synthesis deferred/unaccepted; spending prohibited. M7 action permissions remain deferred | Accepted — M6; M7 deferred | User authorized M6 planning on 2026-10-25; User: “yes approved”, 2026-10-25; subsequent instruction: retrieval now, model evaluation pending | M6 RAG implementation; separate M7 tool/action review |
 | D-06 | Automated-traffic and booking-abuse protection | [Readiness plan](bot-protection-plan.md) with PostgreSQL request budgets, mock verification and Turnstile Free | Isolated live test passed. Production rollout deferred to M9 | User approved Turnstile Free and an isolated live test and chose local M7 completion on 2026-11-22 | Public activation in M9 |
 | D-07 | Concierge action scope | Local guided ticket search and hold creation after exact buyer confirmation, with manual checkout | Local hold-only scope complete. Public activation deferred to M9 | User selected “Approve hold creation only” and chose local completion on 2026-11-22 | M7 local demo |
 | D-08 | Ticket-sales forecasting experiment | Seven-day confirmed sales from fictional aggregate histories, chronological baseline comparison, and admin review of recorded results | M8 experiment complete. Live forecasting requires real aggregate history and a fresh evaluation | User requested full M8 implementation on 2026-11-22. [Method and scope](m8-forecasting-plan.md) · [Verified results](testing/m8-forecasting.md) | Use of forecasts in live operations |
@@ -43,7 +43,7 @@ The user also asked whether cloud and Redis will be used. Recommendation: evalua
 
 ## M1 design handoff — 2026-10-23
 
-The user said “ok move on to M1”. Prepared the [M1 review package](m1-review.md), [ADR-005](adr/005-hold-payment-lifecycle.md), domain/state design, API contract, identity boundary, and planned race/crash matrix. D-04 and the one-pool/quantity policy are concrete proposals awaiting approval; no application implementation has begun. This instruction advances planning and defers remaining logistics without inventing user constraints or accepting the new lifecycle on the user's behalf.
+The user said “ok move on to M1”. Prepared the M1 review package, [ADR-005](adr/005-hold-payment-lifecycle.md), domain/state design, API contract, identity boundary, and planned race/crash matrix. D-04 and the one-pool/quantity policy are concrete proposals awaiting approval; no application implementation has begun. This instruction advances planning and defers remaining logistics without inventing user constraints or accepting the new lifecycle on the user's behalf.
 
 
 ## Full relation/field review — 2026-10-23
@@ -68,7 +68,7 @@ D-04 and detailed D-02 rules are Accepted. M1 is Done. [ADR-006](adr/006-profile
 
 ## M2 authorization and implementation — 2026-10-23
 
-The user explicitly requested starting M2 in this workspace and reaffirmed all eight revised checklist approvals, including the 20-table schema and booking rules. Implemented the accepted vertical slice without reopening D-01–D-04 or the profile/schema acceptance. Runtime evidence, implementation findings and remaining M3 boundaries are recorded in [M2 verification](testing/m2-booking-slice.md), the progress tracker, journal and hurdles. Paid/cloud/provider, Redis, performance SLOs and D-05 remain unchanged.
+The user explicitly requested starting M2 in this workspace and reaffirmed all eight revised checklist approvals, including the 20-table schema and booking rules. Implemented the accepted vertical slice without reopening D-01–D-04 or the profile/schema acceptance. Runtime evidence, implementation findings and remaining M3 boundaries are recorded in [M2 verification](testing/m3-concurrency-and-recovery.md), the progress tracker, journal and hurdles. Paid/cloud/provider, Redis, performance SLOs and D-05 remain unchanged.
 
 ## User-directed product revision — 2026-10-24
 
@@ -76,7 +76,7 @@ The user requested immediate seating/checkout navigation, promoted/sponsored ban
 
 ## M6 planning authorization — 2026-10-25
 
-The user requested M6 planning and a concrete D-05 review package before implementation. [D-05 review](m6-d05-review.md) proposes scope, source authority/versioning, privacy/tool boundaries, provider/model and spending controls, lexical retrieval and evaluation/acceptance criteria. All six review groups remain unchecked. This is planning authorization, not D-05 acceptance. Existing booking decisions including ADR-007 remain Accepted; M5 is complete, Redis stays off by default and PostgreSQL remains authoritative. M7 booking actions, API/cloud spending and commit/push require separate explicit authorization.
+The user requested M6 planning and a concrete D-05 review package before implementation. [D-05 review](adr/008-policy-question-answering.md) proposes scope, source authority/versioning, privacy/tool boundaries, provider/model and spending controls, lexical retrieval and evaluation/acceptance criteria. All six review groups remain unchecked. This is planning authorization, not D-05 acceptance. Existing booking decisions including ADR-007 remain Accepted; M5 is complete, Redis stays off by default and PostgreSQL remains authoritative. M7 booking actions, API/cloud spending and commit/push require separate explicit authorization.
 
 ## M6 zero-spending constraint — 2026-10-25
 
@@ -86,17 +86,17 @@ The user requires a free RAG model and explicitly prohibits spending. This const
 
 User replied **“yes approved”** to all six revised zero-spending D-05 groups. This accepts the M6 scope, source/version design, privacy/no-tools boundary, free local model choice, PostgreSQL baseline and evaluation requirements. Hardware review found 3.5 GiB available to Docker/WSL and no NVIDIA runtime. User then selected **“Build retrieval now; leave model evaluation pending”**. Proceed with retrieval, cited extracts, lifecycle/access evaluation and buyer UI; leave local model setup and generated-answer acceptance pending. No spending, smaller-model substitution, M7, commit or push.
 
-[ADR-008](adr/008-policy-question-answering.md) preserves D-05 acceptance separately from [executed retrieval evidence](testing/m6-policy-retrieval.md). Current work implements cited extracts only; neither acceptance of a model candidate nor synthetic retrieval success constitutes executed generated-answer evidence.
+[ADR-008](adr/008-policy-question-answering.md) preserves D-05 acceptance separately from [executed retrieval evidence](testing/m6-completion-evidence.md). Current work implements cited extracts only; neither acceptance of a model candidate nor synthetic retrieval success constitutes executed generated-answer evidence.
 
 ## Controlled free Gemini evaluation — 2026-10-25
 
 User asked about a free Gemini API given local hardware constraints, created an AI Studio Free Tier key, then replied **“done”** after instructions to rotate/store its replacement locally and ensure Free Tier/no billing. This authorizes the previously described bounded public-policy/synthetic evaluation. [ADR-009](adr/009-gemini-free-tier-evaluation.md) narrows the provider/data/call boundary. Billing linkage is user-attested, not independently readable through an API key. A read-only model-list check succeeded; generation pilot/fresh evaluation evidence is separate from public buyer activation. No paid fallback, billing setup, general buyer prompt sharing, M7 or commit/push is authorized.
 
 
-2026-11-07 M6 review clarification: user requested a booking-app-like experience and supplied partial human evaluation judgments. After explicit follow-up, user reaffirmed strict confirmation before expiry. Existing late-payment compensation and booking-time snapshots remain accepted; no commercial BookMyShow terms, real payment integration or M7 permissions were adopted. [Review disposition](testing/m6-booking-practice-review.md) preserves received judgments separately from frozen model-evaluation labels. V3 regression stopped on source/completeness failure at 49 reservations; buyer generation remains disabled.
+2026-11-07 M6 review clarification: user requested a booking-app-like experience and supplied partial human evaluation judgments. After explicit follow-up, user reaffirmed strict confirmation before expiry. Existing late-payment compensation and booking-time snapshots remain accepted; no commercial BookMyShow terms, real payment integration or M7 permissions were adopted. Review disposition preserves received judgments separately from frozen model-evaluation labels. V3 regression stopped on source/completeness failure at 49 reservations; buyer generation remains disabled.
 
 
-2026-11-07 evaluation-rubric clarification: user explicitly selected “Require question-relevant qualifications (Recommended)” after reviewing the concrete V4 proposal. Apply prospectively; frozen prior labels/reports remain unchanged. Require all qualifications needed for the question and implied next action; no change to strict expiry, compensation, checkout phone or snapshot rules. [Accepted rubric](testing/m6-completeness-rubric-review.md). Model generation acceptance still pending; no new booking/M7/spending permissions.
+2026-11-07 evaluation-rubric clarification: user explicitly selected “Require question-relevant qualifications (Recommended)” after reviewing the concrete V4 proposal. Apply prospectively; frozen prior labels/reports remain unchanged. Require all qualifications needed for the question and implied next action; no change to strict expiry, compensation, checkout phone or snapshot rules. Accepted rubric. Model generation acceptance still pending; no new booking/M7/spending permissions.
 
 
 ## Gemini provider selection confirmed — 2026-11-07
@@ -106,7 +106,7 @@ User explicitly chooses Gemini because local model download/runtime is infeasibl
 
 ## M6 completion scope approved — 2026-11-07
 
-After the concrete review package showed 177 passing regressions, 13 Chromium flows, a 120-case inspected source-backed replay and unaccepted Gemini drafts, user explicitly selected **“Complete source-backed M6; defer synthesis (Recommended)”**. [Recorded review](m6-completion-review.md) accepts the delivered source-backed Q&A exit and finite evidence limits; original free-form generation criteria are deferred, not relabeled passed. M6 is Done in this revised scope. Gemini remains selected for later guarded work. No booking rule, bot provider, M7 action, spending, commit or push is approved by this scope decision.
+After the concrete review package showed 177 passing regressions, 13 Chromium flows, a 120-case inspected source-backed replay and unaccepted Gemini drafts, user explicitly selected **“Complete source-backed M6; defer synthesis (Recommended)”**. [Recorded review](testing/m6-completion-evidence.md) accepts the delivered source-backed Q&A exit and finite evidence limits; original free-form generation criteria are deferred, not relabeled passed. M6 is Done in this revised scope. Gemini remains selected for later guarded work. No booking rule, bot provider, M7 action, spending, commit or push is approved by this scope decision.
 
 ## M9 zero-spend hosted release topology accepted — 2026-12-05
 

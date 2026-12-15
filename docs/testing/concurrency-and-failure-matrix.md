@@ -1,6 +1,6 @@
 # Concurrency and failure matrix
 
-Created: 2026-10-23. Updated: 2026-10-24. Status: M3 controlled concurrency/recovery complete. Future notification/AI checks remain deferred in C-38. See [M2 evidence](m2-booking-slice.md) and [M3 synchronization, commands and results](m3-concurrency-and-recovery.md).
+Created: 2026-10-23. Updated: 2026-10-24. Status: M3 controlled concurrency/recovery complete. Future notification/AI checks remain deferred in C-38. See [M2 evidence](m3-concurrency-and-recovery.md) and [M3 synchronization, commands and results](m3-concurrency-and-recovery.md).
 
 References: [domain invariants and protocol](../domain-and-state-machines.md), [API](../api-contract.md), [ADR-005](../adr/005-hold-payment-lifecycle.md). M2 supplies an initial vertical slice; M3 completes this failure coverage before scale claims.
 

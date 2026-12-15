@@ -32,7 +32,7 @@ An integrated Chromium run used the actual widget and normal TicketFlow Siteveri
 
 ## Remaining acceptance
 
-The dedicated-widget run passed in regular Chrome, with one exact hold, safe replay and zero payments. Hosted traffic, production configuration and real-widget accessibility remain open. [Live acceptance](m7-live-acceptance.md)
+The dedicated-widget run passed in regular Chrome, with one exact hold, safe replay and zero payments. Hosted traffic, production configuration and real-widget accessibility remain open. [Live acceptance](m7-local-completion.md)
 
 Use a dedicated Free widget, its authorized hostname, and repo-local ignored configuration for `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. `HUMAN_VERIFICATION=turnstile` is guarded by `NODE_ENV=test` and a disposable database. The packaged browser overlay accepts `M7_COMPLETION_VERIFICATION=turnstile` and `M7_COMPLETION_HOLDS=on`. Its app is `http://localhost:3100`, with `http://127.0.0.1:3100` as the default widget origin. `M7_COMPLETION_WIDGET_ORIGIN` can point to a routed test origin with a separate hostname. Actual production topology, normal-user friction and a screen-reader session remain separate evidence. The dummy response lacks the real hostname, action and challenge binding. [Cloudflare testing documentation](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)
 
@@ -42,7 +42,7 @@ Provider terms and data boundary were reviewed against the [Free plan](https://d
 
 ```bash
 docker build -t ticketflow:m7-concierge .
-m7_browser=(docker compose -p ticketflow-m7-concierge-browser -f compose.m3-browser.yaml -f compose.m6-browser.yaml -f compose.m7-browser.yaml -f compose.m7-concierge-browser.yaml)
+m7_browser=(docker compose -p ticketflow-m7-concierge-browser -f infra/compose/compose.e2e.yaml -f compose.m6-browser.yaml -f compose.m7-browser.yaml -f compose.m7-concierge-browser.yaml)
 M7_COMPLETION_VERIFICATION=mock M7_COMPLETION_HOLDS=on "${m7_browser[@]}" up -d --no-build --wait db migrate seed policies api worker web
 M7_COMPLETION_VERIFICATION=mock M7_COMPLETION_HOLDS=on "${m7_browser[@]}" run --rm --no-deps -e BROWSER_HUMAN_VERIFICATION=mock browser \
   npm run test:browser -- tests/browser/concierge.spec.ts tests/browser/verification.spec.ts --output /tmp/ticketflow-m7-browser

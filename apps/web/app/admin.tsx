@@ -279,6 +279,16 @@ export default function Admin() {
           ?.unit_price_minor ?? 100000) / 100,
       ),
     );
+    const rowCounts = new Map<string, number>();
+    for (const s of d.sections) {
+      if (s.allocation_mode !== 'SEATED') continue;
+      for (const seat of s.seats) {
+        const key = `${s.id}:${seat.row_label}`;
+        rowCounts.set(key, (rowCounts.get(key) ?? 0) + 1);
+      }
+    }
+    const maxPerRow = Math.max(0, ...rowCounts.values());
+    if (maxPerRow >= 4 && maxPerRow <= 24) setPerRow(maxPerRow);
     setStandingPrice(
       String(
         (d.sections.find((s) => s.allocation_mode === 'STANDING')?.unit_price_minor ?? 75000) / 100,
@@ -388,7 +398,7 @@ export default function Admin() {
               onClick={() =>
                 void task(async () => {
                   const r = await api<{ items: EventSummary[]; next_cursor: string | null }>(
-                    `/admin/events?limit=100&cursor=${eventCursor}`,
+                    `/admin/events?limit=100&cursor=${encodeURIComponent(eventCursor)}`,
                   );
                   setEvents((old) =>
                     Array.from(
@@ -417,7 +427,13 @@ export default function Admin() {
               onSubmit={(e) => {
                 e.preventDefault();
                 void task(async () => {
-                  const body = { title, description, category, language: language.trim() || null };
+                  const body = {
+                    title,
+                    description,
+                    category,
+                    language: language.trim() || null,
+                    ...(eventId ? { cover_image_url: currentEvent?.cover_image_url ?? null } : {}),
+                  };
                   const result = await api<{ id: string }>(
                     eventId ? `/admin/events/${eventId}` : '/admin/events',
                     {
@@ -879,7 +895,7 @@ export default function Admin() {
                 onClick={() =>
                   void task(async () => {
                     const r = await api<{ items: Venue[]; next_cursor: string | null }>(
-                      `/admin/venues?limit=100&cursor=${venueCursor}`,
+                      `/admin/venues?limit=100&cursor=${encodeURIComponent(venueCursor)}`,
                     );
                     setVenues((old) =>
                       Array.from(
@@ -1141,7 +1157,7 @@ export default function Admin() {
       {view === 'operations' && (
         <>
           <h2>Recovery backlog</h2>
-          <div className="status-grid">
+          <dl className="status-grid">
             {Object.entries(operations || {})
               .filter(([k, v]) => k !== 'telemetry' && v && typeof v === 'object' && 'count' in v)
               .map(([name, v]) => (
@@ -1152,11 +1168,11 @@ export default function Admin() {
                   </dd>
                 </div>
               ))}
-          </div>
+          </dl>
           {operations?.telemetry && (
             <>
               <h2>Runtime telemetry & DB pool</h2>
-              <div className="status-grid">
+              <dl className="status-grid">
                 <div>
                   <dt>HTTP responses</dt>
                   <dd>
@@ -1197,7 +1213,7 @@ export default function Admin() {
                     idle · {operations.telemetry.db_pool.waiting} waiting
                   </dd>
                 </div>
-              </div>
+              </dl>
             </>
           )}
         </>

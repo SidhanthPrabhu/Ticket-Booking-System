@@ -8,7 +8,7 @@ The starting revision is `11e9c1e0c523321e951d9eb12aa101022c22619c` (clean worki
 
 Database tests use only `ticketflow_test` in the existing `compose.test.yaml` PostgreSQL service, on tmpfs. Each case truncates business fixtures in that disposable database, preserves seeded users/password hashes, reseeds catalog data, sets fictional contact numbers and uses fresh performance/pool/seat IDs. Standing capacity is five. Last-seat fixtures reduce the seated pool to one row before allocation. Direct SQL fixture changes to deadlines, due times and catalog capacity never target the demo database.
 
-Browser/build verification uses [compose.m3-browser.yaml](../../compose.m3-browser.yaml): separate image `ticketflow:m3-verification`, separate Compose project/network, tmpfs database `ticketflow_m3_browser`, web port **3100**, matching APP_ORIGIN and a real worker. Database port **5543** is loopback-only for the browser runner's after-each reconciliation. It never mounts the demo's `ticketflow_postgres_data` volume. No containers were running at session start; this task does not claim the historical demo was running. Its existing named volume remains untouched.
+Browser/build verification uses [infra/compose/compose.e2e.yaml](../../infra/compose/compose.e2e.yaml): separate image `ticketflow:m3-verification`, separate Compose project/network, tmpfs database `ticketflow_m3_browser`, web port **3100**, matching APP_ORIGIN and a real worker. Database port **5543** is loopback-only for the browser runner's after-each reconciliation. It never mounts the demo's `ticketflow_postgres_data` volume. No containers were running at session start; this task does not claim the historical demo was running. Its existing named volume remains untouched.
 
 ## Harness and synchronization
 
@@ -40,7 +40,7 @@ Every database scenario, restart and isolated Chromium flow ends with [reconcili
 6. Closing attempt `regression-final`: **107 passed / 1 failed / 108 total**, 202.158 s. The only failure was an unstable timestamp/UUID ordering assumption in the newly added history checker (H-015). The unchanged M3 repeat then passed **71/71**; this intermittent pass did not close the checker defect. Replaced chronological sorting with stored transition-path validation and added a deterministic tied/reversed-time regression. Targeted corrected history regression passed (1 passed / 70 skipped, 12.824 s).
 7. The final full regression `regression-closing` passed **108/108 in 207.039 s**: **71 M3 PostgreSQL cases + 32 existing PostgreSQL cases + 3 client retry + 2 layout**. All 71 M3 traces reconcile cleanly. The final production image build, API/web typecheck and formatting passed. Final-image Chromium passed **9/9 in 43.2 s**, with clean after-each reconciliation; final CLI reconciliation also reports consistent=true, violations=[]. The unchanged closing M3 repeat passed **71/71 in 213.484 s**. All 71 saved final traces reconcile cleanly. Both disposable tmpfs databases and their networks were removed; no containers remain running and the original demo volume remains present. M3 is Done; M4 is not started.
 
-Raw output, per-scenario process/barrier traces and machine-readable Jest reports are ignored under `artifacts/m3/`. The [reviewed machine-readable results](m3-results.json) retain final test names, statuses, durations, environment and repetition counts; the [51-file SHA-256 manifest](m3-source.sha256) identifies the final executable/test/configuration snapshot without implying a commit. Historical M2/extension reports and hashes are not rewritten.
+Raw output, per-scenario process/barrier traces and machine-readable Jest reports are ignored under `artifacts/m3/`. The reviewed machine-readable results retain final test names, statuses, durations, environment and repetition counts; the 51-file SHA-256 manifest identifies the final executable/test/configuration snapshot without implying a commit. Historical M2/extension reports and hashes are not rewritten.
 
 ## Exact commands
 
@@ -55,10 +55,10 @@ docker compose -f compose.test.yaml run --rm checks npm test -- --json --outputF
 docker compose -f compose.test.yaml run --rm checks npm test -- --json --outputFile=artifacts/m3/regression-2.json > artifacts/m3/regression-2.log 2>&1
 docker compose -f compose.tools.yaml run --rm tools npm run typecheck
 docker compose -f compose.tools.yaml run --rm tools npm run format > artifacts/m3/format.log 2>&1
-docker compose -f compose.m3-browser.yaml build api > artifacts/m3/build.log 2>&1
-docker compose -f compose.m3-browser.yaml up -d --no-build db migrate seed api worker web > artifacts/m3/browser-stack.log 2>&1
-docker compose -f compose.m3-browser.yaml run --rm browser > artifacts/m3/browser-1.log 2>&1
-docker compose -f compose.m3-browser.yaml run --rm browser npm run test:browser -- --grep C-35 > artifacts/m3/browser-targeted.log 2>&1
+docker compose -f infra/compose/compose.e2e.yaml build api > artifacts/m3/build.log 2>&1
+docker compose -f infra/compose/compose.e2e.yaml up -d --no-build db migrate seed api worker web > artifacts/m3/browser-stack.log 2>&1
+docker compose -f infra/compose/compose.e2e.yaml run --rm browser > artifacts/m3/browser-1.log 2>&1
+docker compose -f infra/compose/compose.e2e.yaml run --rm browser npm run test:browser -- --grep C-35 > artifacts/m3/browser-targeted.log 2>&1
 docker compose -f compose.test.yaml run --rm checks npm test -- --runTestsByPath tests/concurrency.integration.test.ts --testNamePattern='six confirmed tickets at one performance' --json --outputFile=artifacts/m3/fixture-targeted.json > artifacts/m3/fixture-targeted.log 2>&1
 docker compose -f compose.test.yaml run --rm checks npm test -- --runTestsByPath tests/concurrency.integration.test.ts --testNamePattern='six confirmed tickets at one performance' --json --outputFile=artifacts/m3/fixture-targeted-2.json > artifacts/m3/fixture-targeted-2.log 2>&1
 docker compose -f compose.test.yaml run --rm checks npm test -- --json --outputFile=artifacts/m3/regression-final.json > artifacts/m3/regression-final.log 2>&1
@@ -67,14 +67,14 @@ docker compose -f compose.test.yaml run --rm checks npm test -- --runTestsByPath
 docker compose -f compose.test.yaml run --rm checks npm test -- --json --outputFile=artifacts/m3/regression-closing.json > artifacts/m3/regression-closing.log 2>&1
 docker compose -f compose.test.yaml run --rm checks npm test -- --runTestsByPath tests/concurrency.integration.test.ts --json --outputFile=artifacts/m3/concurrency-closing-repeat.json > artifacts/m3/concurrency-closing-repeat.log 2>&1
 docker compose -f compose.tools.yaml run --rm tools sh -c 'npm run typecheck && npm run format:check' > artifacts/m3/static-verified.log 2>&1
-docker compose -f compose.m3-browser.yaml build api > artifacts/m3/build-verified.log 2>&1
-docker compose -f compose.m3-browser.yaml up -d --no-build api worker web > artifacts/m3/browser-stack-verified.log 2>&1
-docker compose -f compose.m3-browser.yaml run --rm browser > artifacts/m3/browser-verified.log 2>&1
-docker compose -f compose.m3-browser.yaml run --rm --no-deps api npm run db:reconcile > artifacts/m3/browser-reconciliation.log 2>&1
+docker compose -f infra/compose/compose.e2e.yaml build api > artifacts/m3/build-verified.log 2>&1
+docker compose -f infra/compose/compose.e2e.yaml up -d --no-build api worker web > artifacts/m3/browser-stack-verified.log 2>&1
+docker compose -f infra/compose/compose.e2e.yaml run --rm browser > artifacts/m3/browser-verified.log 2>&1
+docker compose -f infra/compose/compose.e2e.yaml run --rm --no-deps api npm run db:reconcile > artifacts/m3/browser-reconciliation.log 2>&1
 docker compose -f compose.test.yaml run --rm checks npm run db:reconcile > artifacts/m3/test-reconciliation.log 2>&1
-docker compose -f compose.m3-browser.yaml logs --no-color api worker > artifacts/m3/service-logs.log 2>&1
+docker compose -f infra/compose/compose.e2e.yaml logs --no-color api worker > artifacts/m3/service-logs.log 2>&1
 docker compose -f compose.test.yaml down > artifacts/m3/test-cleanup.log 2>&1
-docker compose -f compose.m3-browser.yaml down > artifacts/m3/browser-cleanup.log 2>&1
+docker compose -f infra/compose/compose.e2e.yaml down > artifacts/m3/browser-cleanup.log 2>&1
 sha256sum -c docs/testing/m3-source.sha256
 ```
 

@@ -348,11 +348,21 @@ export class Catalog {
           s.capacity,
         ],
       );
-      for (const [j, t] of s.seats.entries())
+      if (s.seats.length) {
         await c.query(
-          'INSERT INTO performance_seats(id,pool_id,row_label,seat_label,x,y,display_order) VALUES($1,$2,$3,$4,$5,$6,$7)',
-          [t.id, s.pool_id, t.row_label, t.seat_label, t.x, t.y, j],
+          `INSERT INTO performance_seats(id,pool_id,row_label,seat_label,x,y,display_order)
+           SELECT * FROM unnest($1::uuid[],$2::uuid[],$3::text[],$4::text[],$5::numeric[],$6::numeric[],$7::int[])`,
+          [
+            s.seats.map((t) => t.id),
+            s.seats.map(() => s.pool_id),
+            s.seats.map((t) => t.row_label),
+            s.seats.map((t) => t.seat_label),
+            s.seats.map((t) => t.x),
+            s.seats.map((t) => t.y),
+            s.seats.map((_, j) => j),
+          ],
         );
+      }
     }
   }
   async publish(performanceId: string, body: unknown) {
@@ -393,29 +403,37 @@ export class Catalog {
           p.id,
         ])
       ).rows;
-      const savedSections = [];
-      for (const q of pools) {
-        const s = (
-          await c.query('SELECT id,label,allocation_mode,geometry FROM sections WHERE id=$1', [
-            q.section_id,
-          ])
-        ).rows[0];
-        const seats = (
-          await c.query(
-            'SELECT id,row_label,seat_label,x,y FROM performance_seats WHERE pool_id=$1',
-            [q.id],
-          )
-        ).rows;
-        savedSections.push({
-          ...s,
-          pool_id: q.id,
-          tier_id: q.tier_id,
-          unit_price_minor: q.unit_price_minor,
-          currency: q.currency,
-          capacity: q.capacity,
-          seats,
-        });
+      const sectionRows = (
+        await c.query(
+          'SELECT id,label,allocation_mode,geometry FROM sections WHERE performance_id=$1',
+          [p.id],
+        )
+      ).rows;
+      const sectionById = new Map(sectionRows.map((row) => [row.id, row]));
+      const poolIds = pools.map((q) => q.id);
+      const seatRows = poolIds.length
+        ? (
+            await c.query(
+              'SELECT id,pool_id,row_label,seat_label,x,y FROM performance_seats WHERE pool_id = ANY($1::uuid[]) ORDER BY display_order,id',
+              [poolIds],
+            )
+          ).rows
+        : [];
+      const seatsByPool = new Map<string, Row[]>();
+      for (const { pool_id, ...seat } of seatRows) {
+        const list = seatsByPool.get(pool_id) ?? [];
+        list.push(seat);
+        seatsByPool.set(pool_id, list);
       }
+      const savedSections = pools.map((q) => ({
+        ...sectionById.get(q.section_id),
+        pool_id: q.id,
+        tier_id: q.tier_id,
+        unit_price_minor: q.unit_price_minor,
+        currency: q.currency,
+        capacity: q.capacity,
+        seats: seatsByPool.get(q.id) ?? [],
+      }));
       validateConfiguration({
         venue_id: p.venue_id,
         label: p.label,
@@ -613,26 +631,53 @@ export class Catalog {
           [eventId],
         )
       ).rows;
-      for (const p of performances) {
-        p.tiers = (
-          await c.query(
-            'SELECT id,label,description,color_hex FROM tiers WHERE performance_id=$1 ORDER BY display_order',
-            [p.id],
-          )
-        ).rows;
-        p.sections = (
-          await c.query(
-            `SELECT s.id,s.label,s.allocation_mode,s.geometry,p.id AS pool_id,p.tier_id,p.unit_price_minor,p.currency,p.capacity FROM sections s JOIN inventory_pools p ON p.section_id=s.id WHERE s.performance_id=$1 ORDER BY s.display_order`,
-            [p.id],
-          )
-        ).rows;
-        for (const s of p.sections)
-          s.seats = (
+      const perfIds = performances.map((p) => p.id);
+      if (!perfIds.length) return { items: [] };
+      const tierRows = (
+        await c.query(
+          'SELECT id,performance_id,label,description,color_hex FROM tiers WHERE performance_id = ANY($1::uuid[]) ORDER BY display_order',
+          [perfIds],
+        )
+      ).rows;
+      const sectionRows = (
+        await c.query(
+          `SELECT s.id,s.performance_id,s.label,s.allocation_mode,s.geometry,p.id AS pool_id,p.tier_id,p.unit_price_minor,p.currency,p.capacity
+           FROM sections s JOIN inventory_pools p ON p.section_id=s.id
+           WHERE s.performance_id = ANY($1::uuid[]) ORDER BY s.display_order`,
+          [perfIds],
+        )
+      ).rows;
+      const poolIds = sectionRows.map((s) => s.pool_id);
+      const seatRows = poolIds.length
+        ? (
             await c.query(
-              'SELECT id,row_label,seat_label,x,y FROM performance_seats WHERE pool_id=$1 ORDER BY display_order',
-              [s.pool_id],
+              'SELECT id,pool_id,row_label,seat_label,x,y FROM performance_seats WHERE pool_id = ANY($1::uuid[]) ORDER BY display_order',
+              [poolIds],
             )
-          ).rows;
+          ).rows
+        : [];
+      const tiersByPerf = new Map<string, Row[]>();
+      for (const { performance_id, ...tier } of tierRows) {
+        const list = tiersByPerf.get(performance_id) ?? [];
+        list.push(tier);
+        tiersByPerf.set(performance_id, list);
+      }
+      const seatsByPool = new Map<string, Row[]>();
+      for (const { pool_id, ...seat } of seatRows) {
+        const list = seatsByPool.get(pool_id) ?? [];
+        list.push(seat);
+        seatsByPool.set(pool_id, list);
+      }
+      const sectionsByPerf = new Map<string, Row[]>();
+      for (const { performance_id, ...section } of sectionRows) {
+        section.seats = seatsByPool.get(section.pool_id) ?? [];
+        const list = sectionsByPerf.get(performance_id) ?? [];
+        list.push(section);
+        sectionsByPerf.set(performance_id, list);
+      }
+      for (const p of performances) {
+        p.tiers = tiersByPerf.get(p.id) ?? [];
+        p.sections = sectionsByPerf.get(p.id) ?? [];
       }
       return { items: performances };
     }, true);

@@ -27,6 +27,7 @@ type Candidate = {
   pool_id: string;
   allocation_mode: 'SEATED' | 'STANDING';
   unit_price_minor: number;
+  currency: 'INR';
 };
 type OpenSeat = { id: string; pool_id: string; row_label: string; seat_label: string };
 const proposalInput = z
@@ -132,7 +133,7 @@ export class Concierge {
           `SELECT e.id AS event_id, e.title AS event_title, p.label AS performance_label, p.starts_at,
                 p.venue_snapshot->>'name' AS venue, p.venue_snapshot->>'city' AS city,
                 p.venue_snapshot->>'timezone' AS timezone, t.label AS tier, s.label AS section,
-                p.id AS performance_id, i.id AS pool_id, i.allocation_mode, i.unit_price_minor
+                p.id AS performance_id, i.id AS pool_id, i.allocation_mode, i.unit_price_minor, i.currency
          FROM performances p JOIN events e ON e.id = p.event_id
          JOIN inventory_pools i ON i.performance_id = p.id
          JOIN sections s ON s.id = i.section_id JOIN tiers t ON t.id = i.tier_id
@@ -195,6 +196,7 @@ export class Concierge {
           pool_id,
           allocation_mode,
           unit_price_minor,
+          currency,
           starts_at,
           ...publicFields
         } = candidate;
@@ -202,7 +204,7 @@ export class Concierge {
           performance_id,
           pool_id,
           expected_unit_price_minor: unit_price_minor,
-          currency: 'INR',
+          currency,
           selection:
             allocation_mode === 'STANDING'
               ? { mode: 'STANDING', quantity: input.quantity }

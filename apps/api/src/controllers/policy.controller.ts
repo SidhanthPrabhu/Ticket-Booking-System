@@ -15,8 +15,7 @@ export class PolicyController {
   @Post('questions')
   @HttpCode(200)
   async question(@Req() req: Request, @Body() body: unknown) {
-    const buyer = await this.identity.require(req, 'BUYER');
-    await this.identity.validateMutation(req);
+    const buyer = await this.identity.requireMutation(req, 'BUYER');
     return this.policy.answer(buyer.id, body);
   }
 

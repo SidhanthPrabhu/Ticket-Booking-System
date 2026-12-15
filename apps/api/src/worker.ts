@@ -5,6 +5,8 @@ import { Recovery } from './recovery';
 import { RequestBudgets } from './request-budgets';
 import { HumanVerification } from './human-verification';
 import { Concierge } from './concierge';
+import { Identity } from './identity';
+import { Policy } from './policy';
 import { startRecoveryLoop } from './worker-loop';
 
 async function main() {
@@ -14,6 +16,8 @@ async function main() {
     budgets: app.get(RequestBudgets),
     verification: app.get(HumanVerification),
     concierge: app.get(Concierge),
+    identity: app.get(Identity),
+    policy: app.get(Policy),
   });
   let shuttingDown = false;
   const shutdown = async () => {

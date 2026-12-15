@@ -4,7 +4,7 @@ Date: 2026-10-25. Decision: D-05 (M6 only). Status: **Accepted**.
 
 ## Approval and scope
 
-The user replied **“yes approved”** to the six revised groups in [D-05](../m6-d05-review.md): policy Q&A scope, authoritative/versioned sources, privacy/no-tools boundary, free local model/runtime, PostgreSQL retrieval baseline, and evaluation requirements. The explicit instruction **no spending permitted** supersedes the earlier paid-model/budget proposal. Booking decisions in ADR-004–007 are preserved, including required new-checkout phone and historical null-contact recovery.
+The user replied **“yes approved”** to the six revised groups in D-05: policy Q&A scope, authoritative/versioned sources, privacy/no-tools boundary, free local model/runtime, PostgreSQL retrieval baseline, and evaluation requirements. The explicit instruction **no spending permitted** supersedes the earlier paid-model/budget proposal. Booking decisions in ADR-004–007 are preserved, including required new-checkout phone and historical null-contact recovery.
 
 After hardware inspection found 3.5 GiB RAM available to Docker/WSL and no NVIDIA runtime, the user selected **“Build retrieval now; leave model evaluation pending”**. This limits current execution; it does not approve a smaller model, machine setting change or hosted fallback.
 
@@ -20,7 +20,7 @@ Qwen3 4B via local-only Ollama is the accepted generation candidate, with hardwa
 
 Source extracts can be reproduced and checked without a model, but do not establish generated synthesis quality. Retrieval recall, relevant context, abstention and authorization need separate evidence. Small synthetic splits do not prove general production accuracy; inspecting failed held-out cases consumes that holdout for future tuning claims. Full M6 completion still requires addressing the pending generated-answer acceptance and remaining evaluation/review gaps. M7 permissions, commit and push remain unapproved.
 
-The [M6 retrieval evidence](../testing/m6-policy-retrieval.md) records executed results and known limits; acceptance of this ADR is not a passing test result.
+The [M6 retrieval evidence](../testing/m6-completion-evidence.md) records executed results and known limits; acceptance of this ADR is not a passing test result.
 
 ## Later controlled API evaluation
 
@@ -29,4 +29,4 @@ After discussing free hosted inference, the user configured a replacement Google
 
 ## Revised M6 exit accepted — 2026-11-07
 
-User explicitly approved [source-backed M6 completion](../m6-completion-review.md), with buyer-facing free-form Gemini synthesis deferred. Versioned exact-source Q&A is the shipped scope; model-generation quality has not passed. Preserve prior experiment results, accepted booking rules and chosen Gemini provider. M7 remains unstarted. [Final verification](../testing/m6-completion-evidence.md) records the executed evidence and finite known-case limitations.
+User explicitly approved [source-backed M6 completion](../testing/m6-completion-evidence.md), with buyer-facing free-form Gemini synthesis deferred. Versioned exact-source Q&A is the shipped scope; model-generation quality has not passed. Preserve prior experiment results, accepted booking rules and chosen Gemini provider. M7 remains unstarted. [Final verification](../testing/m6-completion-evidence.md) records the executed evidence and finite known-case limitations.

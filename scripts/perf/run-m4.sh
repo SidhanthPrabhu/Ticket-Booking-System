@@ -21,4 +21,4 @@ done
 "${m4_compose[@]}" run --rm --no-deps api npm run db:reconcile > artifacts/m4/final-reconciliation.log 2>&1
 "${m4_compose[@]}" logs --no-color api worker > artifacts/m4/service-logs.log 2>&1
 # Review retained evidence before removing only this disposable volume:
-# docker compose -f compose.m4.yaml down -v
+# docker compose -f infra/compose/compose.m4.yaml down -v

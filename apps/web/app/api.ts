@@ -1,6 +1,7 @@
 'use client';
-import type { ApiError } from '../../../packages/contracts/src';
+import { MAX_UNIT_PRICE_MINOR, type ApiError } from '../../../packages/contracts/src';
 let csrf = '';
+let csrfPending: Promise<string> | null = null;
 export class RequestError extends Error {
   constructor(
     public code: string,
@@ -11,25 +12,54 @@ export class RequestError extends Error {
     super(message);
   }
 }
-export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
-  if (options.method && options.method !== 'GET' && !csrf) {
-    const result = await api<{ csrf_token: string }>('/auth/csrf');
-    csrf = result.csrf_token;
+async function ensureCsrf(): Promise<string> {
+  if (csrf) return csrf;
+  if (!csrfPending) {
+    csrfPending = api<{ csrf_token: string }>('/auth/csrf')
+      .then((result) => {
+        csrf = result.csrf_token;
+        return csrf;
+      })
+      .finally(() => {
+        csrfPending = null;
+      });
   }
+  return csrfPending;
+}
+export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const method = (options.method ?? 'GET').toUpperCase();
+  const isMutation = method !== 'GET' && method !== 'HEAD';
+  const token = isMutation ? await ensureCsrf() : '';
+  const extraHeaders: Record<string, string> = {};
+  if (options.headers instanceof Headers) {
+    options.headers.forEach((value, key) => {
+      extraHeaders[key] = value;
+    });
+  } else if (Array.isArray(options.headers)) {
+    for (const [key, value] of options.headers) extraHeaders[key] = value;
+  } else if (options.headers) {
+    Object.assign(extraHeaders, options.headers);
+  }
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(isMutation ? { 'X-CSRF-Token': token } : {}),
+    ...extraHeaders,
+  };
   const response = await fetch(`/api/v1${path}`, {
     ...options,
+    method,
     credentials: 'same-origin',
     cache: 'no-store',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.method && options.method !== 'GET' ? { 'X-CSRF-Token': csrf } : {}),
-      ...options.headers,
-    },
+    headers,
   });
   const body = response.status === 204 ? {} : await response.json().catch(() => ({}));
   if (!response.ok) {
-    const e = (body as ApiError).error;
-    if (['UNAUTHENTICATED', 'CSRF_REJECTED'].includes(e?.code)) csrf = '';
+    const e = body && typeof body === 'object' ? (body as ApiError).error : undefined;
+    if (
+      (e?.code && ['UNAUTHENTICATED', 'CSRF_REJECTED'].includes(e.code)) ||
+      (!e && [401, 403].includes(response.status))
+    )
+      csrf = '';
     throw new RequestError(
       e?.code || 'REQUEST_FAILED',
       e?.message || 'The request failed.',
@@ -38,10 +68,16 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     );
   }
   if (path === '/auth/logout') csrf = '';
-  if (body.csrf_token) csrf = body.csrf_token;
+  if (
+    body &&
+    typeof body === 'object' &&
+    'csrf_token' in body &&
+    typeof (body as { csrf_token?: unknown }).csrf_token === 'string'
+  )
+    csrf = (body as { csrf_token: string }).csrf_token;
   return body as T;
 }
-export interface Pending {
+interface Pending {
   path: string;
   body: unknown;
   key: string;
@@ -53,6 +89,13 @@ export function pending(): Pending | null {
     return null;
   }
 }
+export function clearPending() {
+  try {
+    sessionStorage.removeItem('tf_pending');
+  } catch {
+    /* Storage may be restricted in sandboxed/private contexts. */
+  }
+}
 export async function domain<T>(path: string, body: unknown, proof?: string): Promise<T> {
   const old = pending();
   if (old && (old.path !== path || JSON.stringify(old.body) !== JSON.stringify(body)))
@@ -61,7 +104,11 @@ export async function domain<T>(path: string, body: unknown, proof?: string): Pr
       'Retry the pending request before changing your selection.',
     );
   const operation = old ?? { path, body, key: crypto.randomUUID() };
-  sessionStorage.setItem('tf_pending', JSON.stringify(operation));
+  try {
+    sessionStorage.setItem('tf_pending', JSON.stringify(operation));
+  } catch {
+    /* Continue with in-memory key if sessionStorage write fails. */
+  }
   try {
     const result = await api<T>(path, {
       method: 'POST',
@@ -71,7 +118,7 @@ export async function domain<T>(path: string, body: unknown, proof?: string): Pr
         ...(proof ? { 'X-Human-Verification': proof } : {}),
       },
     });
-    sessionStorage.removeItem('tf_pending');
+    clearPending();
     return result;
   } catch (e) {
     // Auth, CSRF or rate rejection cannot resolve a prior request whose response was lost.
@@ -86,7 +133,7 @@ export async function domain<T>(path: string, body: unknown, proof?: string): Pr
         'VERIFICATION_REQUIRED',
       ].includes(e.code)
     )
-      sessionStorage.removeItem('tf_pending');
+      clearPending();
     throw e;
   }
 }
@@ -104,12 +151,12 @@ export const showTime = (value: string, zone = 'Asia/Kolkata') =>
     timeZone: zone,
   }).format(new Date(value));
 
-export function paise(value: string): number {
+export function paise(value: string, maxMinor = MAX_UNIT_PRICE_MINOR): number {
   if (!/^\d+(\.\d{1,2})?$/.test(value))
     throw new RequestError('INVALID_PRICE', 'Enter a price with at most two decimal places.');
   const [whole, fraction = ''] = value.split('.');
   const result = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
-  if (!Number.isSafeInteger(result) || result > 1_000_000_000)
+  if (!Number.isSafeInteger(result) || result > maxMinor)
     throw new RequestError('INVALID_PRICE', 'Price exceeds the supported range.');
   return result;
 }

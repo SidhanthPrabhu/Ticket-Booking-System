@@ -6,13 +6,13 @@ The user authorized moving to M1 on 2026-10-23 after accepting the scope/stack a
 
 ## Learning resources — required for every milestone
 
-Maintain [the milestone learning guide](learning-guides.md) as part of milestone work. Add preparation at milestone start, update it when new concepts or hurdles are covered, and review it before marking that milestone Done. Use articles, online guides and YouTube lectures only; no books or book chapters. Include a reading order, what to focus on, relevant project code/design and a small understanding checkpoint. Record the update in the journal. Project completion does not imply the user has studied the resources.
+Maintain the milestone learning guide as part of milestone work. Add preparation at milestone start, update it when new concepts or hurdles are covered, and review it before marking that milestone Done. Use articles, online guides and YouTube lectures only; no books or book chapters. Include a reading order, what to focus on, relevant project code/design and a small understanding checkpoint. Record the update in the journal. Project completion does not imply the user has studied the resources.
 
 As of 2026-10-25, M0–M2 resources are backfilled, M3 resources cover its executed concurrency/recovery work, M4 resources cover the executed baseline and actual SQL/orchestration hurdles, M5 resources cover its executed experiments, and M6 resources now cover implemented retrieval and observed evaluation failures. Model setup/evaluation and M7–M9 remain pending/deferred work. Project completion does not imply personal reading or mastery.
 
 ## Post-M2 dependency maintenance — 2026-10-24
 
-Investigated and resolved the user's installation warnings as [H-009](hurdles.md#h-009-dependency-install-reported-three-high-severity-findings). Updated Zod to 4.6.7 with compatible API error mapping, scoped a Multer 2.5.0 override to the Nest platform package, regenerated the lockfile and recorded four reviewed exact-version install-script approvals. Clean install/current audit, API/web typecheck, formatting, all 30 Jest cases, production image build and all five Chromium cases passed; see [the maintenance evidence](testing/2026-10-24-dependency-security.md). Updated the learning guide with audit interpretation, overrides, migration and script-policy resources. M2 stays Done; M3 remains Ready, not started. No accepted booking rule or stack choice requires approval again.
+Investigated and resolved the user's installation warnings as [H-009](hurdles.md#h-009-dependency-install-reported-three-high-severity-findings). Updated Zod to 4.6.7 with compatible API error mapping, scoped a Multer 2.5.0 override to the Nest platform package, regenerated the lockfile and recorded four reviewed exact-version install-script approvals. Clean install/current audit, API/web typecheck, formatting, all 30 Jest cases, production image build and all five Chromium cases passed; see the maintenance evidence. Updated the learning guide with audit interpretation, overrides, migration and script-policy resources. M2 stays Done; M3 remains Ready, not started. No accepted booking rule or stack choice requires approval again.
 
 ## M0 checklist
 
@@ -48,7 +48,7 @@ D-04 is resolved during M1 before implementing the booking engine. D-05 does not
 
 ## M1 deliverables and exit
 
-- [Review and approval checklist](m1-review.md).
+- Review and approval checklist.
 - [ADR-005: lifecycle and selection rules](adr/005-hold-payment-lifecycle.md) — Accepted.
 - [Complete database schema](database-schema.md) — all 20 tables with field types/nullability, references, constraints and index intent; reviewed after the user flagged missing contact fields.
 - [Domain/state model](domain-and-state-machines.md) — schema blueprint, invariants, locking/time semantics, simulator/recovery.
@@ -61,7 +61,7 @@ The design walkthrough covers overlapping seats, lock-wait expiry, late success 
 
 The user chose to finish M7 as a local demo. Closing checks cover the local proxy, dialog accessibility semantics and keyboard flow, and the previously accepted live widget hold. Hosted traffic, production thresholds, monitoring, real-widget accessibility on the release deployment, and public activation belong to M9. Preserve the 75-attempt Gemini ledger and its recorded disposition.
 
-See the [request-budget report](testing/m7-request-budgets.md), [mock verification report](testing/m7-human-verification.md) and [concierge verification report](testing/m7-concierge.md) for measured and exercised behavior.
+See the [request-budget report](testing/m7-local-completion.md), [mock verification report](testing/m7-local-completion.md) and [concierge verification report](testing/m7-concierge.md) for measured and exercised behavior.
 
 ## M8 completion
 
@@ -73,7 +73,7 @@ The model comparison used 204 fictional events with an event-disjoint chronologi
 | --- | --- |
 | Inspect local history/status and live remote before edits | Done — clean entry; M5 `191c559f9884a0f0e4ed3a4eb3e1e6079427e900` matches live remote main; no later local commit or tracked/untracked work at entry |
 | Review accepted design, ADR-007 and M5 final evidence | Done — 45 load trials, 12 limiter bursts, three recovery trials, 111 regressions and nine Chromium flows retained as M5 evidence |
-| Prepare D-05 scope, authority/versioning, privacy/tools, provider/cost, baseline and evaluation | Accepted — user “yes approved” to [all six revised groups](m6-d05-review.md#d-05-review-checklist) |
+| Prepare D-05 scope, authority/versioning, privacy/tools, provider/cost, baseline and evaluation | Accepted — user “yes approved” to [all six revised groups](adr/008-policy-question-answering.md) |
 | Maintain checked learning preparation, hurdles and journal | Updated — M6 preparation, H-021 source-authority finding and dated planning journal |
 | Accept D-05 and implement collection/retrieval/Q&A | D-05 accepted; fifteen policy documents, additive storage, retrieval/citations and buyer UI implemented |
 | Execute M6 retrieval/model evaluations and completion checks | Initial 120-case retrieval evaluation, corrected regression replay, full regression and new targeted checks recorded in the linked evidence; packaged browser 12/12, final full regression 141/141 and static/reconciliation checks passed. Model evaluation pending by explicit user instruction |
@@ -85,7 +85,7 @@ User added a seat map, differentiated tiers, and quantity selection. Replace the
 
 ## GitHub repository preparation — 2026-10-23
 
-Added .gitignore and [repository content policy](repository-policy.md). Keep the handoff, README, complete docs/ADRs/journal/hurdles, and future source/tests/migrations/config templates/lockfile. Exclude dependencies, generated output, local credentials/environment values, runtime state and disposable reports. Ignore checks passed for 51 excluded and 45 retained sample/current paths; previously tracked files are unchanged. Updated the hurdles log with three resolved M1 design findings and verified repository-setup hurdle H-004. No commit/push or M2 application implementation was performed.
+Added .gitignore and repository content policy. Keep the handoff, README, complete docs/ADRs/journal/hurdles, and future source/tests/migrations/config templates/lockfile. Exclude dependencies, generated output, local credentials/environment values, runtime state and disposable reports. Ignore checks passed for 51 excluded and 45 retained sample/current paths; previously tracked files are unchanged. Updated the hurdles log with three resolved M1 design findings and verified repository-setup hurdle H-004. No commit/push or M2 application implementation was performed.
 
 ## M2 implementation — 2026-10-23
 
@@ -104,13 +104,13 @@ User explicitly authorized M2 using all accepted M1 choices. Read the README, pl
 | Buyer/admin UI, refresh persistence and keyboard controls | Done — five Chromium flows, including refresh persistence, keyboard seats, standing and admin checkout/publication plus sign-out/sign-in |
 | Final regression, formatting, documentation and packaged demo | Done — 30 Jest cases (27 PostgreSQL / 3 client), 5 Chromium cases, production image/type checks, formatting, documented reproduction and source hashes |
 
-[M2 evidence and reproduction](testing/m2-booking-slice.md) distinguishes initial failures, corrected SQL and executed checks from unrun M3 scenarios. No accepted policy was reopened. No cloud/Redis/AI resources or commit/push were created.
+[M2 evidence and reproduction](testing/m3-concurrency-and-recovery.md) distinguishes initial failures, corrected SQL and executed checks from unrun M3 scenarios. No accepted policy was reopened. No cloud/Redis/AI resources or commit/push were created.
 
 M2 closed on 2026-10-23. The loopback-only Compose demo remains running for review; disposable test services are cleaned up after verification. Source/docs are intentionally uncommitted because no commit/push was requested. See the evidence report for the initial failed runs and precise remaining M3 boundaries.
 
 ## Post-M2 product extension — 2026-10-24
 
-User-authorized scope is recorded in [ADR-007](adr/007-event-studio-and-booking-contact.md): immediate seating/checkout dialogs, refreshed discovery, categories and promotion banners, mandatory new-booking phone, admin booking/contact views, arc seating with flexible capacities and venue management. Implementation and acceptance verification are complete. Closing verification: 37 Jest cases (32 PostgreSQL, 3 client, 2 layout), all eight Chromium flows, type compilation, formatting and production image build passed. The loading-state focus issue found during browser verification is fixed and covered by a deterministic regression. See [extension evidence](testing/event-studio.md). Learning guide, schema/API/identity docs, hurdles and journal are updated with this work. This is a post-M2 product extension; M3's controlled race/crash matrix remains Ready, not started.
+User-authorized scope is recorded in [ADR-007](adr/007-event-studio-and-booking-contact.md): immediate seating/checkout dialogs, refreshed discovery, categories and promotion banners, mandatory new-booking phone, admin booking/contact views, arc seating with flexible capacities and venue management. Implementation and acceptance verification are complete. Closing verification: 37 Jest cases (32 PostgreSQL, 3 client, 2 layout), all eight Chromium flows, type compilation, formatting and production image build passed. The loading-state focus issue found during browser verification is fixed and covered by a deterministic regression. See extension evidence. Learning guide, schema/API/identity docs, hurdles and journal are updated with this work. This is a post-M2 product extension; M3's controlled race/crash matrix remains Ready, not started.
 
 ## M3 deliverables and exit — 2026-10-24
 
@@ -124,14 +124,14 @@ User-authorized scope is recorded in [ADR-007](adr/007-event-studio-and-booking-
 | Closing checks | Done — 108/108 full regressions (103 PostgreSQL, 3 client, 2 layout), unchanged 71/71 M3 repeat, 9/9 Chromium in 43.2 s, production build, typecheck, formatting and 51 source hashes |
 | Matrix, hurdles, journal, learning guide and cleanup | Done — reviewed actual evidence and failed attempts; disposable tmpfs databases/networks removed; existing demo volume untouched |
 
-[Full M3 evidence](testing/m3-concurrency-and-recovery.md), [reviewed machine-readable results](testing/m3-results.json), [source manifest](testing/m3-source.sha256) and [matrix](testing/concurrency-and-failure-matrix.md) record boundaries/repetitions/limits. These are application-process correctness tests, not PostgreSQL host-power-loss or scaling claims. Future notification/AI checks in C-38 remain deferred until those components exist. Accepted decisions including ADR-007 are preserved; no M4, cloud, commit or push work was performed.
+[Full M3 evidence](testing/m3-concurrency-and-recovery.md), reviewed machine-readable results, source manifest and [matrix](testing/concurrency-and-failure-matrix.md) record boundaries/repetitions/limits. These are application-process correctness tests, not PostgreSQL host-power-loss or scaling claims. Future notification/AI checks in C-38 remain deferred until those components exist. Accepted decisions including ADR-007 are preserved; no M4, cloud, commit or push work was performed.
 
 ## M4 deliverables and exit checks
 
 | Check | Current status / evidence |
 | --- | --- |
 | Inspect existing work, accepted design and M3 evidence | Done — clean starting tree at `444cb6f`; accepted decisions retained |
-| Reproducible isolated single-instance stack and dataset | Implemented — `compose.m4.yaml`, `scripts/perf/run-m4.sh`, guarded `scripts/perf/m4.ts`; demo volume and pre-existing test DB preserved |
+| Reproducible isolated single-instance stack and dataset | Implemented — `infra/compose/compose.m4.yaml`, `scripts/perf/run-m4.sh`, guarded `scripts/perf/m4.ts`; demo volume and pre-existing test DB preserved |
 | Repeated reads, seated/standing holds, checkout and hot contention | Done — 3 repetitions × 3 profiles × 2 concurrency levels; 116,532 raw responses retained |
 | Natural-deadline expiry and stopped-worker recovery | Done — 3 repeated trials, each 64 expired holds/32 expired bookings/32 completed compensations; initial delayed trial also retained |
 | Separate conflicts/errors, pending acceptance/confirmation | Implemented — exact-code classification, raw statuses and settled database counters |
@@ -160,17 +160,17 @@ M4 marked Done only after all repetitions, reconciliation, evidence review and c
 | Resources, commands, source/evidence, learning/hurdles/journal/ignore | Passed — 71 delivered/57 measured source hashes, 766 evidence hashes, complete raw validation, 252 local links, ignore/whitespace checks and milestone resources reviewed |
 | Cleanup | Passed — disposable stacks/volume removed, demo volume intact; no running containers, no staging/commit/push/cloud/M6 work |
 
-[Report](testing/m5-multi-instance-and-redis.md), [reviewed results](testing/m5-results.json), [checks](testing/m5/checks.json) and [raw evidence](testing/m5/raw) distinguish final-source trials, pre-fix results and deliberately failed probes. Catalog caching is not adopted; shared limiting remains an optional evaluation prototype. Default demo stays PostgreSQL-only. Numerical settings remain experiments, not accepted product policy. M5 is Done after all execution, evidence, documentation and cleanup checks passed. M6 was not started at M5 close; its subsequently authorized planning is tracked above.
+[Report](testing/m5-multi-instance-and-redis.md), reviewed results, checks and raw evidence distinguish final-source trials, pre-fix results and deliberately failed probes. Catalog caching is not adopted; shared limiting remains an optional evaluation prototype. Default demo stays PostgreSQL-only. Numerical settings remain experiments, not accepted product policy. M5 is Done after all execution, evidence, documentation and cleanup checks passed. M6 was not started at M5 close; its subsequently authorized planning is tracked above.
 
 ## M6 retrieval delivery — current execution scope
 
-[ADR-008](adr/008-policy-question-answering.md) records the explicit D-05 acceptance and subsequent user instruction to build retrieval while leaving model evaluation pending. Fifteen immutable versioned policy chunks, operator-only hash/provenance import, atomic activation/supersession, scoped PostgreSQL search, buyer-authenticated questions, public exact citations and buyer Policy help UI are implemented. No booking rules, demo data or default Redis settings changed. [Evidence](testing/m6-policy-retrieval.md) retains initial failures, 120 synthetic cases, strict relevance/false-refusal limits and corrected replay. M6 remains **In progress**, with model and fresh independent review/quality acceptance pending.
+[ADR-008](adr/008-policy-question-answering.md) records the explicit D-05 acceptance and subsequent user instruction to build retrieval while leaving model evaluation pending. Fifteen immutable versioned policy chunks, operator-only hash/provenance import, atomic activation/supersession, scoped PostgreSQL search, buyer-authenticated questions, public exact citations and buyer Policy help UI are implemented. No booking rules, demo data or default Redis settings changed. [Evidence](testing/m6-completion-evidence.md) retains initial failures, 120 synthetic cases, strict relevance/false-refusal limits and corrected replay. M6 remains **In progress**, with model and fresh independent review/quality acceptance pending.
 
 M6 retrieval closing checks: final full regression **141/141 (241.174 s)**, packaged Chromium **12/12 (40.0 s)**, production build, typecheck, formatting, per-case/per-flow and closing inventory/history reconciliation passed. Published-source hashes match the recorded M5 commit and twelve packaged application/corpus paths match the host. Isolated test/browser stacks are removed; original demo volume and M5 evidence remain intact. No model setup/evaluation, spending, M7, staging, commit or push. Full M6 remains **In progress**; initial held-out failures and corrected replay are explicitly distinguished, with fresh independent review and generated-answer acceptance pending.
 
 ## M6 controlled Gemini execution — later user authorization
 
-[ADR-009](adr/009-gemini-free-tier-evaluation.md) records the user's Free Tier setup confirmation. Key/model discovery succeeded without exposing credentials. Ten pilot plus 23 fresh responses passed structural validation; the next attempt failed and stopped the run, with no retry or fallback. The planned fresh repetitions remain incomplete. Agent review found one critical ticket/hold unit-fidelity error despite a valid citation. [Full denominators/outputs](testing/m6-gemini-evaluation.md) preserve this **failed/incomplete acceptance**, not a completed M6.
+[ADR-009](adr/009-gemini-free-tier-evaluation.md) records the user's Free Tier setup confirmation. Key/model discovery succeeded without exposing credentials. Ten pilot plus 23 fresh responses passed structural validation; the next attempt failed and stopped the run, with no retry or fallback. The planned fresh repetitions remain incomplete. Agent review found one critical ticket/hold unit-fidelity error despite a valid citation. [Full denominators/outputs](testing/m6-gemini-v8-evaluation.md) preserve this **failed/incomplete acceptance**, not a completed M6.
 
 Local verification: **162/162 regressions (361.135 s)** with mocked provider HTTP and clean reconciliation. Diagnostics-only changes after the stopped live run pass **25 adapter tests**, app typecheck, strict standalone runner compilation and formatting; no further API calls. Buyer API/UI source remains extractive, with earlier packaged-browser evidence unchanged. Isolated Gemini PostgreSQL services are cleaned up, original demo data preserved, no billing changes/paid fallback/M7/staging/commit/push. Model correctness/completeness, repeated/fresh negative cases and independent human review remain open.
 
@@ -178,7 +178,7 @@ Concrete next refinement is prepared as `ticketflow-grounded-v2-units` plus the 
 
 ## M6 bounded v2 continuation — explicitly authorized
 
-Executed four regression and twenty balanced cases once, with eight supported/twelve local negatives. The revised prompt fixes the observed ticket/hold unit error. Agent manual review retains two completeness failures (compensation and mandatory checkout phone); HTTP 503 stopped the final case without retry. Twelve additional attempts, lifetime ledger 46. Historical evidence preserved; [v2 evidence](testing/m6-gemini-v2-evaluation.md) distinguishes structural, entailment, completeness and provider availability. Adapter tests 25/25, types and strict runner compilation passed. Independent human review, broader repeats and buyer generation remain pending.
+Executed four regression and twenty balanced cases once, with eight supported/twelve local negatives. The revised prompt fixes the observed ticket/hold unit error. Agent manual review retains two completeness failures (compensation and mandatory checkout phone); HTTP 503 stopped the final case without retry. Twelve additional attempts, lifetime ledger 46. Historical evidence preserved; [v2 evidence](testing/m6-gemini-v8-evaluation.md) distinguishes structural, entailment, completeness and provider availability. Adapter tests 25/25, types and strict runner compilation passed. Independent human review, broader repeats and buyer generation remain pending.
 
 ## M6 v3 continuation — 2026-11-07
 
@@ -186,7 +186,7 @@ Prepared human review sheet, received partial human grading, checked official bo
 
 ## M6 V4 continuation — 2026-11-07
 
-User authorized focused uncertainty refinement; six regressions pass. Original broader run stopped manually after frozen-rubric review, with raw report and all reservations retained. User explicitly accepted question-relevant qualifications prospectively. Reused six unchanged regressions with provenance, froze a budget-fitting sixty-case fixture and shared the original v4 call allowance. New broader run stopped on genuine false abstention at case five; zero complete rounds, ledger 66. [Evidence](testing/m6-gemini-v4-evaluation.md). Demo data, accepted booking rules, partial human review and older evidence preserved. M6 remains in progress.
+User authorized focused uncertainty refinement; six regressions pass. Original broader run stopped manually after frozen-rubric review, with raw report and all reservations retained. User explicitly accepted question-relevant qualifications prospectively. Reused six unchanged regressions with provenance, froze a budget-fitting sixty-case fixture and shared the original v4 call allowance. New broader run stopped on genuine false abstention at case five; zero complete rounds, ledger 66. [Evidence](testing/m6-gemini-v8-evaluation.md). Demo data, accepted booking rules, partial human review and older evidence preserved. M6 remains in progress.
 
 ## Gemini selection — latest user direction, 2026-11-07
 

@@ -60,7 +60,7 @@ export async function reconcile(db: Database) {
  UNION ALL SELECT 'missing_attempt',b.id FROM bookings b WHERE NOT EXISTS(SELECT 1 FROM payment_attempts a WHERE a.booking_id=b.id)
  UNION ALL SELECT 'missing_outcome',a.id FROM payment_attempts a WHERE NOT EXISTS(SELECT 1 FROM simulator_outcomes o WHERE o.attempt_id=a.id)
  UNION ALL SELECT 'missing_compensation',a.id FROM payment_attempts a JOIN bookings b ON b.id=a.booking_id WHERE a.status='SUCCEEDED' AND b.status<>'CONFIRMED' AND NOT EXISTS(SELECT 1 FROM compensations c WHERE c.attempt_id=a.id)
- UNION ALL SELECT 'compensation_terms',x.id FROM compensations x JOIN payment_attempts a ON a.id=x.attempt_id WHERE a.status<>'SUCCEEDED' OR x.amount_minor<>a.amount_minor OR x.currency<>a.currency
+ UNION ALL SELECT 'compensation_terms',x.id FROM compensations x JOIN payment_attempts a ON a.id=x.attempt_id JOIN bookings b ON b.id=a.booking_id WHERE a.status<>'SUCCEEDED' OR b.status='CONFIRMED' OR x.amount_minor<>a.amount_minor OR x.currency<>a.currency
  UNION ALL SELECT 'unfinished_idempotency',id FROM idempotency_records WHERE completed_at IS NULL
  UNION ALL SELECT 'buyer_limit',min(h.id::text)::uuid FROM holds h WHERE h.state IN ('ACTIVE','CHECKOUT_PENDING','CONFIRMED') GROUP BY h.buyer_id,h.performance_id HAVING sum(h.quantity)>6
  `)

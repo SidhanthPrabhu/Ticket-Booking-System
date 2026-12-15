@@ -5,7 +5,7 @@
 
 **A PostgreSQL-authoritative event ticketing platform engineered for transactional correctness, deterministic concurrency/crash recovery, measured scaling, abuse defense, and grounded policy retrieval.**
 
-> **Live Portfolio Demo:** **[https://ticketflow-demo-flame.vercel.app](https://ticketflow-demo-flame.vercel.app)** — Click **Sign in → Demo Buyer** for 1-click access (simulated payments only, no real charges). Hosted on a zero-spend free tier (Vercel Hobby + Render Free + Supabase Free + Cloudflare Turnstile Free); the first request after 15 minutes of inactivity may take ~45–60s to wake the Render API container. [M9 Release Evidence](docs/testing/m9-release-evidence.md)
+> **Live Portfolio Demo:** **[https://ticketflow-demo-flame.vercel.app](https://ticketflow-demo-flame.vercel.app)** — Click **Sign in → Demo Buyer** for 1-click access (simulated payments only, no real charges). Hosted on a zero-spend free tier (Vercel Hobby + Render Free + Supabase Free + Cloudflare Turnstile Free); the first request after 15 minutes of inactivity may take ~45–60s to wake the Render API container. [Hosted Release Verification](docs/testing/m9-release-evidence.md)
 
 TicketFlow models real-world ticket booking invariants end-to-end: atomic numbered-seat & standing holds, database-authoritative 10-minute deadlines, one-attempt idempotent checkout, asynchronous settlement with late-success compensation, multi-instance load & Redis benchmarking, cross-origin sandboxed Cloudflare Turnstile verification, versioned cited policy Q&A, and a 7-day sales forecasting workbench.
 
@@ -15,12 +15,12 @@ TicketFlow models real-world ticket booking invariants end-to-end: atomic number
 
 | Area | What Was Built & Proven | Evidence |
 | --- | --- | --- |
-| **Concurrency & Crash Recovery** | Strict PostgreSQL row-lock hierarchy, DB-clock deadlines (`clock_timestamp()`), idempotent replay, durable payment inbox & late-success compensation verified across **71 multi-process concurrency/SIGKILL crash tests** (`pg_blocking_pids()` lock barriers) + a single-snapshot `REPEATABLE READ` recursive SQL reconciler. | [M3 Report](docs/testing/m3-concurrency-and-recovery.md) · [Failure Matrix](docs/testing/concurrency-and-failure-matrix.md) |
-| **Load Profiling & SQL Tuning** | Automated HTTP load/recovery harness executing **413,498 measured responses** (**116,532** single-instance + **296,966** multi-instance trials, **0 system errors**). Fixed a correlated-CTE reconciliation bottleneck (**5,460 ms → 110 ms**), resolved FK `KEY SHARE` vs. `FOR UPDATE` buyer-lock contention via `FOR NO KEY UPDATE`, and cut 11,544-seat availability queries from **1.968 ms → 0.151 ms (13× faster, 180 → 6 buffer hits)** via a covering `Index Only Scan`. | [M4 Baseline](docs/testing/m4-performance-baseline.md) · [M5 Multi-Instance](docs/testing/m5-multi-instance-and-redis.md) · [Index Benchmark](docs/testing/seat-availability-index-benchmark.md) |
-| **Empirical Redis Decision** | Benchmarked opt-in Redis catalog caching and shared Lua rate limiting across dual API instances; **empirically kept Redis off by default** after measuring no repeatable read gain (260.0 vs. 282.1 req/s) and documenting 38/600 fail-open bursts. | [M5 Report](docs/testing/m5-multi-instance-and-redis.md) |
-| **Security & Bot Defense** | Argon2id auth with timing equalization, opaque DB sessions, bootstrap/session CSRF + `Origin` validation, trusted-proxy IP attribution, PostgreSQL mutation budgets, and a cross-origin CSP-sandboxed Turnstile iframe with HMAC-bound challenges and atomic single-use proof consumption. | [Bot-Protection Plan](docs/bot-protection-plan.md) · [M7 Acceptance](docs/testing/m7-local-completion.md) |
-| **Grounded Policy Q&A** | Immutable, SHA-256 hash-verified PostgreSQL policy collections with scoped `tsvector` search, conservative topic filtering, exact citations/abstention (120-case inspected replay), and an opt-in guarded Gemini synthesis path with deterministic fallback to verified source extracts. | [M6 Review](docs/m6-completion-review.md) · [M6 Evidence](docs/testing/m6-completion-evidence.md) |
-| **Sales Forecasting** | Chronological, event-disjoint 7-day confirmed-sales benchmark (204 events, 5,712 daily observations) reducing held-out MAE from **3.85 → 3.02 tickets (-21.6%)** while exposing regime-shift limitations under stress; served via an Admin API with 5-NN uncertainty intervals and an interactive what-if simulator. | [M8 Report](docs/testing/m8-forecasting.md) |
+| **Concurrency & Crash Recovery** | Strict PostgreSQL row-lock hierarchy, DB-clock deadlines (`clock_timestamp()`), idempotent replay, durable payment inbox & late-success compensation verified across **71 multi-process concurrency/SIGKILL crash tests** (`pg_blocking_pids()` lock barriers) + a single-snapshot `REPEATABLE READ` recursive SQL reconciler. | [Concurrency & Recovery](docs/testing/m3-concurrency-and-recovery.md) · [Failure Matrix](docs/testing/concurrency-and-failure-matrix.md) |
+| **Load Profiling & SQL Tuning** | Automated HTTP load/recovery harness executing **413,498 measured responses** (**116,532** single-instance + **296,966** multi-instance trials, **0 system errors**). Fixed a correlated-CTE reconciliation bottleneck (**5,460 ms → 110 ms**), resolved FK `KEY SHARE` vs. `FOR UPDATE` buyer-lock contention via `FOR NO KEY UPDATE`, and cut 11,544-seat availability queries from **1.968 ms → 0.151 ms (13× faster, 180 → 6 buffer hits)** via a covering `Index Only Scan`. | [Load Baseline](docs/testing/m4-performance-baseline.md) · [Multi-Instance & Redis](docs/testing/m5-multi-instance-and-redis.md) · [Index Benchmark](docs/testing/seat-availability-index-benchmark.md) |
+| **Empirical Redis Decision** | Benchmarked opt-in Redis catalog caching and shared Lua rate limiting across dual API instances; **empirically kept Redis off by default** after measuring no repeatable read gain (260.0 vs. 282.1 req/s) and documenting 38/600 fail-open bursts. | [Multi-Instance & Redis Report](docs/testing/m5-multi-instance-and-redis.md) |
+| **Security & Bot Defense** | Argon2id auth with timing equalization, opaque DB sessions, single-query session/CSRF + `Origin` validation, default-deny PostgreSQL RLS across all 28 tables, spoof-proof HMAC proxy IP attribution, streaming BFF body bounds, dynamic CSP/HSTS, PostgreSQL request budgets, and a cross-origin CSP-sandboxed Turnstile iframe with atomic single-use proof consumption. | [Security Hardening](docs/testing/security-hardening.md) · [Bot-Protection Plan](docs/bot-protection-plan.md) · [Local Verification Report](docs/testing/m7-local-completion.md) |
+| **Grounded Policy Q&A** | Immutable, SHA-256 hash-verified PostgreSQL policy collections with scoped `tsvector` search, conservative topic filtering, exact citations/abstention (120-case replay), and an opt-in guarded Gemini synthesis path with deterministic fallback to verified source extracts. | [Policy Retrieval Evidence](docs/testing/m6-completion-evidence.md) · [Gemini V8 Evaluation](docs/testing/m6-gemini-v8-evaluation.md) |
+| **Sales Forecasting** | Chronological, event-disjoint 7-day confirmed-sales benchmark (204 events, 5,712 daily observations) reducing held-out MAE from **3.85 → 3.02 tickets (-21.6%)** while exposing regime-shift limitations under stress; served via an Admin API with 5-NN uncertainty intervals and an interactive what-if simulator. | [Forecasting Benchmark](docs/testing/m8-forecasting.md) |
 
 ---
 
@@ -156,18 +156,17 @@ packages/
 db/
   migrations/   Forward-only PostgreSQL 18 SQL migrations
   scripts/      Idempotent seed, hash-verified policy publisher, and recursive SQL reconciler
-infra/compose/  Milestone browser, M4 single-instance, M5 multi-instance/Redis, and staging overlays
-scripts/        Environment bootstrap, M4/M5 load harnesses, M6 eval runners, M8 forecasting model
-tests/          Jest integration/concurrency/hardening suites and Playwright Chromium E2E flows
-docs/           Architecture, ADRs (001–009), complete 20-table schema, API contract, hurdles, and benchmark evidence
+infra/compose/  Local Playwright E2E overlay (`compose.e2e.yaml`) and M4/M5 load-benchmark overlays
+scripts/        Environment bootstrap, load harnesses, policy evaluation, forecasting model, and release checks
+tests/          Jest integration/concurrency/security suites and Playwright Chromium E2E flows
+docs/           Architecture, ADRs (001–010), database schema (28 tables), API contract, hurdles, and benchmark reports
 ```
 
 ---
 
-## Architecture & Governance Docs
+## Architecture & Engineering Docs
 
-- [Implementation Plan & Progress](docs/implementation-plan.md) · [Decision Register](docs/decisions.md) · [Hurdles & Root-Cause Log](docs/hurdles.md)
-- [Approved Architecture](docs/architecture.md) · [Complete 20-Table Schema](docs/database-schema.md) · [Domain & State Machines](docs/domain-and-state-machines.md)
-- [REST API Contract](docs/api-contract.md) · [Security & Identity Boundary](docs/security-and-identity.md) · [Bot-Protection & Rollout Gate](docs/bot-protection-plan.md)
-- [Milestone Learning Guides](docs/learning-guides.md) · [Repository Policy](docs/repository-policy.md) · [Repository Agent Instructions](AGENTS.md)
-- [Original Project Handoff (Historical Context)](TicketFlow_Project_Handoff_Updated.md)
+- [Architecture](docs/architecture.md) · [Database Schema](docs/database-schema.md) · [Domain & State Machines](docs/domain-and-state-machines.md)
+- [REST API Contract](docs/api-contract.md) · [Security & Identity Boundary](docs/security-and-identity.md) · [Security Hardening Summary](docs/testing/security-hardening.md)
+- [Decision Register](docs/decisions.md) · [ADRs (001–010)](docs/adr) · [Hurdles & Root-Cause Log](docs/hurdles.md)
+- [Bot-Protection & Rollout Plan](docs/bot-protection-plan.md) · [Hosted Rollout Runbook](docs/m9-hosted-rollout.md) · [Implementation Plan](docs/implementation-plan.md)

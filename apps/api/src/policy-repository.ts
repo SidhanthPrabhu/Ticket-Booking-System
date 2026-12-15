@@ -7,7 +7,11 @@ import {
   PolicyCollection,
   collectionSchema,
 } from './policy-artifacts';
-import type { PolicyCitation, PolicyQuestion } from '../../../packages/contracts/src/policy';
+import {
+  POLICY_SLUG_PATTERN,
+  type PolicyCitation,
+  type PolicyQuestion,
+} from '../../../packages/contracts/src/policy';
 
 export interface PolicySnapshot {
   revision: string;
@@ -191,7 +195,7 @@ export class PolicyRepository {
     };
   }
   async readCitation(revision: string, id: string) {
-    if (!/^[a-z0-9][a-z0-9.-]{0,79}$/.test(revision) || !/^[a-z0-9][a-z0-9.-]{0,79}$/.test(id))
+    if (!POLICY_SLUG_PATTERN.test(revision) || !POLICY_SLUG_PATTERN.test(id))
       fail(404, 'NOT_FOUND', 'Policy passage not found.');
     const row = (
       await this.db.query(

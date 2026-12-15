@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export const POLICY_SLUG_PATTERN = /^[a-z0-9][a-z0-9.-]{0,79}$/;
+
 export const policyQuestionInput = z
   .object({
     question: z.string().trim().min(1).max(1000),

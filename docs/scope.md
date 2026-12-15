@@ -41,7 +41,7 @@ For numbered seats, also enforce at most one effective allocation per seat per e
 
 All terms must be read from a consistent database snapshot. An expired hold that has not yet been reclaimed still occupies an allocation; its deadline makes it ineligible for checkout, but only an atomic release transaction returns its quantity to available inventory. This distinction prevents treating stale allocations as free stock.
 
-Use integer minor currency units and one configured currency initially. Snapshot price on the hold; freeze capacity and tier price once sales open for this release. The accepted M1 design specifies a 10-minute deadline, a cumulative six-ticket limit per performance, and one pool per hold; see ADR-005 and the [review checklist](m1-review.md). These were approved with the revised M1 checklist on 2026-10-23.
+Use integer minor currency units and one configured currency initially. Snapshot price on the hold; freeze capacity and tier price once sales open for this release. The accepted M1 design specifies a 10-minute deadline, a cumulative six-ticket limit per performance, and one pool per hold; see ADR-005 and the review checklist. These were approved with the revised M1 checklist on 2026-10-23.
 
 ## Acceptance evidence
 

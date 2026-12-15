@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   categoryLabels,
+  MAX_TOTAL_MINOR,
   type ConciergeFilters,
   type ConciergeInput,
   type ConciergeResult,
@@ -83,7 +84,8 @@ export default function ConciergePanel({
         category: field('category') as ConciergeInput['category'],
         quantity: Number(field('quantity')),
         seating: field('seating') as ConciergeInput['seating'],
-        max_total_minor: field('budget') === undefined ? undefined : paise(field('budget')!),
+        max_total_minor:
+          field('budget') === undefined ? undefined : paise(field('budget')!, MAX_TOTAL_MINOR),
       };
       setResult(
         await api<ConciergeResult>('/concierge/options', {

@@ -2,8 +2,13 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import type { Request } from 'express';
-import { Client, Database, fail } from './db';
+import { Client, Database, DomainError, fail } from './db';
 import { Telemetry } from './telemetry';
+import {
+  DEFAULT_TRUSTED_PROXY_HEADER,
+  PROXY_CLIENT_IP_SIGNATURE_PREFIX,
+  normalizeClientIp,
+} from '../../../packages/contracts/src';
 
 const limits = {
   login_source: { count: 40, seconds: 60 },
@@ -12,6 +17,8 @@ const limits = {
   hold: { count: 20, seconds: 60 },
   checkout: { count: 20, seconds: 60 },
   concierge_options: { count: 30, seconds: 60 },
+  verification_challenge: { count: 20, seconds: 60 },
+  verification_exchange: { count: 20, seconds: 60 },
   catalog: { count: 4000, seconds: 10 },
 } as const;
 type Scope = keyof typeof limits;
@@ -20,13 +27,12 @@ type BookingScope = 'hold' | 'checkout';
 const PROXY_SIGNATURE_WINDOW_MS = 60_000;
 
 export function normalizeIp(raw: string | undefined): string {
-  const value = (raw ?? '').trim().replace(/^::ffff:(?=\d+\.)/, '');
-  return value || 'unknown';
+  return normalizeClientIp(raw) || 'unknown';
 }
 
 export function signProxyClientIp(secret: string, ip: string, timestampMs: number): string {
   return createHmac('sha256', secret)
-    .update(`proxy-client-ip:v1:${ip}:${timestampMs}`)
+    .update(`${PROXY_CLIENT_IP_SIGNATURE_PREFIX}${ip}:${timestampMs}`)
     .digest('hex');
 }
 
@@ -57,7 +63,7 @@ export class RequestBudgets {
   );
   private readonly trustedProxySecret = (process.env.TRUSTED_PROXY_SECRET ?? '').trim();
   private readonly proxyHeader = (
-    process.env.TRUSTED_PROXY_HEADER || 'x-ticketflow-client-ip'
+    process.env.TRUSTED_PROXY_HEADER || DEFAULT_TRUSTED_PROXY_HEADER
   ).toLowerCase();
   private activeLogins = 0;
 
@@ -126,7 +132,7 @@ export class RequestBudgets {
        FROM request_budget_windows WHERE scope = $1 AND subject = $2`,
       [scope, subject],
     );
-    return this.rejected(retry.rows[0].seconds);
+    return this.rejected(retry.rows[0]?.seconds ?? 1);
   }
 
   async login<T>(
@@ -142,16 +148,25 @@ export class RequestBudgets {
     try {
       const source = normalizeIp(peer);
       // Admission is all-or-nothing so a throttled source doesn't consume the global budget.
-      await this.db.transaction(async (c) => {
-        await this.admit(c, 'login_source', source);
-        const admitted = await this.admit(
-          c,
-          'login_source_account',
-          JSON.stringify([source, email]),
-        );
-        await this.admit(c, 'login_global', 'all');
-        await guard?.(c, admitted);
-      });
+      try {
+        await this.db.transaction(async (c) => {
+          await this.admit(c, 'login_source', source);
+          const admitted = await this.admit(
+            c,
+            'login_source_account',
+            JSON.stringify([source, email]),
+          );
+          await this.admit(c, 'login_global', 'all');
+          await guard?.(c, admitted);
+        });
+      } catch (error) {
+        // Charge a committed challenge budget outside the rolled-back admission transaction
+        // so repeated unverified requests cannot mint unlimited challenges or evade 429 limits.
+        if (error instanceof DomainError && error.code === 'VERIFICATION_REQUIRED') {
+          await this.challenge('login', source);
+        }
+        throw error;
+      }
       return await verify();
     } finally {
       this.activeLogins--;
@@ -169,6 +184,20 @@ export class RequestBudgets {
 
   async conciergeOptions(buyerId: string) {
     if (this.enabled) await this.db.transaction((c) => this.admit(c, 'concierge_options', buyerId));
+  }
+
+  async challenge(action: 'login' | 'hold', subject: string) {
+    if (this.enabled)
+      await this.db.transaction((c) =>
+        this.admit(c, 'verification_challenge', JSON.stringify([action, subject])),
+      );
+  }
+
+  async verificationExchange(action: 'login' | 'hold', subject: string) {
+    if (this.enabled)
+      await this.db.transaction((c) =>
+        this.admit(c, 'verification_exchange', JSON.stringify([action, subject])),
+      );
   }
 
   async cleanup() {

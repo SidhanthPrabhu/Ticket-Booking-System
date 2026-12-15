@@ -127,13 +127,13 @@ export class Policy {
       VALUES($1,clock_timestamp(),1) ON CONFLICT(buyer_key) DO UPDATE SET
       request_count=CASE WHEN policy_request_windows.window_start<=clock_timestamp()-interval '1 minute' THEN 1 ELSE LEAST(6,policy_request_windows.request_count+1) END,
       window_start=CASE WHEN policy_request_windows.window_start<=clock_timestamp()-interval '1 minute' THEN clock_timestamp() ELSE policy_request_windows.window_start END
-      RETURNING request_count`,
+      RETURNING request_count,greatest(1,ceil(extract(epoch FROM (window_start + interval '1 minute') - clock_timestamp())))::int AS retry_after_seconds`,
         [key],
       )
-    ).rows[0].request_count;
-    if (counter > 5)
+    ).rows[0];
+    if (counter.request_count > 5)
       fail(429, 'POLICY_RATE_LIMITED', 'Wait a minute before asking another policy question.', {
-        retry_after_seconds: 60,
+        retry_after_seconds: counter.retry_after_seconds ?? 60,
       });
     const empty: PolicyAnswer = {
       outcome: 'ABSTAIN',
@@ -240,6 +240,16 @@ export class Policy {
             claims: generated.output.claims,
           };
         }
+        if (generated.status === 'GENERATED' && generated.output?.outcome === 'ABSTAIN') {
+          // Model declined to synthesize; fall back explicitly to the already-verified extractive passages.
+          this.telemetry?.recordPolicy('fallback');
+          return {
+            ...extractive,
+            reason: 'CITED_EXTRACTS_FALLBACK',
+            message:
+              'Relevant approved policy passages are shown below (verified source extracts fallback).',
+          };
+        }
       } catch {
         // Any provider, quota, network, or validation failure falls back safely to extracts.
       }
@@ -253,5 +263,18 @@ export class Policy {
     }
     this.telemetry?.recordPolicy('extractive');
     return extractive;
+  }
+  async cleanup() {
+    return this.db.transaction(async (c) => {
+      const result = await c.query(
+        `WITH expired AS (
+           SELECT buyer_key FROM policy_request_windows
+           WHERE window_start < statement_timestamp() - interval '5 minutes'
+           ORDER BY window_start LIMIT 1000 FOR UPDATE SKIP LOCKED
+         )
+         DELETE FROM policy_request_windows AS p USING expired AS e WHERE p.buyer_key = e.buyer_key`,
+      );
+      return result.rowCount ?? 0;
+    });
   }
 }

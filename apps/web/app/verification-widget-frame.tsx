@@ -19,20 +19,25 @@ export default function VerificationWidgetFrame({
   onError: () => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const onTokenRef = useRef(onToken);
+  const onErrorRef = useRef(onError);
+  onTokenRef.current = onToken;
+  onErrorRef.current = onError;
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || event.origin !== widget.origin) return;
       if (
         event.data?.type === 'ticketflow-widget-token' &&
         typeof event.data.value === 'string' &&
+        event.data.value.length > 0 &&
         event.data.value.length <= 2048
       )
-        onToken(event.data.value);
-      if (event.data?.type === 'ticketflow-widget-error') onError();
+        onTokenRef.current(event.data.value);
+      if (event.data?.type === 'ticketflow-widget-error') onErrorRef.current();
     };
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
-  }, [onToken, onError, widget.origin]);
+  }, [widget.origin]);
   return (
     <iframe
       ref={frame}

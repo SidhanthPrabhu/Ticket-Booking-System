@@ -7,6 +7,7 @@ export function GET(request: Request) {
   const parent = URL.parse(process.env.APP_ORIGIN || 'http://localhost:3000');
   if (!parent || !isWidgetOriginHost(request.headers, process.env, false))
     return new Response(null, { status: 404 });
+  const widget = URL.parse(process.env.TURNSTILE_WIDGET_ORIGIN ?? '');
   const nonce = randomBytes(16).toString('base64');
   return new Response(
     `<!doctype html>
@@ -42,6 +43,9 @@ export function GET(request: Request) {
         'Cache-Control': 'no-store',
         'Referrer-Policy': 'no-referrer',
         'X-Content-Type-Options': 'nosniff',
+        ...(widget?.protocol === 'https:'
+          ? { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' }
+          : {}),
         'Content-Security-Policy': `sandbox allow-scripts allow-same-origin; default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors ${parent.origin}; script-src 'nonce-${nonce}' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src https://challenges.cloudflare.com; style-src 'unsafe-inline'`,
       },
     },

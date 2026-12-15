@@ -1,6 +1,6 @@
 # M8 ticket-sales forecasting experiment
 
-The user authorized M8 on 2026-11-22. The [project handoff](../TicketFlow_Project_Handoff_Updated.md#7-ml-rag-and-agentic-ai-roadmap) calls for an event or tier forecast, a simple baseline and supervised comparison, temporal validation, and justified integration. This experiment uses one performance per fictional event, covering concerts, films and stand-up. The seeded demo and load tests serve booking verification and do not provide representative sales history. No buyer data, external service or purchased dataset is needed.
+The user authorized M8 on 2026-11-22. The project handoff calls for an event or tier forecast, a simple baseline and supervised comparison, temporal validation, and justified integration. This experiment uses one performance per fictional event, covering concerts, films and stand-up. The seeded demo and load tests serve booking verification and do not provide representative sales history. No buyer data, external service or purchased dataset is needed.
 
 At the start of a UTC day, forecast the number of tickets that will be confirmed in the next seven complete UTC days. The target counts observed sales within capacity. It cannot measure buyer demand after sell-out. Evaluate forecasts at 14 and 21 days after sales open in a 28-day sales window. Each origin uses a completed 14-day history. Capacity is known at publication. Both methods cap results at remaining capacity at the origin.
 

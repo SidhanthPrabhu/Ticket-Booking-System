@@ -56,7 +56,7 @@ Use the existing browser Compose overlays and add the M8 image overlay for packa
 
 ```bash
 docker build -t ticketflow:m8-forecast .
-m8_browser=(docker compose -p ticketflow-m8-browser -f compose.m3-browser.yaml -f compose.m6-browser.yaml -f compose.m8-browser.yaml)
+m8_browser=(docker compose -p ticketflow-m8-browser -f infra/compose/compose.e2e.yaml -f compose.m6-browser.yaml -f compose.m8-browser.yaml)
 "${m8_browser[@]}" up -d --no-build --wait db migrate seed policies api worker web
 "${m8_browser[@]}" run --rm --no-deps browser npm run test:browser -- tests/browser/forecast.spec.ts tests/browser/booking.spec.ts tests/browser/policy.spec.ts --output /tmp/ticketflow-m8-browser
 "${m8_browser[@]}" exec -T api npm run db:reconcile

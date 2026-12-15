@@ -34,9 +34,9 @@ export class AdminController {
   ) {}
 
   private async admin(req: Request, mutate = false) {
-    const u = await this.identity.require(req, 'ADMIN');
-    if (mutate) await this.identity.validateMutation(req);
-    return u;
+    return mutate
+      ? this.identity.requireMutation(req, 'ADMIN')
+      : this.identity.require(req, 'ADMIN');
   }
 
   @Get('events')

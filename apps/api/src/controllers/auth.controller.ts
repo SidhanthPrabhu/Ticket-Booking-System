@@ -58,8 +58,7 @@ export class ProfileController {
 
   @Put('profile')
   async put(@Req() req: Request, @Body() body: unknown) {
-    const u = await this.identity.require(req);
-    await this.identity.validateMutation(req);
+    const u = await this.identity.requireMutation(req);
     return { profile: await this.identity.updateProfile(u.id, body) };
   }
 }

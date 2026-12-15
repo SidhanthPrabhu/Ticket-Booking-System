@@ -34,7 +34,7 @@ Hold creation still performs its existing targeted cleanup of already-expired ho
 - The API consumes each proof ID atomically. A denied request rolls back the counter and unfinished idempotency key. A committed hold replays before budget and proof checks. The browser resubmits the exact request with the proof in memory.
 - Existing hold deadlines and checkout, recovery and compensation paths are independent of the exchange. A browser confirmation can resume the original hold request. Checkout still requires the buyer's separate confirmation.
 
-The [mock verification report](testing/m7-human-verification.md) records executed checks. Production thresholds, hosted proxy attribution, false-positive rates, monitoring and usability with a real challenge remain open.
+The [mock verification report](testing/m7-local-completion.md) records executed checks. Production thresholds, hosted proxy attribution, false-positive rates, monitoring and usability with a real challenge remain open.
 
 ## Layered design and remaining work
 
@@ -73,7 +73,7 @@ Turnstile would add external browser/server verification traffic, separately fro
 
 ## M9 production rollout gate
 
-The integrated widget and Siteverify passed in regular Chrome with a dedicated Free widget and a fictional buyer. The browser overlay defaults to application host `localhost` and widget host `127.0.0.1`. For another isolated run, configure `TURNSTILE_WIDGET_ORIGIN` with a hostname distinct from `APP_ORIGIN` and authorize the widget hostname in Cloudflare. [Live acceptance](testing/m7-live-acceptance.md)
+The integrated widget and Siteverify passed in regular Chrome with a dedicated Free widget and a fictional buyer. The browser overlay defaults to application host `localhost` and widget host `127.0.0.1`. For another isolated run, configure `TURNSTILE_WIDGET_ORIGIN` with a hostname distinct from `APP_ORIGIN` and authorize the widget hostname in Cloudflare. [Live acceptance](testing/m7-local-completion.md)
 
 - Verify which peer the API sees in the selected ingress topology, document the trusted boundary, and measure successful sign-in and reservation activity from representative shared networks. Review how unauthenticated traffic is bounded at the edge.
 - Choose production thresholds from measured normal usage and operational capacity. The existing local values are pilot settings.

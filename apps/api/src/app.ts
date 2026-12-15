@@ -16,7 +16,14 @@ import { Recovery } from './recovery';
 import { RedisExperiments } from './redis-experiments';
 import { RequestBudgets } from './request-budgets';
 import { Telemetry } from './telemetry';
+import { EmbeddedWorkerHost } from './worker-loop';
 import { CatalogTraffic, Envelope, Errors, type HttpRequest } from './http';
+import {
+  ADMIN_BODY_LIMIT_BYTES,
+  AUTH_BODY_LIMIT_BYTES,
+  BUYER_BODY_LIMIT_BYTES,
+  isStrictAuthBodyPath,
+} from '../../../packages/contracts/src';
 import { AdminController } from './controllers/admin.controller';
 import { AuthController, ProfileController } from './controllers/auth.controller';
 import { BookingController, ConciergeController } from './controllers/booking.controller';
@@ -65,6 +72,7 @@ class BookingModule {}
   imports: [IdentityModule],
   providers: [PolicyRepository, Policy],
   controllers: [PolicyController],
+  exports: [Policy],
 })
 class PolicyModule {}
 
@@ -77,6 +85,7 @@ class PolicyModule {}
     BookingModule,
     PolicyModule,
   ],
+  providers: [EmbeddedWorkerHost],
   controllers: [HealthController],
 })
 export class AppModule {}
@@ -97,15 +106,12 @@ export async function createApp() {
   });
   const budgets = app.get(RequestBudgets);
   const telemetry = app.get(Telemetry);
-  const buyerJson = json({ limit: '64kb' }),
-    loginJson = json({ limit: '4kb' }),
-    adminJson = json({ limit: '1mb' });
+  const buyerJson = json({ limit: BUYER_BODY_LIMIT_BYTES }),
+    loginJson = json({ limit: AUTH_BODY_LIMIT_BYTES }),
+    adminJson = json({ limit: ADMIN_BODY_LIMIT_BYTES });
   app.use((req: Request, res: Response, next: () => void) => {
-    if (
-      req.method === 'POST' &&
-      /^\/api\/v1\/auth\/(login|demo-buyer|verification\/(mock|turnstile))\/?$/i.test(req.path)
-    )
-      return loginJson(req, res, next);
+    const apiSubPath = req.path.replace(/^\/api/i, '');
+    if (req.method === 'POST' && isStrictAuthBodyPath(apiSubPath)) return loginJson(req, res, next);
     return (/^\/api\/v1\/admin\//i.test(req.path) ? adminJson : buyerJson)(req, res, next);
   });
   app.useGlobalFilters(new Errors(telemetry));

@@ -3,9 +3,10 @@ export function normalizeHostHeader(
   protocol: string,
 ): string | null {
   const value = (raw ?? '').trim();
-  if (!value || /[\s,/@?#]/.test(value)) return null;
+  if (!value || /[\s,\\/@?#]/.test(value)) return null;
   try {
     const parsed = new URL(`${protocol}//${value}`);
+    if (parsed.pathname !== '/' || parsed.search !== '' || parsed.hash !== '') return null;
     return parsed.host;
   } catch {
     return null;
@@ -24,7 +25,7 @@ export function isWidgetOriginHost(
 
   const host = normalizeHostHeader(headers.get('host'), widget.protocol);
   if (host === widget.host) return true;
-  if (httpsOnly) {
+  if (widget.protocol === 'https:') {
     const forwardedHost = normalizeHostHeader(
       headers.get('x-forwarded-host')?.split(',')[0],
       widget.protocol,

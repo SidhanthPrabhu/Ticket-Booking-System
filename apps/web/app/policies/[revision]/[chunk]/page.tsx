@@ -1,4 +1,8 @@
-import type { PolicyCitation } from '../../../../../../packages/contracts/src/policy';
+import { notFound } from 'next/navigation';
+import {
+  POLICY_SLUG_PATTERN,
+  type PolicyCitation,
+} from '../../../../../../packages/contracts/src/policy';
 
 export const dynamic = 'force-dynamic';
 export default async function PolicyPassage({
@@ -7,24 +11,21 @@ export default async function PolicyPassage({
   params: Promise<{ revision: string; chunk: string }>;
 }) {
   const { revision, chunk } = await params;
-  if (!/^[a-z0-9][a-z0-9.-]{0,79}$/.test(revision) || !/^[a-z0-9][a-z0-9.-]{0,79}$/.test(chunk))
-    return (
-      <main>
-        <h1>Policy passage unavailable</h1>
-        <a href="/">Return to TicketFlow</a>
-      </main>
-    );
+  if (!POLICY_SLUG_PATTERN.test(revision) || !POLICY_SLUG_PATTERN.test(chunk)) notFound();
   let record: { citation: PolicyCitation; historical: boolean } | null = null;
+  let missing = false;
   try {
     const apiBase = (process.env.API_INTERNAL_URL || 'http://api:3001').replace(/\/+$/, '');
     const response = await fetch(`${apiBase}/api/v1/policies/${revision}/${chunk}`, {
       cache: 'no-store',
       signal: AbortSignal.timeout(10_000),
     });
-    if (response.ok) record = await response.json();
+    if (response.status === 404) missing = true;
+    else if (response.ok) record = await response.json();
   } catch {
     /* No secrets or raw requests in rendering errors. */
   }
+  if (missing) notFound();
   if (!record)
     return (
       <main>

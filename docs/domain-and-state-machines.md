@@ -1,6 +1,6 @@
 # M1 domain and state design
 
-Date: 2026-10-23. Status: Accepted design — revised M1 checklist approved on 2026-10-23. M2 implements this protocol; [verification and limits](testing/m2-booking-slice.md) distinguish tested flows from unrun M3 races.
+Date: 2026-10-23. Status: Accepted design — revised M1 checklist approved on 2026-10-23. M2 implements this protocol; [verification and limits](testing/m3-concurrency-and-recovery.md) distinguish tested flows from unrun M3 races.
 
 ## Domain and schema blueprint
 

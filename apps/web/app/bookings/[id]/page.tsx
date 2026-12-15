@@ -1,18 +1,26 @@
 'use client';
 import { useEffect, useState, use } from 'react';
-import type { BookingView } from '../../../../../packages/contracts/src';
-import { api, rupees, showTime } from '../../api';
+import { UUID_PATTERN, type BookingView } from '../../../../../packages/contracts/src';
+import { api, RequestError, rupees, showTime } from '../../api';
 export default function BookingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [booking, setBooking] = useState<BookingView | null>(null),
     [error, setError] = useState(''),
-    [retry, setRetry] = useState(0);
+    [retry, setRetry] = useState(0),
+    [envLabel, setEnvLabel] = useState('DEMO');
+  useEffect(() => {
+    void api<{ environment_label?: string }>('/auth/csrf')
+      .then((meta) => {
+        if (meta.environment_label) setEnvLabel(meta.environment_label);
+      })
+      .catch(() => undefined);
+  }, []);
   useEffect(() => {
     let cancelled = false,
       timer: ReturnType<typeof setTimeout>;
     let failures = 0;
     async function poll() {
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      if (!UUID_PATTERN.test(id)) {
         setError('Booking identifier is invalid.');
         return;
       }
@@ -26,6 +34,7 @@ export default function BookingPage({ params }: { params: Promise<{ id: string }
       } catch (e) {
         if (cancelled) return;
         setError(e instanceof Error ? e.message : 'Status unavailable.');
+        if (e instanceof RequestError && !e.retryable) return;
         failures++;
         if (failures < 6) timer = setTimeout(poll, Math.min(30000, 2000 * 2 ** failures));
       }
@@ -44,7 +53,7 @@ export default function BookingPage({ params }: { params: Promise<{ id: string }
     <>
       <header className="header">
         <a className="brand" href="/">
-          <span className="brand-mark">t</span>ticketflow<span className="demo">LOCAL DEMO</span>
+          <span className="brand-mark">t</span>ticketflow<span className="demo">{envLabel}</span>
         </a>
         <a href="/">← Back to discover</a>
       </header>
@@ -126,7 +135,7 @@ export default function BookingPage({ params }: { params: Promise<{ id: string }
               </div>
               <div>
                 <dt>Reservation deadline</dt>
-                <dd>{showTime(b.expires_at)}</dd>
+                <dd>{showTime(b.expires_at, venue?.timezone)}</dd>
               </div>
             </dl>
             <div className="contact-review">

@@ -1,7 +1,13 @@
+import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
 import { Database } from '../apps/api/src/db';
 import { cookies } from '../apps/api/src/identity';
 import { policyBoundary } from '../apps/api/src/policy';
 import { policyTopics } from '../apps/api/src/policy-evidence';
+import { RedisExperiments } from '../apps/api/src/redis-experiments';
+import { RequestBudgets, signProxyClientIp } from '../apps/api/src/request-budgets';
+import { verifyTurnstile } from '../apps/api/src/turnstile';
+import { EmbeddedWorkerHost } from '../apps/api/src/worker-loop';
 import { eventInput, loginInput } from '../packages/contracts/src';
 import {
   extractEdgeClientIp,
@@ -21,6 +27,7 @@ import {
   POST as proxyPost,
 } from '../apps/web/app/api/[...path]/route';
 import { GET as widgetGet } from '../apps/web/app/verification-widget/route';
+import { proxy as webProxy } from '../apps/web/proxy';
 import { reconcile } from '../db/scripts/reconcile';
 import { seed } from '../db/scripts/seed';
 import { Actor } from './support/m3-harness';
@@ -88,6 +95,7 @@ test('widget host isolation normalizes case, default ports, and x-forwarded-host
   };
   expect(normalizeHostHeader('VERIFY.EXAMPLE.COM:443', 'https:')).toBe('verify.example.com');
   expect(normalizeHostHeader('verify.example.com/evil', 'https:')).toBeNull();
+  expect(normalizeHostHeader('verify.example.com\\evil', 'https:')).toBeNull();
   expect(isHttpsAppOrigin(hostedEnv)).toBe(true);
   expect(isHttpsAppOrigin({ APP_ORIGIN: 'http://localhost:3000' })).toBe(false);
 
@@ -98,6 +106,7 @@ test('widget host isolation normalizes case, default ports, and x-forwarded-host
     new Headers({ host: 'ticketflow.example.com', 'x-forwarded-host': 'VERIFY.EXAMPLE.COM:443' }),
   ]) {
     expect(isWidgetOriginHost(headers, hostedEnv, true)).toBe(true);
+    expect(isWidgetOriginHost(headers, hostedEnv, false)).toBe(true);
   }
   expect(isWidgetOriginHost(new Headers({ host: 'ticketflow.example.com' }), hostedEnv, true)).toBe(
     false,
@@ -113,6 +122,21 @@ test('widget host isolation normalizes case, default ports, and x-forwarded-host
   expect(cspWithoutWidget).toContain("frame-src 'none'");
 
   jest.replaceProperty(process, 'env', { ...process.env, ...hostedEnv });
+  const blockedRoot = webProxy({
+    headers: new Headers({ host: 'verify.example.com' }),
+    nextUrl: new URL('https://verify.example.com/'),
+  } as any);
+  expect(blockedRoot.status).toBe(404);
+
+  const appRoot = webProxy({
+    headers: new Headers({ host: 'ticketflow.example.com' }),
+    nextUrl: new URL('https://ticketflow.example.com/'),
+  } as any);
+  expect(appRoot.headers.get('content-security-policy')).toContain(
+    'frame-src https://verify.example.com',
+  );
+  expect(appRoot.headers.get('strict-transport-security')).toContain('max-age=31536000');
+
   const blockedApi = await proxyGet(
     new Request('https://verify.example.com/api/v1/events', {
       headers: { host: 'VERIFY.EXAMPLE.COM:443' },
@@ -121,15 +145,20 @@ test('widget host isolation normalizes case, default ports, and x-forwarded-host
   );
   expect(blockedApi.status).toBe(404);
 
-  const okWidget = widgetGet(
-    new Request('https://verify.example.com/verification-widget', {
-      headers: { host: 'VERIFY.EXAMPLE.COM:443' },
-    }),
-  );
-  expect(okWidget.status).toBe(200);
-  expect(okWidget.headers.get('content-security-policy')).toContain(
-    'frame-ancestors https://ticketflow.example.com',
-  );
+  const widgetHeaderCases: Record<string, string>[] = [
+    { host: 'VERIFY.EXAMPLE.COM:443' },
+    { host: 'internal.vercel.app', 'x-forwarded-host': 'verify.example.com' },
+  ];
+  for (const headers of widgetHeaderCases) {
+    const okWidget = widgetGet(
+      new Request('https://verify.example.com/verification-widget', { headers }),
+    );
+    expect(okWidget.status).toBe(200);
+    expect(okWidget.headers.get('content-security-policy')).toContain(
+      'frame-ancestors https://ticketflow.example.com',
+    );
+    expect(okWidget.headers.get('strict-transport-security')).toContain('max-age=31536000');
+  }
 
   const wrongHostWidget = widgetGet(
     new Request('https://ticketflow.example.com/verification-widget', {
@@ -183,7 +212,208 @@ test('Next.js API proxy enforces body size limits, v1 path scope, and allowed HT
   expect(traversal.status).toBe(400);
 
   expect((await proxyDelete()).status).toBe(405);
-  expect((await proxyPatch()).status).toBe(405);
+  const patchRes = await proxyPatch();
+  expect(patchRes.status).toBe(405);
+  expect(patchRes.headers.get('x-request-id')).toBeTruthy();
+  expect((await patchRes.json()).request_id).toBe(patchRes.headers.get('x-request-id'));
+});
+
+test('Next.js API proxy signs verified Vercel IPs, forwards multi-Set-Cookie/204, and handles mid-stream upstream failures', async () => {
+  const secret = 'proxy-hmac-secret-at-least-32-chars-0001';
+  jest.replaceProperty(process, 'env', {
+    ...process.env,
+    VERCEL: '1',
+    TRUSTED_PROXY_SECRET: secret,
+    API_INTERNAL_URL: 'http://api.internal:3001',
+  });
+  let seenHeaders: Headers | undefined;
+  const fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+    seenHeaders = new Headers(init?.headers);
+    const headers = new Headers({ 'content-type': 'application/json', 'x-request-id': 'req-1' });
+    headers.append('set-cookie', 'tf_session=abc; Path=/; HttpOnly');
+    headers.append('set-cookie', 'tf_csrf=def; Path=/');
+    return new Response(JSON.stringify({ ok: true }), { status: 200, headers });
+  });
+
+  const okRes = await proxyGet(
+    new Request('https://ticketflow.example.com/api/v1/auth/csrf', {
+      headers: { 'x-vercel-forwarded-for': '203.0.113.55' },
+    }),
+    { params: Promise.resolve({ path: ['v1', 'auth', 'csrf'] }) },
+  );
+  expect(okRes.status).toBe(200);
+  expect(okRes.headers.getSetCookie()).toHaveLength(2);
+  const sentIp = seenHeaders?.get('x-ticketflow-client-ip');
+  const sentTs = Number(seenHeaders?.get('x-ticketflow-proxy-ts'));
+  expect(sentIp).toBe('203.0.113.55');
+  expect(seenHeaders?.get('x-ticketflow-proxy-sig')).toBe(
+    signProxyClientIp(secret, '203.0.113.55', sentTs),
+  );
+
+  // 204 returns null body without throwing.
+  fetchSpy.mockResolvedValueOnce(new Response(null, { status: 204 }));
+  const emptyRes = await proxyPost(
+    new Request('https://ticketflow.example.com/api/v1/auth/logout', {
+      method: 'POST',
+      body: '{}',
+    }),
+    { params: Promise.resolve({ path: ['v1', 'auth', 'logout'] }) },
+  );
+  expect(emptyRes.status).toBe(204);
+
+  // Mid-body upstream read failure returns structured 503 with request_id.
+  fetchSpy.mockResolvedValueOnce({
+    status: 200,
+    headers: new Headers(),
+    arrayBuffer: () => Promise.reject(new Error('stream aborted')),
+  } as unknown as Response);
+  const abortRes = await proxyGet(new Request('https://ticketflow.example.com/api/v1/events'), {
+    params: Promise.resolve({ path: ['v1', 'events'] }),
+  });
+  expect(abortRes.status).toBe(503);
+  const abortBody = await abortRes.json();
+  expect(abortBody.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+  expect(abortBody.request_id).toBe(abortRes.headers.get('x-request-id'));
+});
+
+test('verifyTurnstile rejects non-2xx, malformed JSON, provider errors, clock skew, and mismatched action/cdata', async () => {
+  const expected = {
+    hostname: 'verify.example.com',
+    action: 'hold',
+    id: '11111111-1111-4111-8111-111111111111',
+    now: Date.parse('2026-12-15T10:00:00.000Z'),
+  };
+  const fetchSpy = jest.spyOn(globalThis, 'fetch');
+
+  fetchSpy.mockResolvedValueOnce(new Response('bad gateway', { status: 502 }));
+  await expect(verifyTurnstile('secret', 'tok', expected)).rejects.toMatchObject({
+    status: 503,
+    code: 'VERIFICATION_UNAVAILABLE',
+  });
+
+  fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+  await expect(verifyTurnstile('secret', 'tok', expected)).rejects.toMatchObject({
+    status: 503,
+    code: 'VERIFICATION_UNAVAILABLE',
+  });
+
+  fetchSpy.mockResolvedValueOnce(
+    new Response(JSON.stringify({ success: false, 'error-codes': ['internal-error'] }), {
+      status: 200,
+    }),
+  );
+  await expect(verifyTurnstile('secret', 'tok', expected)).rejects.toMatchObject({
+    status: 503,
+    code: 'VERIFICATION_UNAVAILABLE',
+  });
+
+  for (const payload of [
+    {
+      success: true,
+      hostname: expected.hostname,
+      action: 'login',
+      cdata: expected.id,
+      challenge_ts: '2026-12-15T09:59:30.000Z',
+    },
+    {
+      success: true,
+      hostname: expected.hostname,
+      action: expected.action,
+      cdata: 'wrong-id',
+      challenge_ts: '2026-12-15T09:59:30.000Z',
+    },
+    {
+      success: true,
+      hostname: expected.hostname,
+      action: expected.action,
+      cdata: expected.id,
+      challenge_ts: '2026-12-15T09:50:00.000Z', // >5m old
+    },
+    {
+      success: true,
+      hostname: expected.hostname,
+      action: expected.action,
+      cdata: expected.id,
+      challenge_ts: '2026-12-15T10:01:00.000Z', // >30s future
+    },
+  ]) {
+    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify(payload), { status: 200 }));
+    await expect(verifyTurnstile('secret', 'tok', expected)).rejects.toMatchObject({
+      status: 403,
+      code: 'VERIFICATION_INVALID',
+    });
+  }
+});
+
+test('verification challenge/exchange budgets throttle abuse, EmbeddedWorkerHost stops cleanly, RedisExperiments degrades safely, and reset-demo resets transient state', async () => {
+  await db.query('TRUNCATE request_budget_windows');
+  jest.replaceProperty(process, 'env', { ...process.env, REQUEST_BUDGETS: 'postgres' });
+  const budgets = new RequestBudgets(db);
+  for (let i = 0; i < 20; i++) {
+    await budgets.challenge('login', '203.0.113.9');
+    await budgets.verificationExchange('login', '203.0.113.9');
+  }
+  await expect(budgets.challenge('login', '203.0.113.9')).rejects.toMatchObject({
+    status: 429,
+    code: 'RATE_LIMITED',
+  });
+  await expect(budgets.verificationExchange('login', '203.0.113.9')).rejects.toMatchObject({
+    status: 429,
+    code: 'RATE_LIMITED',
+  });
+
+  // EmbeddedWorkerHost invokes stop once on shutdown.
+  const host = new EmbeddedWorkerHost();
+  const stop = jest.fn().mockResolvedValue(undefined);
+  host.attach({ stop });
+  await host.beforeApplicationShutdown();
+  await host.beforeApplicationShutdown();
+  expect(stop).toHaveBeenCalledTimes(1);
+
+  // RedisExperiments defaults off without touching Redis and fails open safely.
+  const experiments = new RedisExperiments();
+  const reports: string[] = [];
+  expect(
+    await experiments.catalog(
+      '/api/v1/events',
+      async () => ({ items: [] }),
+      (s) => reports.push(s),
+    ),
+  ).toEqual({ items: [] });
+  expect(reports).toEqual(['disabled']);
+  expect(await experiments.limit('buyer-1')).toBe('disabled');
+
+  // reset-demo guards reject local/perf DBs and resetTransientDemoState clears holds cleanly.
+  const resetScript = resolve(__dirname, '../scripts/release/reset-demo.mjs');
+  const scriptOut = execFileSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `
+      import { pathToFileURL } from 'node:url';
+      import { Pool } from 'pg';
+      const mod = await import(pathToFileURL(process.env.RESET_SCRIPT).href);
+      for (const bad of [
+        'postgres://u:p@localhost:5432/prod',
+        'postgres://u:p@perf-db:5432/ticketflow_m4',
+        'postgres://u:p@db.supabase.co:5432/ticketflow_test',
+      ]) {
+        let threw = false;
+        try { mod.assertHostedTarget(bad); } catch { threw = true; }
+        if (!threw) throw new Error('Expected assertHostedTarget to reject ' + bad);
+      }
+      mod.assertHostedTarget('postgres://u:p@aws-0-ap-south-1.pooler.supabase.com:5432/postgres');
+      const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+      const client = await pool.connect();
+      try { await mod.resetTransientDemoState(client); } finally { client.release(); await pool.end(); }
+      console.log('RESET_OK');
+      `,
+    ],
+    { encoding: 'utf8', env: { ...process.env, RESET_SCRIPT: resetScript } },
+  );
+  expect(scriptOut.trim()).toBe('RESET_OK');
+  expect(await reconcile(db)).toEqual({ consistent: true, violations: [] });
 });
 
 test('contract validation rejects dangerous URI schemes in cover_image_url', () => {

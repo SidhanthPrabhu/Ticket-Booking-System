@@ -17,6 +17,7 @@ import { fail } from '../db';
 import { Identity } from '../identity';
 import { RedisExperiments } from '../redis-experiments';
 import { RequestBudgets } from '../request-budgets';
+import { IDEMPOTENCY_KEY_PATTERN } from '../../../../packages/contracts/src';
 import type { HttpRequest } from '../http';
 
 function send(res: Response, result: Outcome) {
@@ -26,7 +27,7 @@ function send(res: Response, result: Outcome) {
 
 function key(req: Request) {
   const k = req.headers['idempotency-key'];
-  if (typeof k !== 'string' || !/^[\x20-\x7e]{16,128}$/.test(k))
+  if (typeof k !== 'string' || !IDEMPOTENCY_KEY_PATTERN.test(k))
     fail(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Use a 16–128 character Idempotency-Key.');
   return k;
 }
@@ -49,16 +50,14 @@ export class ConciergeController {
   @Post('options')
   @HttpCode(200)
   async options(@Req() req: Request, @Body() body: unknown) {
-    const buyer = await this.identity.require(req, 'BUYER');
-    await this.identity.validateMutation(req);
+    const buyer = await this.identity.requireMutation(req, 'BUYER');
     await this.budgets.conciergeOptions(buyer.id);
     return this.concierge.options(buyer.session_id, body);
   }
 
   @Post('holds')
   async hold(@Req() req: HttpRequest, @Res() res: Response, @Body() body: unknown) {
-    const buyer = await this.identity.require(req, 'BUYER');
-    await this.identity.validateMutation(req);
+    const buyer = await this.identity.requireMutation(req, 'BUYER');
     const { request, approval } = this.concierge.approved(buyer.session_id, body);
     return send(
       res,
@@ -81,10 +80,10 @@ export class BookingController {
 
   @Post('holds')
   async create(@Req() req: HttpRequest, @Res() res: Response, @Body() body: unknown) {
-    const u = await this.identity.require(req, 'BUYER');
-    await this.identity.validateMutation(req);
+    const u = await this.identity.requireMutation(req, 'BUYER');
     const requestKey = key(req);
-    res.setHeader('X-Rate-Limit', await this.experiments.limit(u.id));
+    const rateStatus = await this.experiments.limit(u.id);
+    if (rateStatus !== 'disabled') res.setHeader('X-Rate-Limit', rateStatus);
     return send(
       res,
       await this.booking.create(u.id, requestKey, body, req.requestId, {
@@ -107,8 +106,7 @@ export class BookingController {
     @Param('id') id: string,
     @Body() body: unknown,
   ) {
-    const u = await this.identity.require(req, 'BUYER');
-    await this.identity.validateMutation(req);
+    const u = await this.identity.requireMutation(req, 'BUYER');
     return send(res, await this.booking.release(u.id, id, key(req), body, req.requestId));
   }
 
@@ -119,8 +117,7 @@ export class BookingController {
     @Param('id') id: string,
     @Body() body: unknown,
   ) {
-    const u = await this.identity.require(req, 'BUYER');
-    await this.identity.validateMutation(req);
+    const u = await this.identity.requireMutation(req, 'BUYER');
     return send(res, await this.booking.checkout(u.id, id, key(req), body, req.requestId));
   }
 

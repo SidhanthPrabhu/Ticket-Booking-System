@@ -1,4 +1,4 @@
-name: ticketflow-m2-test
+name: ticketflow-test
 services:
   test-db:
     image: postgres:18-bookworm

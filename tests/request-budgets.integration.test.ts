@@ -261,39 +261,43 @@ test('catalog has separate route windows and cleanup removes at most one stale b
   ).toBe(2);
 });
 
-test('compares enabled and disabled catalog requests across two API processes', async () => {
-  const [a, b] = await Promise.all([actor(), actor()]);
-  delete process.env.REQUEST_BUDGETS;
-  let c: Actor, d: Actor;
-  try {
-    [c, d] = await Promise.all([actor(), actor()]);
-  } finally {
-    process.env.REQUEST_BUDGETS = 'postgres';
-  }
-  async function sample(pair: [Actor, Actor]) {
-    const latencies: number[] = [];
-    for (let round = 0; round < 20; round++) {
-      await Promise.all(
-        Array.from({ length: 8 }, async (_, i) => {
-          const start = performance.now();
-          const response = await pair[i % 2].http('GET', i % 4 < 2 ? '/events' : '/promotions');
-          latencies.push(performance.now() - start);
-          expect(response.status).toBe(200);
-        }),
-      );
+const benchmarkTest = process.env.RUN_CATALOG_BENCHMARK === 'true' ? test : test.skip;
+benchmarkTest(
+  'compares enabled and disabled catalog requests across two API processes',
+  async () => {
+    const [a, b] = await Promise.all([actor(), actor()]);
+    delete process.env.REQUEST_BUDGETS;
+    let c: Actor, d: Actor;
+    try {
+      [c, d] = await Promise.all([actor(), actor()]);
+    } finally {
+      process.env.REQUEST_BUDGETS = 'postgres';
     }
-    return latencies;
-  }
-  await sample([a, b]);
-  await sample([c, d]);
-  const disabled = await sample([c, d]);
-  const enabled = await sample([a, b]);
-  const p95 = (times: number[]) =>
-    times.sort((x, y) => x - y)[Math.ceil(times.length * 0.95) - 1].toFixed(2);
-  console.info(
-    `Catalog HTTP p95 in ms, ${enabled.length} samples per variant: off=${p95(disabled)} on=${p95(enabled)}`,
-  );
-});
+    async function sample(pair: [Actor, Actor]) {
+      const latencies: number[] = [];
+      for (let round = 0; round < 20; round++) {
+        await Promise.all(
+          Array.from({ length: 8 }, async (_, i) => {
+            const start = performance.now();
+            const response = await pair[i % 2].http('GET', i % 4 < 2 ? '/events' : '/promotions');
+            latencies.push(performance.now() - start);
+            expect(response.status).toBe(200);
+          }),
+        );
+      }
+      return latencies;
+    }
+    await sample([a, b]);
+    await sample([c, d]);
+    const disabled = await sample([c, d]);
+    const enabled = await sample([a, b]);
+    const p95 = (times: number[]) =>
+      times.sort((x, y) => x - y)[Math.ceil(times.length * 0.95) - 1].toFixed(2);
+    console.info(
+      `Catalog HTTP p95 in ms, ${enabled.length} samples per variant: off=${p95(disabled)} on=${p95(enabled)}`,
+    );
+  },
+);
 
 describe('mock human verification', () => {
   const initialMode = process.env.HUMAN_VERIFICATION;

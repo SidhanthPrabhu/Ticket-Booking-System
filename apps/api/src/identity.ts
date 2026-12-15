@@ -129,7 +129,12 @@ export class Identity {
       environment_label: this.environmentLabel,
     };
   }
-  async validateMutation(req: Request, bootstrap = false) {
+  async requireMutation(req: Request, role?: 'BUYER' | 'ADMIN') {
+    const u = await this.require(req, role);
+    await this.validateMutation(req, false, u);
+    return u;
+  }
+  async validateMutation(req: Request, bootstrap = false, existingUser?: Row) {
     if (req.headers.origin !== this.origin)
       fail(403, 'CSRF_REJECTED', 'Request origin was rejected.');
     const token = req.headers['x-csrf-token'];
@@ -152,7 +157,7 @@ export class Identity {
       )
         fail(403, 'CSRF_REJECTED', 'Refresh the sign-in form.');
     } else {
-      const u = await this.require(req);
+      const u = existingUser ?? (await this.require(req));
       if (!equal(digest(token), u.csrf_token_hash))
         fail(403, 'CSRF_REJECTED', 'Refresh the page before trying again.');
     }
@@ -257,16 +262,18 @@ export class Identity {
     return this.verification.exchange(mode, body, async (action) => {
       if (action === 'login') {
         await this.validateMutation(req, true);
+        await this.budgets.verificationExchange('login', this.budgets.clientSource(req));
         return cookies(req).tf_bootstrap;
       }
-      const buyer = await this.require(req, 'BUYER');
-      await this.validateMutation(req);
+      const buyer = await this.requireMutation(req, 'BUYER');
+      await this.budgets.verificationExchange('hold', buyer.id);
       return buyer.session_id;
     });
   }
   async logout(req: Request, res: Response) {
     // Already revoked sessions are safe to log out again, but Origin is still checked.
-    if (await this.session(req)) await this.validateMutation(req);
+    const active = await this.session(req);
+    if (active) await this.validateMutation(req, false, active);
     else if (req.headers.origin !== this.origin)
       fail(403, 'CSRF_REJECTED', 'Request origin was rejected.');
     const token = cookies(req).tf_session;
@@ -299,6 +306,20 @@ export class Identity {
           [input.full_name, phone, userId],
         );
       return publicProfile((await c.query('SELECT * FROM users WHERE id=$1', [userId])).rows[0]);
+    });
+  }
+  async cleanup() {
+    return this.db.transaction(async (c) => {
+      const result = await c.query(
+        `WITH expired AS (
+           SELECT id FROM sessions
+           WHERE expires_at <= statement_timestamp() - interval '1 day'
+              OR revoked_at <= statement_timestamp() - interval '1 day'
+           ORDER BY expires_at LIMIT 1000 FOR UPDATE SKIP LOCKED
+         )
+         DELETE FROM sessions AS s USING expired AS e WHERE s.id = e.id`,
+      );
+      return result.rowCount ?? 0;
     });
   }
 }

@@ -3,7 +3,7 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import { Database, Client, Row, DomainError, fail, history, now, nonterminal } from './db';
 import { parse, digest } from './identity';
 import { id, page, paginated } from './catalog';
-import { holdInput, checkoutInput } from '../../../packages/contracts/src';
+import { holdInput, checkoutInput, IDEMPOTENCY_KEY_PATTERN } from '../../../packages/contracts/src';
 import { RequestBudgets } from './request-budgets';
 import { HumanVerification, VerificationContext } from './human-verification';
 export interface Outcome {
@@ -144,79 +144,91 @@ export class Booking {
     work: (c: Client) => Promise<Outcome>,
     proofContext?: HoldContext,
   ): Promise<Outcome> {
-    if (!/^[\x20-\x7e]{16,128}$/.test(key))
+    if (!IDEMPOTENCY_KEY_PATTERN.test(key))
       fail(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Use a 16–128 character Idempotency-Key.');
     const approval = proofContext?.approval;
     const fingerprint = digest(
       JSON.stringify({ api: 1, operation, input, approval_id: approval?.id }),
     );
-    return this.db.transaction(async (c) => {
-      await this.db.checkpoint('idempotency.beforeReserve', c, { operation, key });
-      await c.query(
-        'INSERT INTO idempotency_records(id,buyer_id,operation,key,request_fingerprint) VALUES($1,$2,$3,$4,$5) ON CONFLICT(buyer_id,operation,key) DO NOTHING',
-        [randomUUID(), buyerId, operation, key, fingerprint],
-      );
-      const record = (
+    try {
+      return await this.db.transaction(async (c) => {
+        await this.db.checkpoint('idempotency.beforeReserve', c, { operation, key });
         await c.query(
-          'SELECT * FROM idempotency_records WHERE buyer_id=$1 AND operation=$2 AND key=$3 FOR UPDATE',
-          [buyerId, operation, key],
-        )
-      ).rows[0];
-      await this.db.checkpoint('idempotency.beforeBuyer', c, { operation, key });
-      const buyer = (
-        await c.query('SELECT role,account_status FROM users WHERE id=$1 FOR NO KEY UPDATE', [
-          buyerId,
-        ])
-      ).rows[0];
-      if (buyer?.account_status !== 'ACTIVE') fail(401, 'UNAUTHENTICATED', 'Sign in to continue.');
-      if (buyer.role !== 'BUYER') fail(403, 'FORBIDDEN', 'Buyer access required.');
-      if (record.request_fingerprint !== fingerprint)
-        return this.error(
-          new DomainError(
-            409,
-            'IDEMPOTENCY_CONFLICT',
-            'This key was already used for different request fields.',
-          ),
-          requestId,
+          'INSERT INTO idempotency_records(id,buyer_id,operation,key,request_fingerprint) VALUES($1,$2,$3,$4,$5) ON CONFLICT(buyer_id,operation,key) DO NOTHING',
+          [randomUUID(), buyerId, operation, key, fingerprint],
         );
-      if (record.completed_at)
-        return { status: record.response_status, body: record.response_body, replayed: true };
-      if (approval && (await this.db.decisionTime(c)).getTime() >= approval.expires)
-        fail(409, 'CONCIERGE_APPROVAL_EXPIRED', 'Search again and confirm current tickets.');
-      if (approval) {
-        const consumed = await c.query(
-          'INSERT INTO consumed_concierge_approvals (id, expires_at) VALUES ($1, $2) ON CONFLICT DO NOTHING',
-          [approval.id, new Date(approval.expires)],
+        const record = (
+          await c.query(
+            'SELECT * FROM idempotency_records WHERE buyer_id=$1 AND operation=$2 AND key=$3 FOR UPDATE',
+            [buyerId, operation, key],
+          )
+        ).rows[0];
+        await this.db.checkpoint('idempotency.beforeBuyer', c, { operation, key });
+        const buyer = (
+          await c.query('SELECT role,account_status FROM users WHERE id=$1 FOR NO KEY UPDATE', [
+            buyerId,
+          ])
+        ).rows[0];
+        if (buyer?.account_status !== 'ACTIVE')
+          fail(401, 'UNAUTHENTICATED', 'Sign in to continue.');
+        if (buyer.role !== 'BUYER') fail(403, 'FORBIDDEN', 'Buyer access required.');
+        if (record.request_fingerprint !== fingerprint)
+          return this.error(
+            new DomainError(
+              409,
+              'IDEMPOTENCY_CONFLICT',
+              'This key was already used for different request fields.',
+            ),
+            requestId,
+          );
+        if (record.completed_at)
+          return { status: record.response_status, body: record.response_body, replayed: true };
+        if (approval && (await this.db.decisionTime(c)).getTime() >= approval.expires)
+          fail(409, 'CONCIERGE_APPROVAL_EXPIRED', 'Search again and confirm current tickets.');
+        if (approval) {
+          const consumed = await c.query(
+            'INSERT INTO consumed_concierge_approvals (id, expires_at) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+            [approval.id, new Date(approval.expires)],
+          );
+          if (!consumed.rowCount)
+            fail(409, 'CONCIERGE_APPROVAL_USED', 'Search again and confirm current tickets.');
+        }
+        // A denial rolls back the unfinished key. Committed outcomes above always remain replayable.
+        if (operation === 'CREATE_HOLD') {
+          const admitted = await this.budgets.booking(c, 'hold', buyerId);
+          await this.verification.require(
+            c,
+            'hold',
+            proofContext,
+            JSON.stringify([key, fingerprint]),
+            admitted >= 5 || approval !== undefined,
+          );
+        }
+        if (operation === 'CHECKOUT') await this.budgets.booking(c, 'checkout', buyerId);
+        let result: Outcome;
+        try {
+          result = await work(c);
+        } catch (e) {
+          if (!(e instanceof DomainError) || e.status >= 500) throw e;
+          result = this.error(e, requestId);
+        }
+        result.body = { ...result.body, request_id: requestId };
+        await c.query(
+          'UPDATE idempotency_records SET response_status=$1,response_body=$2,completed_at=clock_timestamp() WHERE id=$3',
+          [result.status, JSON.stringify(result.body), record.id],
         );
-        if (!consumed.rowCount)
-          fail(409, 'CONCIERGE_APPROVAL_USED', 'Search again and confirm current tickets.');
+        return result;
+      });
+    } catch (error) {
+      if (
+        operation === 'CREATE_HOLD' &&
+        error instanceof DomainError &&
+        error.code === 'VERIFICATION_REQUIRED'
+      ) {
+        await this.budgets.challenge('hold', buyerId);
       }
-      // A denial rolls back the unfinished key. Committed outcomes above always remain replayable.
-      if (operation === 'CREATE_HOLD') {
-        const admitted = await this.budgets.booking(c, 'hold', buyerId);
-        await this.verification.require(
-          c,
-          'hold',
-          proofContext,
-          JSON.stringify([key, fingerprint]),
-          admitted >= 5 || approval !== undefined,
-        );
-      }
-      if (operation === 'CHECKOUT') await this.budgets.booking(c, 'checkout', buyerId);
-      let result: Outcome;
-      try {
-        result = await work(c);
-      } catch (e) {
-        if (!(e instanceof DomainError) || e.status >= 500) throw e;
-        result = this.error(e, requestId);
-      }
-      result.body = { ...result.body, request_id: requestId };
-      await c.query(
-        'UPDATE idempotency_records SET response_status=$1,response_body=$2,completed_at=clock_timestamp() WHERE id=$3',
-        [result.status, JSON.stringify(result.body), record.id],
-      );
-      return result;
-    });
+      throw error;
+    }
   }
   async create(
     buyerId: string,
@@ -305,7 +317,7 @@ export class Booking {
         expires = new Date(Math.min(time.getTime() + 600000, p.starts_at.getTime())),
         total = pool.unit_price_minor * input.selection.quantity;
       await c.query(
-        `INSERT INTO holds(id,created_at,buyer_id,performance_id,pool_id,allocation_mode,quantity,state,unit_price_minor,subtotal_minor,total_minor,currency,expires_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,'ACTIVE',$8,$9,$9,'INR',$10,$2)`,
+        `INSERT INTO holds(id,created_at,buyer_id,performance_id,pool_id,allocation_mode,quantity,state,unit_price_minor,subtotal_minor,total_minor,currency,expires_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,'ACTIVE',$8,$9,$9,$10,$11,$2)`,
         [
           holdId,
           time,
@@ -316,6 +328,7 @@ export class Booking {
           input.selection.quantity,
           pool.unit_price_minor,
           total,
+          pool.currency,
           expires,
         ],
       );
@@ -363,7 +376,7 @@ export class Booking {
           ...labels,
           unit_price_minor: pool.unit_price_minor,
           total_minor: total,
-          currency: 'INR',
+          currency: pool.currency,
           created_at: time,
           expires_at: expires,
           server_now: time,
@@ -467,7 +480,7 @@ export class Booking {
           attemptId = randomUUID(),
           reference = `TF-${randomBytes(10).toString('hex').toUpperCase()}`;
         await c.query(
-          `INSERT INTO bookings(id,booking_reference,hold_id,buyer_id,performance_id,pool_id,status,quantity,unit_price_minor,subtotal_minor,total_minor,currency,contact_name,contact_email,contact_phone_e164,contact_profile_version,performance_snapshot) VALUES($1,$2,$3,$4,$5,$6,'PENDING',$7,$8,$9,$9,'INR',$10,$11,$12,$13,$14)`,
+          `INSERT INTO bookings(id,booking_reference,hold_id,buyer_id,performance_id,pool_id,status,quantity,unit_price_minor,subtotal_minor,total_minor,currency,contact_name,contact_email,contact_phone_e164,contact_profile_version,performance_snapshot) VALUES($1,$2,$3,$4,$5,$6,'PENDING',$7,$8,$9,$9,$10,$11,$12,$13,$14,$15)`,
           [
             bookingId,
             reference,
@@ -478,6 +491,7 @@ export class Booking {
             h.quantity,
             h.unit_price_minor,
             h.total_minor,
+            h.currency,
             f.user.full_name,
             f.user.email,
             f.user.phone_e164,
@@ -490,8 +504,8 @@ export class Booking {
           [bookingId, h.unit_price_minor, h.id],
         );
         await c.query(
-          `INSERT INTO payment_attempts(id,hold_id,booking_id,provider,provider_reference,status,amount_minor,currency,started_at) VALUES($1,$2,$3,'SIMULATOR',$4,'PENDING',$5,'INR',$6)`,
-          [attemptId, h.id, bookingId, `sim-${attemptId}`, h.total_minor, time],
+          `INSERT INTO payment_attempts(id,hold_id,booking_id,provider,provider_reference,status,amount_minor,currency,started_at) VALUES($1,$2,$3,'SIMULATOR',$4,'PENDING',$5,$6,$7)`,
+          [attemptId, h.id, bookingId, `sim-${attemptId}`, h.total_minor, h.currency, time],
         );
         const scenario = process.env.SIMULATOR_SCENARIO || 'success';
         if (!['success', 'failure', 'late_success'].includes(scenario))
@@ -501,7 +515,7 @@ export class Booking {
             ? new Date(h.expires_at.getTime() + 1000)
             : new Date(time.getTime() + 1000);
         await c.query(
-          `INSERT INTO simulator_outcomes(id,attempt_id,provider_event_id,scenario_code,outcome,amount_minor,currency,due_at) VALUES($1,$2,$3,$4,$5,$6,'INR',$7)`,
+          `INSERT INTO simulator_outcomes(id,attempt_id,provider_event_id,scenario_code,outcome,amount_minor,currency,due_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
           [
             randomUUID(),
             attemptId,
@@ -509,6 +523,7 @@ export class Booking {
             scenario,
             scenario === 'failure' ? 'FAILED' : 'SUCCEEDED',
             h.total_minor,
+            h.currency,
             due,
           ],
         );

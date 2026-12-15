@@ -40,7 +40,7 @@ All tests used guarded disposable databases. No demo migration, seed or model in
 
 ## Completion decision
 
-[Review the explicit completion options](../m6-completion-review.md). The user explicitly approved Option A: **“Complete source-backed M6; defer synthesis (Recommended)”**. M6 is Done under this revised scope. The original free-form generation exit was not achieved and is explicitly deferred; no model-quality pass, fresh independent holdout or full draft signoff is claimed. This is a recorded acceptance decision for the tested deliverable, not a waiver inferred from “finish m6”.
+Review the explicit completion options. The user explicitly approved Option A: **“Complete source-backed M6; defer synthesis (Recommended)”**. M6 is Done under this revised scope. The original free-form generation exit was not achieved and is explicitly deferred; no model-quality pass, fresh independent holdout or full draft signoff is claimed. This is a recorded acceptance decision for the tested deliverable, not a waiver inferred from “finish m6”.
 
 ## Reproduction
 
@@ -52,14 +52,14 @@ docker compose -p ticketflow-m6-final -f compose.test.yaml run --rm checks
 docker compose -p ticketflow-m6-final -f compose.test.yaml run --rm --no-deps checks npx --no-install tsx scripts/policy/evaluate.ts development
 docker compose -p ticketflow-m6-final -f compose.test.yaml run --rm --no-deps checks npx --no-install tsx scripts/policy/evaluate.ts heldout
 docker build -t ticketflow:m6-close .
-docker compose -p ticketflow-m6-final-browser -f compose.m3-browser.yaml -f compose.m6-browser.yaml -f compose.m6-final-browser.yaml up -d --no-build db migrate seed policies api worker web
-docker compose -p ticketflow-m6-final-browser -f compose.m3-browser.yaml -f compose.m6-browser.yaml -f compose.m6-final-browser.yaml run --rm --no-deps browser npm run test:browser
+docker compose -p ticketflow-m6-final-browser -f infra/compose/compose.e2e.yaml -f compose.m6-browser.yaml -f compose.m6-final-browser.yaml up -d --no-build db migrate seed policies api worker web
+docker compose -p ticketflow-m6-final-browser -f infra/compose/compose.e2e.yaml -f compose.m6-browser.yaml -f compose.m6-final-browser.yaml run --rm --no-deps browser npm run test:browser
 ```
 
 No live-model command is a reproduction instruction here: paused/stopped reports and per-answer gates must not be bypassed. Preserve the request ledger and existing failures. Cleanup only the named disposable projects after jobs exit; preserve `ticketflow_postgres_data`.
 
 
-Final packaged image identity: `sha256:1fdc572f3854109e02d7ed2bb0712de76591d664f8f3bfd138c9fe13c89cd4b4`. [Check summary](m6-close/checks.json), [full suite](m6-close/regression.json.gz), [Chromium report](m6-close/browser.json.gz), [browser summary](m6-close/browser-summary.json) and both replay reports in `m6-close/` retain final-source evidence. The previously failed/intermediate results remain separately archived.
+Final packaged image identity: `sha256:1fdc572f3854109e02d7ed2bb0712de76591d664f8f3bfd138c9fe13c89cd4b4`. Check summary, full suite, Chromium report, browser summary and both replay reports in `m6-close/` retain final-source evidence. The previously failed/intermediate results remain separately archived.
 
 
-Closing test/browser databases were reconciled successfully and then removed after jobs exited. No evaluation lock or container remains. The original `ticketflow_postgres_data` volume is preserved, with no demo migration/seed/import. [Final source hashes](m6-close-source.sha256) and [retained evidence hashes](m6-close-evidence.sha256) identify the completed source-backed delivery. Older manifests remain historical, unchanged evidence.
+Closing test/browser databases were reconciled successfully and then removed after jobs exited. No evaluation lock or container remains. The original `ticketflow_postgres_data` volume is preserved, with no demo migration/seed/import. Final source hashes and retained evidence hashes identify the completed source-backed delivery. Older manifests remain historical, unchanged evidence.

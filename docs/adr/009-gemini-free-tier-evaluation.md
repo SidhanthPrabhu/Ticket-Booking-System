@@ -29,7 +29,7 @@ Use a ten-question development pilot, then a frozen fresh 60-case set repeated t
 
 ## Later bounded continuation authorization
 
-The user explicitly authorized a small revised-prompt regression, fresh balanced evaluation and manual semantic/citation review with failure stop, preserved ledger and unchanged Free Tier limits. This continuation used four seen regressions and twenty new balanced formulations once; it does not replace the broader repeated acceptance criteria. [V2 evidence](../testing/m6-gemini-v2-evaluation.md) retains two completeness failures and a final HTTP 503. Buyer generation remains disabled; no spending, retries, paid fallback, M7 or commit/push permission was added.
+The user explicitly authorized a small revised-prompt regression, fresh balanced evaluation and manual semantic/citation review with failure stop, preserved ledger and unchanged Free Tier limits. This continuation used four seen regressions and twenty new balanced formulations once; it does not replace the broader repeated acceptance criteria. [V2 evidence](../testing/m6-gemini-v8-evaluation.md) retains two completeness failures and a final HTTP 503. Buyer generation remains disabled; no spending, retries, paid fallback, M7 or commit/push permission was added.
 
 
 ## Provider selection confirmed — 2026-11-07
@@ -50,7 +50,7 @@ After an explicit question about fitting the required repetitions into the remai
 
 ## Source-backed M6 completion accepted — 2026-11-07
 
-User explicitly selected “Complete source-backed M6; defer synthesis (Recommended)” after [review](../m6-completion-review.md). M6 is Done in that revised scope, while buyer Gemini synthesis remains disabled and unaccepted. Current operator configuration requests Gemini 3.5 Flash and records returned 3.6 Flash, with LOW thinking and no tools/history/paid fallback. Lifetime ledger 75; V5/V6 are stopped and V7 awaits semantic review at its third response. Provider choice is retained without claiming immutable weights or successful free-form acceptance. This does not authorize general buyer-data transfer, automatic resume, paid service, M7, commit or push.
+User explicitly selected “Complete source-backed M6; defer synthesis (Recommended)” after [review](../testing/m6-completion-evidence.md). M6 is Done in that revised scope, while buyer Gemini synthesis remains disabled and unaccepted. Current operator configuration requests Gemini 3.5 Flash and records returned 3.6 Flash, with LOW thinking and no tools/history/paid fallback. Lifetime ledger 75; V5/V6 are stopped and V7 awaits semantic review at its third response. Provider choice is retained without claiming immutable weights or successful free-form acceptance. This does not authorize general buyer-data transfer, automatic resume, paid service, M7, commit or push.
 
 
 ## V8 live Gemini 3.6 Flash evaluation — 2026-12-05

@@ -6,7 +6,7 @@ Date: 2026-10-25. Status: **M5 complete**. Final execution, package, documentati
 
 Initial tree clean, HEAD and verified remote main `9353c6313ffd482f3cd4c9ca26f36ac48630a20b` (M4 committed/pushed). Reviewed accepted ADRs including ADR-007, complete schema/state/API/identity/architecture, M3 process/lock/crash/recovery evidence and M4 reviewed results, raw requests/SQL/locks/plans, before/after source and manifests. M4's reconciliation and dependency-free recovery fixes remain. No mutation of existing demo data.
 
-`compose.m5.yaml` uses project `ticketflow-m5`, database **ticketflow_m5** on host **perf-db**, its own network/volume and no published ports. The driver checks configured hostname/database and actual database name before truncation. The old demo volume is never mounted. Regression/Chromium databases are separate disposable tmpfs stacks. Initial running-container list was empty. The Redis port is internal only; no paid resources exist.
+`infra/compose/compose.m5.yaml` uses project `ticketflow-m5`, database **ticketflow_m5** on host **perf-db**, its own network/volume and no published ports. The driver checks configured hostname/database and actual database name before truncation. The old demo volume is never mounted. Regression/Chromium databases are separate disposable tmpfs stacks. Initial running-container list was empty. The Redis port is internal only; no paid resources exist.
 
 ## Comparison design
 
@@ -64,7 +64,7 @@ The first complete comparison matrix and three limiter-normal runs used the pre-
 
 The deterministic regression pauses two independent transactions after distinct idempotency INSERTs (both now holding FK KEY SHARE on the buyer) before either attempts FOR UPDATE. Both returned 503 under the unchanged one-second lock timeout. The corrected buyer locks use FOR NO KEY UPDATE consistently in booking/recovery, profile and login paths: buyer mutations still serialize, while FK key-share locks remain compatible. No account key/email mutation exists in these paths. Inventory/hold/seat lock modes, lock order, deadlines, timeout/retry budgets and accepted product rules stay unchanged.
 
-The separate exhausted-pool regression reproduced a 500; exact pinned-driver connection-acquisition timeout messages now map to retryable 503 DEPENDENCY_UNAVAILABLE. Such errors still fail measured runs. Both new regressions pass after the fixes, followed by 110 full regressions and nine final-image Chromium flows. Before source, image identity, failed reports, barrier trace, raw samples and all pre-fix load results are retained in [before-fix](m5/before-fix). The final matrix is repeated with the corrected executable hashes and must be read separately from that archive.
+The separate exhausted-pool regression reproduced a 500; exact pinned-driver connection-acquisition timeout messages now map to retryable 503 DEPENDENCY_UNAVAILABLE. Such errors still fail measured runs. Both new regressions pass after the fixes, followed by 110 full regressions and nine final-image Chromium flows. Before source, image identity, failed reports, barrier trace, raw samples and all pre-fix load results are retained in before-fix. The final matrix is repeated with the corrected executable hashes and must be read separately from that archive.
 
 ## Results and completion
 
@@ -79,20 +79,20 @@ git status --short --branch
 git log -8 --oneline --decorate
 git ls-remote origin refs/heads/main
 docker compose -f compose.tools.yaml run --rm tools npm install --save-exact redis@5
-docker compose -f compose.m5.yaml pull redis
-docker compose -f compose.m5.yaml build api
-docker compose -f compose.m5.yaml up -d --no-build perf-db migrate
-docker compose -f compose.m5.yaml up -d --no-deps --no-build api api-b worker
-docker compose -f compose.m5.yaml run --rm --no-deps load npx --no-install tsx scripts/perf/m5.ts verify-multi
+docker compose -f infra/compose/compose.m5.yaml pull redis
+docker compose -f infra/compose/compose.m5.yaml build api
+docker compose -f infra/compose/compose.m5.yaml up -d --no-build perf-db migrate
+docker compose -f infra/compose/compose.m5.yaml up -d --no-deps --no-build api api-b worker
+docker compose -f infra/compose/compose.m5.yaml run --rm --no-deps load npx --no-install tsx scripts/perf/m5.ts verify-multi
 docker compose -p ticketflow-m5-checks -f compose.test.yaml run --rm checks sh -c 'npm run db:migrate && npm test -- --json --outputFile=artifacts/m5/regression-closing.json && npm run db:reconcile'
-docker compose -p ticketflow-m5-browser -f compose.m3-browser.yaml -f compose.m5-browser.yaml up -d --no-build db migrate seed api worker web
-docker compose -p ticketflow-m5-browser -f compose.m3-browser.yaml -f compose.m5-browser.yaml run --rm browser
-docker compose -p ticketflow-m5-browser -f compose.m3-browser.yaml -f compose.m5-browser.yaml run --rm --no-deps api npm run db:reconcile
-M5_CACHE=redis M5_COHORT=cache-checks docker compose -f compose.m5.yaml up -d --no-deps --no-build redis api api-b worker
-M5_CACHE=redis M5_COHORT=cache-checks docker compose -f compose.m5.yaml run --rm --no-deps load npx --no-install tsx scripts/perf/m5.ts cache-checks
+docker compose -p ticketflow-m5-browser -f infra/compose/compose.e2e.yaml -f compose.m5-browser.yaml up -d --no-build db migrate seed api worker web
+docker compose -p ticketflow-m5-browser -f infra/compose/compose.e2e.yaml -f compose.m5-browser.yaml run --rm browser
+docker compose -p ticketflow-m5-browser -f infra/compose/compose.e2e.yaml -f compose.m5-browser.yaml run --rm --no-deps api npm run db:reconcile
+M5_CACHE=redis M5_COHORT=cache-checks docker compose -f infra/compose/compose.m5.yaml up -d --no-deps --no-build redis api api-b worker
+M5_CACHE=redis M5_COHORT=cache-checks docker compose -f infra/compose/compose.m5.yaml run --rm --no-deps load npx --no-install tsx scripts/perf/m5.ts cache-checks
 # Remove completed checks/browser stacks before qualified load admission.
 docker compose -p ticketflow-m5-checks -f compose.test.yaml down
-docker compose -p ticketflow-m5-browser -f compose.m3-browser.yaml -f compose.m5-browser.yaml down
+docker compose -p ticketflow-m5-browser -f infra/compose/compose.e2e.yaml -f compose.m5-browser.yaml down
 python3 scripts/perf/observe-m5.py
 bash scripts/perf/run-m5.sh
 # Redis failure runner and final summarizer (executed):
@@ -114,7 +114,7 @@ The optional limiter runs before domain idempotency replay. A 429 on a retry can
 
 ## Executed final-source results
 
-**45 load trials: 296,966 HTTP responses — 246,246 successful, 50,720 expected seat/capacity conflicts, zero system errors and zero client timeouts.** These exclude warmup, burst/probe and recovery HTTP calls. Accepted checkouts: **10,967 PENDING** workflows; **7,786 confirmed at end snapshots**, all **10,967 confirmed after drain**. The 36 main comparison trials account for 243,562 responses/7,726 accepted checkouts; three separate limiter-normal trials and six cache-outage trials account for the rest. All traffic reaches both API instances in dual cohorts with per-window counts differing by at most one. [Reviewed full results](m5-results.json), [all grouped rows](m5/results-table.md), [raw evidence](m5/raw).
+**45 load trials: 296,966 HTTP responses — 246,246 successful, 50,720 expected seat/capacity conflicts, zero system errors and zero client timeouts.** These exclude warmup, burst/probe and recovery HTTP calls. Accepted checkouts: **10,967 PENDING** workflows; **7,786 confirmed at end snapshots**, all **10,967 confirmed after drain**. The 36 main comparison trials account for 243,562 responses/7,726 accepted checkouts; three separate limiter-normal trials and six cache-outage trials account for the rest. All traffic reaches both API instances in dual cohorts with per-window counts differing by at most one. Reviewed full results, all grouped rows, raw evidence.
 
 | Median HTTP responses/s, c32 × 3 | Single, 1 total API CPU | Dual, 1 total API CPU | Dual, 2 total API CPU | Dual + cache, 1 API CPU + 0.25 Redis CPU |
 | --- | ---: | ---: | ---: | ---: |
@@ -126,7 +126,7 @@ Splitting the same aggregate API resources did not improve these finite workload
 
 The availability seat query remained the top SQL execution-time contributor in every read profile. Hot pool row locks remain prominent in contention; parallel statement/wait sums exceed wall time and sampled waits do not measure exact wait durations. Query plans, backend/wait samples and cumulative DB deltas remain in each run's raw database/plan files. No allocation index/schema/worker tuning is claimed. Cgroup samples from the added-resource cohort show actual throttled periods; they are cumulative, not isolated per-request attribution.
 
-The same-host generator's per-run CPU/RSS/event-loop evidence is retained. Global Docker observations include **both** source series, setup/warmup/drain, verification and idle periods: 1,796 timestamped samples. Target CPU peaks in one-core-percent units were API A 107.87%, API B 100.63%, DB 209.28%, worker 52.79%, Redis 3.13%, generator 105.51%; short samples can exceed quota percentages. These are not per-window bottleneck proof. The generator can constrain/perturb results; no capacity, endurance, production SLO, independent-generator or open-arrival claim is made. [Resource scope/counters](m5/resources.json).
+The same-host generator's per-run CPU/RSS/event-loop evidence is retained. Global Docker observations include **both** source series, setup/warmup/drain, verification and idle periods: 1,796 timestamped samples. Target CPU peaks in one-core-percent units were API A 107.87%, API B 100.63%, DB 209.28%, worker 52.79%, Redis 3.13%, generator 105.51%; short samples can exceed quota percentages. These are not per-window bottleneck proof. The generator can constrain/perturb results; no capacity, endurance, production SLO, independent-generator or open-arrival claim is made. Resource scope/counters.
 
 ### Cache result and retention decision
 
@@ -165,7 +165,7 @@ Lags include intentional worker absence, Docker/Node startup and polling; they a
 
 After measured collection, H-020 adds only RATE_LIMITED to the browser's pending-key preservation list and a lost-response → 429 → exact-key replay client regression. It introduces no automatic retry/action. The measured pre-client-update files and original postprocessor are preserved alongside `measured-source.sha256`; final source has its own manifest. The final image's **11 API/worker/shared-contract JavaScript files are byte-for-byte identical** to the measured image (compiled manifests compare exactly). Thus the browser fix does not change the measured HTTP server code. Browser/client verification is separate from HTTP load evidence; the new retry case mocks client transport while real HTTP 429 behavior is covered by the burst/probe tests.
 
-Closing execution passed: **111/111 regressions in 319.176 s**, final-image **9/9 Chromium** (reported 1.1m), production build, app and strict driver/auth-probe typechecks, formatting, raw completeness validation and packaged-source/compiled-JS equality. Final regression, browser and M5 CLI reconciliations are clean. All disposable M5/checks/browser containers, networks and the M5 volume were removed. No containers remain running, matching entry; the original demo volume remains. The local measured image is retained for reproduction. No staging, commit, push, paid/cloud provisioning or M6 work occurred. Final document/link/ignore/whitespace, 71 delivered-source, 57 measured-source and 766 evidence hash checks passed before M5 was marked Done. [Final source hashes](m5-source.sha256), [evidence hashes](m5-evidence.sha256).
+Closing execution passed: **111/111 regressions in 319.176 s**, final-image **9/9 Chromium** (reported 1.1m), production build, app and strict driver/auth-probe typechecks, formatting, raw completeness validation and packaged-source/compiled-JS equality. Final regression, browser and M5 CLI reconciliations are clean. All disposable M5/checks/browser containers, networks and the M5 volume were removed. No containers remain running, matching entry; the original demo volume remains. The local measured image is retained for reproduction. No staging, commit, push, paid/cloud provisioning or M6 work occurred. Final document/link/ignore/whitespace, 71 delivered-source, 57 measured-source and 766 evidence hash checks passed before M5 was marked Done. Final source hashes, evidence hashes.
 
 
 ## Closing commands and source mapping
@@ -177,23 +177,23 @@ The following executed after the initial failure reproductions; logs are retaine
 docker compose -p ticketflow-m5-fix-checks -f compose.test.yaml run --rm checks sh -c 'npm run db:migrate && npm test -- --runTestsByPath tests/concurrency.integration.test.ts --testNamePattern="M5 simultaneous" --json --outputFile=artifacts/m5/fk-before.json'
 docker compose -p ticketflow-m5-fix-checks -f compose.test.yaml run --rm --no-deps checks npm test -- --runTestsByPath tests/booking.integration.test.ts --testNamePattern='M5 exhausted' --json --outputFile=artifacts/m5/pool-before.json
 # After the lock/timeout fixes and targeted + full + browser checks:
-docker compose -f compose.m5.yaml build api > artifacts/m5/build-lock-fix.log 2>&1
+docker compose -f infra/compose/compose.m5.yaml build api > artifacts/m5/build-lock-fix.log 2>&1
 bash scripts/perf/run-m5.sh > artifacts/m5/run-after-lock-fix.log 2>&1 && bash scripts/perf/run-m5-redis.sh > artifacts/m5/redis-run-after-lock-fix.log 2>&1
 bash scripts/perf/close-m5-probes.sh > artifacts/m5/close-probes.log 2>&1
 docker tag ticketflow:m5 ticketflow:m5-measured
 # Browser-only H-020 correction; API/worker compiled bytes remain unchanged:
 docker compose -f compose.tools.yaml run --rm tools sh -c 'npx --no-install prettier --write apps/web/app/api.ts tests/client-retry.test.ts scripts/perf/auth-m5.ts && npm test -- --runTestsByPath tests/client-retry.test.ts && npm run typecheck && npx --no-install tsc --noEmit --strict --esModuleInterop --experimentalDecorators --emitDecoratorMetadata --target ES2022 --module commonjs --skipLibCheck scripts/perf/m5.ts scripts/perf/auth-m5.ts && npm run format:check'
-docker compose -f compose.m5.yaml build api > artifacts/m5/build-release.log 2>&1
+docker compose -f infra/compose/compose.m5.yaml build api > artifacts/m5/build-release.log 2>&1
 docker compose -p ticketflow-m5-final-checks -f compose.test.yaml run --rm checks sh -c 'npm run db:migrate && npm test -- --json --outputFile=artifacts/m5/regression-final.json && npm run db:reconcile'
-docker compose -p ticketflow-m5-release-browser -f compose.m3-browser.yaml -f compose.m5-browser.yaml up -d --no-build db migrate seed api worker web
-docker compose -p ticketflow-m5-release-browser -f compose.m3-browser.yaml -f compose.m5-browser.yaml run --rm browser
+docker compose -p ticketflow-m5-release-browser -f infra/compose/compose.e2e.yaml -f compose.m5-browser.yaml up -d --no-build db migrate seed api worker web
+docker compose -p ticketflow-m5-release-browser -f infra/compose/compose.e2e.yaml -f compose.m5-browser.yaml run --rm browser
 python3 scripts/perf/summarize-m5.py --complete
 # Reconcile before removing only disposable stacks:
-docker compose -p ticketflow-m5-release-browser -f compose.m3-browser.yaml -f compose.m5-browser.yaml run --rm --no-deps api npm run db:reconcile
-docker compose -p ticketflow-m5-release-browser -f compose.m3-browser.yaml -f compose.m5-browser.yaml down
+docker compose -p ticketflow-m5-release-browser -f infra/compose/compose.e2e.yaml -f compose.m5-browser.yaml run --rm --no-deps api npm run db:reconcile
+docker compose -p ticketflow-m5-release-browser -f infra/compose/compose.e2e.yaml -f compose.m5-browser.yaml down
 docker compose -p ticketflow-m5-final-checks -f compose.test.yaml down
-docker compose -f compose.m5.yaml run --rm --no-deps api npm run db:reconcile
-docker compose -f compose.m5.yaml down -v
+docker compose -f infra/compose/compose.m5.yaml run --rm --no-deps api npm run db:reconcile
+docker compose -f infra/compose/compose.m5.yaml down -v
 ```
 
 `measured-source.sha256` identifies the final load/worker source. Later changes are only browser helper/client regression, the postprocessing-only complete-matrix validator, post-load probe scripts and documentation. The three modified measured paths map exactly to `measured-web-api.ts.txt`, `measured-client-retry.test.ts.txt`, and `measured-summarize-m5.py.txt` as recorded in `environment.json`. All other measured source hashes still match current paths. `measured-compiled.sha256` and `release-compiled.sha256` compare exactly; `release-image-source.sha256` matches current source. The final source and evidence manifests separately identify the reviewable delivered snapshot.

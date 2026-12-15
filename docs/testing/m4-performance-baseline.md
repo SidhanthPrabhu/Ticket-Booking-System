@@ -4,9 +4,9 @@ Date: 2026-10-24. Status: **M4 complete**. All 18 load runs and three repeated r
 
 ## Reproduction and isolation
 
-Start from `/home/sidhanth/project`, private existing `.env`, lockfile-installed workspace dependencies and Docker Compose. Initial HEAD: `444cb6f6f40ef67739c9d90e357240e752299983`; working tree was clean. [Final source hashes](m4-source.sha256) identify the reproducible final source rather than implying a new commit. The 18 HTTP runs used [the preserved execution manifest](m4/measured-source.sha256); only the shell orchestration changed afterward for the recovery repeat, and the postprocessing script was added. API/worker/driver/reconciler hashes are unchanged between those manifests. The preserved historical shell is [run-m4-before.txt](m4/run-m4-before.txt); its original path in the historical manifest is not a claim that it matches the current shell. The only application implementation change is the read-only reconciliation query described below; accepted ADRs, API mutation/worker behavior, phone enforcement and UI/admin features are preserved.
+Start from `/home/sidhanth/project`, private existing `.env`, lockfile-installed workspace dependencies and Docker Compose. Initial HEAD: `444cb6f6f40ef67739c9d90e357240e752299983`; working tree was clean. Final source hashes identify the reproducible final source rather than implying a new commit. The 18 HTTP runs used the preserved execution manifest; only the shell orchestration changed afterward for the recovery repeat, and the postprocessing script was added. API/worker/driver/reconciler hashes are unchanged between those manifests. The preserved historical shell is run-m4-before.txt; its original path in the historical manifest is not a claim that it matches the current shell. The only application implementation change is the read-only reconciliation query described below; accepted ADRs, API mutation/worker behavior, phone enforcement and UI/admin features are preserved.
 
-[compose.m4.yaml](../../compose.m4.yaml) creates project `ticketflow-m4`, an isolated network and disposable disk-backed volume `ticketflow-m4_m4_data`. It mounts no demo volume and publishes no ports. The generator checks both configured database hostname/name and `current_database()` before fixture resets. Its only destructive fixture statement is `TRUNCATE users CASCADE` in this disposable database. It never disables constraints, the six-ticket rule, one-live-hold rule, phone requirement or production decision clock. The demo stack was stopped at entry; the original `ticketflow_postgres_data` volume and existing separate M2 test database are preserved.
+[infra/compose/compose.m4.yaml](../../infra/compose/compose.m4.yaml) creates project `ticketflow-m4`, an isolated network and disposable disk-backed volume `ticketflow-m4_m4_data`. It mounts no demo volume and publishes no ports. The generator checks both configured database hostname/name and `current_database()` before fixture resets. Its only destructive fixture statement is `TRUNCATE users CASCADE` in this disposable database. It never disables constraints, the six-ticket rule, one-live-hold rule, phone requirement or production decision clock. The demo stack was stopped at entry; the original `ticketflow_postgres_data` volume and existing separate M2 test database are preserved.
 
 ```bash
 # Install tooling only if needed (does not reset a database):
@@ -18,10 +18,10 @@ M4_SKIP_BUILD=1 bash scripts/perf/run-m4.sh
 # In a separate terminal, retain container CPU/memory/network/block counters:
 python3 scripts/perf/observe-m4.py
 # After reviewing results, remove only M4's disposable database:
-docker compose -f compose.m4.yaml down -v
+docker compose -f infra/compose/compose.m4.yaml down -v
 ```
 
-For the recorded base-image versions when reproducing later, the public digest references are in [environment.json](m4/environment.json). The recorded application image is local; rebuild from source and verify executable hashes. Mutable `node:24-bookworm-slim` / `postgres:18-bookworm` tags may resolve differently later. To reproduce those base versions, first pull the recorded digest references and tag them with the Compose/Dockerfile names; these are reproduction instructions, not additional executed measurements:
+For the recorded base-image versions when reproducing later, the public digest references are in environment.json. The recorded application image is local; rebuild from source and verify executable hashes. Mutable `node:24-bookworm-slim` / `postgres:18-bookworm` tags may resolve differently later. To reproduce those base versions, first pull the recorded digest references and tag them with the Compose/Dockerfile names; these are reproduction instructions, not additional executed measurements:
 
 ```bash
 docker pull node@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205
@@ -30,11 +30,11 @@ docker pull postgres@sha256:bbf83594798e144bff365a9c191c5d779f181fb3135902064ab8
 docker tag postgres@sha256:bbf83594798e144bff365a9c191c5d779f181fb3135902064ab8ff11918020fc postgres:18-bookworm
 ```
 
-The runner retains local logs under ignored `artifacts/m4/`; sanitized compressed raw requests, SQL statistics, lock observations, settlement records, query plans and per-run reconciliations are retained under [m4/raw](m4/raw). The observer samples Docker counters about every four seconds (the command itself takes about two seconds plus two-second delay); actual sample times and collection durations are retained. It runs on the host and contributes overhead. Stop it with Ctrl-C. Executed diagnostic/check commands and reviewed results are recorded below. The postprocessing-only `scripts/perf/summarize-m4.py` validates raw counts/percentiles/outcomes; it was added after the executed-source snapshot and does not affect the running driver. Its hash is in the final source/evidence manifests.
+The runner retains local logs under ignored `artifacts/m4/`; sanitized compressed raw requests, SQL statistics, lock observations, settlement records, query plans and per-run reconciliations are retained under m4/raw. The observer samples Docker counters about every four seconds (the command itself takes about two seconds plus two-second delay); actual sample times and collection durations are retained. It runs on the host and contributes overhead. Stop it with Ctrl-C. Executed diagnostic/check commands and reviewed results are recorded below. The postprocessing-only `scripts/perf/summarize-m4.py` validates raw counts/percentiles/outcomes; it was added after the executed-source snapshot and does not affect the running driver. Its hash is in the final source/evidence manifests.
 
 ## Hardware, software and limits
 
-[Environment](m4/environment.json) records the AMD Ryzen 5 5500U (6 cores/12 threads), WSL2 Linux kernel, about 3.49 GiB VM memory, 1 GiB swap, filesystem, dependencies and resource caps. API: 1 CPU/512 MiB; PostgreSQL: 2 CPUs/768 MiB with 128 MiB shared memory; worker: 0.5 CPU/256 MiB; generator: 1 CPU/512 MiB. CPU quotas are limits, not reserved/dedicated cores; all containers share the same VM and physical machine. Existing M2 PostgreSQL and uncontrolled host activity remain possible interference. Correctness/browser/build jobs were stopped before official load runs.
+Environment records the AMD Ryzen 5 5500U (6 cores/12 threads), WSL2 Linux kernel, about 3.49 GiB VM memory, 1 GiB swap, filesystem, dependencies and resource caps. API: 1 CPU/512 MiB; PostgreSQL: 2 CPUs/768 MiB with 128 MiB shared memory; worker: 0.5 CPU/256 MiB; generator: 1 CPU/512 MiB. CPU quotas are limits, not reserved/dedicated cores; all containers share the same VM and physical machine. Existing M2 PostgreSQL and uncontrolled host activity remain possible interference. Correctness/browser/build jobs were stopped before official load runs.
 
 One compiled production Nest API process, one PostgreSQL 18.6 and one compiled production polling worker run on a Docker bridge. API and worker each retain the accepted pg pool maximum 12, 3-second connection wait, 1-second lock timeout, 3-second statement timeout, 5-second idle-in-transaction timeout and three-attempt deadlock/serialization retry budget. The worker retains one-second polling and bounded sequential batches of 100. PostgreSQL retains fsync and synchronous commit; `pg_stat_statements` and I/O timing are enabled for observation. This is local virtual-disk durability, not a storage benchmark or host-power-loss test. Node 24.22.1, npm 11.19.1, Docker 29.3.1 and Compose 5.1.1; exact framework/driver/tool versions are in the environment file and unchanged lockfile. Image digests and enforced limits are retained in reviewed metadata.
 
@@ -70,15 +70,15 @@ Expected recovery is 64 expired holds, 32 expired bookings, succeeded payments a
 
 ## Observed defect and before/after evidence
 
-The first smoke attempted mixed c8 alongside build/check activity; its throughput is not qualified. All 3,113 measured HTTP requests were either successful (3,083) or expected seat conflicts (30), with no HTTP system error. After drain, reconciliation exceeded the production three-second statement timeout. The unchanged fixture contained 882 holds, 426 confirmed bookings, 4,746 history rows and 11,520 seats. See [failed raw attempt](m4/raw/failed-attempt.json.gz), [failure log](m4/smoke-failure.txt), [before source](m4/reconcile-before.txt) and [before manifest](m4/before-source.sha256).
+The first smoke attempted mixed c8 alongside build/check activity; its throughput is not qualified. All 3,113 measured HTTP requests were either successful (3,083) or expected seat conflicts (30), with no HTTP system error. After drain, reconciliation exceeded the production three-second statement timeout. The unchanged fixture contained 882 holds, 426 confirmed bookings, 4,746 history rows and 11,520 seats. See failed raw attempt, failure log, before source and before manifest.
 
-Read-only EXPLAIN ANALYZE under an explicitly bounded 60-second diagnostic timeout measured **5,460.037 ms** execution before and **110.444 ms** after on the preserved dataset. The old query repeatedly scanned the audit CTE per entity and incurred substantial JIT work. The change groups audit/root/reachable counts once and joins complete paths/current entities, preserving causal path validation, missing/duplicate/unreachable/invalid edges, inventory checks and one REPEATABLE READ snapshot. The production three-second timeout stays unchanged. Both diagnostic plans returned zero violations. [Before](m4/raw/reconciliation-before-plan.json.gz) / [after](m4/raw/reconciliation-after-plan.json.gz) retain full plans, buffers and dataset counts. This is one diagnostic pair with uncontrolled scheduling, not a normalized speedup or HTTP before/after claim.
+Read-only EXPLAIN ANALYZE under an explicitly bounded 60-second diagnostic timeout measured **5,460.037 ms** execution before and **110.444 ms** after on the preserved dataset. The old query repeatedly scanned the audit CTE per entity and incurred substantial JIT work. The change groups audit/root/reachable counts once and joins complete paths/current entities, preserving causal path validation, missing/duplicate/unreachable/invalid edges, inventory checks and one REPEATABLE READ snapshot. The production three-second timeout stays unchanged. Both diagnostic plans returned zero violations. Before / after retain full plans, buffers and dataset counts. This is one diagnostic pair with uncontrolled scheduling, not a normalized speedup or HTTP before/after claim.
 
-Additional [scaled equivalence checks](m4/raw/reconciliation-equivalence.json) compare both queries on the same valid fixture and on missing-root, unreachable-edge and duplicate-edge fixtures. Returned violations match exactly; each diagnostic mutation is rolled back. The revised checker also passes the scaled fixture under the unchanged production timeout. The final regression/build/Chromium checks and every official workload reconciliation passed. The largest final load fixture contained 1,714 holds and 9,630 transition-history rows under the unchanged timeout.
+Additional scaled equivalence checks compare both queries on the same valid fixture and on missing-root, unreachable-edge and duplicate-edge fixtures. Returned violations match exactly; each diagnostic mutation is rolled back. The revised checker also passes the scaled fixture under the unchanged production timeout. The final regression/build/Chromium checks and every official workload reconciliation passed. The largest final load fixture contained 1,714 holds and 9,630 transition-history rows under the unchanged timeout.
 
 ## Results and closing checks
 
-[Reviewed machine-readable results](m4-results.json) retain all 18 runs, grouped operation/outcome distributions, final recovery trials and resource observations. [Raw files](m4/raw) retain the request/SQL/wait/settlement/plan records; [evidence hashes](m4-evidence.sha256) identify the retained snapshot. Postprocessing independently verified request counts, classifications, nearest-rank percentiles, confirmation totals, all 42 qualified run/warmup/worker-stopped reconciliation files, and all 288 recovery enqueue responses.
+Reviewed machine-readable results retain all 18 runs, grouped operation/outcome distributions, final recovery trials and resource observations. Raw files retain the request/SQL/wait/settlement/plan records; evidence hashes identify the retained snapshot. Postprocessing independently verified request counts, classifications, nearest-rank percentiles, confirmation totals, all 42 qualified run/warmup/worker-stopped reconciliation files, and all 288 recovery enqueue responses.
 
 **116,532 measured load HTTP responses: 97,519 successful responses, 19,013 expected business conflicts, zero system errors, zero client timeouts.** Accepted checkouts total **3,883 PENDING requests**, distinct from **2,665 new confirmed bookings at end snapshots** and **3,883 confirmed after drain**. Counts exclude warmup and the three recovery experiments. End snapshots are collected just after all admitted journeys finish; they are observations, not a nanosecond-aligned confirmation boundary.
 
@@ -107,7 +107,7 @@ Only the reproduced reconciliation defect was changed. The evidence supports a f
 
 ### Recovery results and retained orchestration delay
 
-The first two initial trials settled correctly. The initial third trial was held by `docker compose start worker` restarting/waiting on its completed migration dependency; logs said complete, Docker still reported it running and `docker top` showed no process rows. The underlying runtime cause is unestablished. A dependency-free worker start settled all durable work. The original p95 expiry/compensation lags of **216.626/218.108 seconds** remain in [initial trial evidence](m4/recovery-initial) and [H-017](../hurdles.md#h-017-recovery-orchestration-waited-on-a-completed-migration-dependency).
+The first two initial trials settled correctly. The initial third trial was held by `docker compose start worker` restarting/waiting on its completed migration dependency; logs said complete, Docker still reported it running and `docker top` showed no process rows. The underlying runtime cause is unestablished. A dependency-free worker start settled all durable work. The original p95 expiry/compensation lags of **216.626/218.108 seconds** remain in initial trial evidence and [H-017](../hurdles.md#h-017-recovery-orchestration-waited-on-a-completed-migration-dependency).
 
 Fixed only shell orchestration: load commands now use `--no-deps` after initialization, worker restart uses `up -d --no-deps --no-build`, and startup/worker lifecycle calls have 90/30-second bounds. Stopped the stuck runner/Compose client after retaining evidence. All three recovery trials were repeated with the same driver/API/worker/reconciler and preserved as the qualified recovery series:
 
@@ -127,37 +127,37 @@ M4_SKIP_BUILD=1 M4_RECOVERY_ONLY=1 bash scripts/perf/run-m4.sh > artifacts/m4/re
 
 ### Closing verification and cleanup
 
-After the query change: **108/108** regressions in 248.246 s, **9/9** Chromium flows in 56.7 s with per-flow reconciliation, production image build, API/web typecheck, strict harness typecheck, formatting, scaled default-timeout reconciliation and old/new corrupted-history equivalence all passed. The initial pre-fix full suite also passed 108/108 in 197.819 s; that small-fixture pass did not catch the scaled reconciliation timeout. [checks.json](m4/checks.json) preserves names/results.
+After the query change: **108/108** regressions in 248.246 s, **9/9** Chromium flows in 56.7 s with per-flow reconciliation, production image build, API/web typecheck, strict harness typecheck, formatting, scaled default-timeout reconciliation and old/new corrupted-history equivalence all passed. The initial pre-fix full suite also passed 108/108 in 197.819 s; that small-fixture pass did not catch the scaled reconciliation timeout. checks.json preserves names/results.
 
 The runner's final packaged CLI reconciliation is consistent=true with no violations. API/worker logs contain no error codes. The observer stopped cleanly. Removed only the M4 load/checks/browser services/networks and disposable M4 volume; the original demo volume and pre-existing M2 test database remain. Package-source hashes match the measured application/reconciler files. Shell syntax, raw evidence validation, final source hashes, documentation links, ignore behavior and Git whitespace were checked before marking M4 Done. No staging, commit, push, Redis, second measured API instance, paid/cloud provisioning or M5 work occurred.
 
 
 ## Executed diagnostic and correctness commands
 
-These ran before official load admission. Logs stay local; [reviewed check results](m4/checks.json) retain test names/statuses/durations. The first full regression initialized the independent `ticketflow-m4-checks` database; the second used the same disposable checks database after the query fix.
+These ran before official load admission. Logs stay local; reviewed check results retain test names/statuses/durations. The first full regression initialized the independent `ticketflow-m4-checks` database; the second used the same disposable checks database after the query fix.
 
 ```bash
-docker compose -f compose.tools.yaml run --rm tools npx --no-install prettier --write scripts/perf/m4.ts compose.m4.yaml package.json
-docker compose -f compose.m4.yaml up -d perf-db
-docker compose -f compose.m4.yaml build api > artifacts/m4/build.log 2>&1
+docker compose -f compose.tools.yaml run --rm tools npx --no-install prettier --write scripts/perf/m4.ts infra/compose/compose.m4.yaml package.json
+docker compose -f infra/compose/compose.m4.yaml up -d perf-db
+docker compose -f infra/compose/compose.m4.yaml build api > artifacts/m4/build.log 2>&1
 docker compose -p ticketflow-m4-checks -f compose.test.yaml run --rm checks sh -c 'npm run db:migrate && npm test -- --json --outputFile=artifacts/m4/regression.json' > artifacts/m4/regression.log 2>&1
-docker compose -f compose.m4.yaml up -d --no-build migrate api worker > artifacts/m4/start.log 2>&1
-docker compose -f compose.m4.yaml run --rm load npx --no-install tsx scripts/perf/m4.ts smoke > artifacts/m4/smoke.log 2>&1
+docker compose -f infra/compose/compose.m4.yaml up -d --no-build migrate api worker > artifacts/m4/start.log 2>&1
+docker compose -f infra/compose/compose.m4.yaml run --rm load npx --no-install tsx scripts/perf/m4.ts smoke > artifacts/m4/smoke.log 2>&1
 # Preserve that database until all diagnostics finish:
-docker compose -f compose.m4.yaml run --rm --no-deps load npx --no-install tsx scripts/perf/m4.ts diagnose before > artifacts/m4/diagnose-before.log 2>&1
-docker compose -f compose.m4.yaml run --rm --no-deps load npx --no-install tsx scripts/perf/m4.ts diagnose after > artifacts/m4/diagnose-after.log 2>&1
-docker compose -f compose.m4.yaml run --rm --no-deps load npx --no-install tsx scripts/perf/m4.ts verify-reconciliation > artifacts/m4/reconciliation-equivalence.log 2>&1
-docker compose -f compose.m4.yaml run --rm --no-deps load npx --no-install tsx db/scripts/reconcile.ts > artifacts/m4/scaled-reconciliation-after.log 2>&1
+docker compose -f infra/compose/compose.m4.yaml run --rm --no-deps load npx --no-install tsx scripts/perf/m4.ts diagnose before > artifacts/m4/diagnose-before.log 2>&1
+docker compose -f infra/compose/compose.m4.yaml run --rm --no-deps load npx --no-install tsx scripts/perf/m4.ts diagnose after > artifacts/m4/diagnose-after.log 2>&1
+docker compose -f infra/compose/compose.m4.yaml run --rm --no-deps load npx --no-install tsx scripts/perf/m4.ts verify-reconciliation > artifacts/m4/reconciliation-equivalence.log 2>&1
+docker compose -f infra/compose/compose.m4.yaml run --rm --no-deps load npx --no-install tsx db/scripts/reconcile.ts > artifacts/m4/scaled-reconciliation-after.log 2>&1
 docker compose -p ticketflow-m4-checks -f compose.test.yaml run --rm checks npm test -- --json --outputFile=artifacts/m4/regression-after.json > artifacts/m4/regression-after.log 2>&1
 docker compose -f compose.tools.yaml run --rm tools npx --no-install prettier --write scripts/perf/m4.ts db/scripts/reconcile.ts > artifacts/m4/format-after.log 2>&1
-docker compose -f compose.m4.yaml build api > artifacts/m4/build-after.log 2>&1
-docker compose -p ticketflow-m4-browser -f compose.m3-browser.yaml -f compose.m4-browser.yaml up -d --no-build db migrate seed api worker web > artifacts/m4/browser-stack.log 2>&1
-docker compose -p ticketflow-m4-browser -f compose.m3-browser.yaml -f compose.m4-browser.yaml run --rm browser > artifacts/m4/browser.log 2>&1
-docker compose -p ticketflow-m4-browser -f compose.m3-browser.yaml -f compose.m4-browser.yaml run --rm --no-deps api npm run db:reconcile > artifacts/m4/browser-reconciliation.log 2>&1
+docker compose -f infra/compose/compose.m4.yaml build api > artifacts/m4/build-after.log 2>&1
+docker compose -p ticketflow-m4-browser -f infra/compose/compose.e2e.yaml -f compose.m4-browser.yaml up -d --no-build db migrate seed api worker web > artifacts/m4/browser-stack.log 2>&1
+docker compose -p ticketflow-m4-browser -f infra/compose/compose.e2e.yaml -f compose.m4-browser.yaml run --rm browser > artifacts/m4/browser.log 2>&1
+docker compose -p ticketflow-m4-browser -f infra/compose/compose.e2e.yaml -f compose.m4-browser.yaml run --rm --no-deps api npm run db:reconcile > artifacts/m4/browser-reconciliation.log 2>&1
 docker compose -f compose.tools.yaml run --rm tools sh -c 'npx --no-install prettier --write scripts/perf/m4.ts compose.m4-browser.yaml && npm run typecheck && npx --no-install tsc --noEmit --strict --esModuleInterop --experimentalDecorators --emitDecoratorMetadata --target ES2022 --module commonjs --skipLibCheck scripts/perf/m4.ts && npm run format:check' > artifacts/m4/static-after.log 2>&1
 docker compose -p ticketflow-m4-checks -f compose.test.yaml run --rm checks npm run db:reconcile > artifacts/m4/test-reconciliation.log 2>&1
 docker compose -p ticketflow-m4-checks -f compose.test.yaml down > artifacts/m4/checks-cleanup.log 2>&1
-docker compose -p ticketflow-m4-browser -f compose.m3-browser.yaml -f compose.m4-browser.yaml down > artifacts/m4/browser-cleanup.log 2>&1
+docker compose -p ticketflow-m4-browser -f infra/compose/compose.e2e.yaml -f compose.m4-browser.yaml down > artifacts/m4/browser-cleanup.log 2>&1
 sha256sum -c docs/testing/m4-source.sha256
 # After the runner completes and observer stops:
 python3 scripts/perf/summarize-m4.py

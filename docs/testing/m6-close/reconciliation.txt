@@ -1,8 +1,0 @@
-
-> ticketflow@0.2.0 db:reconcile
-> tsx db/scripts/reconcile.ts
-
-{
-  "consistent": true,
-  "violations": []
-}

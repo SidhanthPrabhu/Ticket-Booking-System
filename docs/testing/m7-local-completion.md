@@ -6,7 +6,7 @@
 
 - Two separate Chromium browser contexts signed in as distinct fictional buyers and searched for standing tickets concurrently through the Next.js same-origin proxy. Both reached the expected event without a verification prompt. PostgreSQL recorded two admissions against one transport peer and two account-plus-peer buckets. This is a two-buyer check of the local path. The topology and representative traffic of a hosted service are M9 checks.
 - A narrow-screen Chromium check used a synthetic widget script to test the TicketFlow dialog. Tab reached the embedded widget, simulated expiry produced an alert, retry fetched a fresh challenge, success produced a live status message, and Escape returned focus to Review hold. The test used a fictional token and made no Siteverify exchange. This is browser keyboard and accessibility-semantic evidence.
-- The earlier dedicated-widget test used regular Chrome and the real Cloudflare Siteverify endpoint. It produced one exact hold and zero bookings or payments, replayed the original deadline, and ended with clean inventory and history reconciliation. [Dedicated-widget acceptance](m7-live-acceptance.md)
+- The earlier dedicated-widget test used regular Chrome and the real Cloudflare Siteverify endpoint. It produced one exact hold and zero bookings or payments, replayed the original deadline, and ended with clean inventory and history reconciliation. Dedicated-widget acceptance
 
 ## Closing results
 
@@ -20,7 +20,7 @@ Use the existing ignored `.env` with the fictional buyer credentials. For the re
 
 ```bash
 docker build -t ticketflow:m7-concierge .
-m7_demo=(docker compose -p ticketflow-m7-demo -f compose.m3-browser.yaml -f compose.m6-browser.yaml -f compose.m7-browser.yaml -f compose.m7-concierge-browser.yaml)
+m7_demo=(docker compose -p ticketflow-m7-demo -f infra/compose/compose.e2e.yaml -f compose.m6-browser.yaml -f compose.m7-browser.yaml -f compose.m7-concierge-browser.yaml)
 M7_COMPLETION_VERIFICATION=turnstile M7_COMPLETION_HOLDS=on "${m7_demo[@]}" up -d --no-build --wait db migrate seed policies api worker web
 ```
 

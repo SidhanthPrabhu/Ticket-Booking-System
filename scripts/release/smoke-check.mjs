@@ -33,7 +33,7 @@ async function fetchWithColdStartRetry(url, options = {}, attempts = 4) {
         signal: AbortSignal.timeout(30_000),
         ...options,
       });
-      if (res.status === 503 && i < attempts - 1) {
+      if ([502, 503, 504].includes(res.status) && i < attempts - 1) {
         await sleep(8_000);
         continue;
       }

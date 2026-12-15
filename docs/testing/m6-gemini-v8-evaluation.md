@@ -46,11 +46,11 @@ Across all **20 completed live calls** (`6` regression + `14` balanced) and **20
 
 ## Evidence files
 
-- [V8 summary](m6-gemini-v8/summary.json)
-- [Regression outputs (`6/6`)](m6-gemini-v8/regression-generation.json) (SHA-256 `890fdb6b2beb5468c6df7ef0d81337a64e647b7413894efd7d089991fc7f14ea`) and [hash-bound regression agent review](m6-gemini-v8/regression-review.json)
-- [Balanced Round 1 outputs (`35/60`, stopped on HTTP 429)](m6-gemini-v8/balanced-round-1-generation.json) (SHA-256 `6b7fa6b41234e745b2d9c636db227495a3fda06a50114b89e771c1b629ab1c96`) and [balanced Round 1 agent review](m6-gemini-v8/balanced-round-1-agent-review.json)
-- [Frozen V8 fixture](m6-gemini-v8/frozen-fixture.json) (SHA-256 `38ff55b5c755cdd5d42e06553c5a7fdc9406834b637071e8525e9cde16dc7475`; bundle canonical `fixture_hash` `a6931355996f6c1863050ae2f56e576278ce9297c81faca9010f1c0b7735869c`)
-- [Preserved durable request ledger (`96` attempts)](m6-gemini-v8/request-ledger.json) (SHA-256 `5738b30826ee52fbe271143c25d38f2bbd57d1ba8c92f4e55f749ecde2d967a8`)
+- V8 summary
+- Regression outputs (`6/6`) (SHA-256 `890fdb6b2beb5468c6df7ef0d81337a64e647b7413894efd7d089991fc7f14ea`) and hash-bound regression agent review
+- Balanced Round 1 outputs (`35/60`, stopped on HTTP 429) (SHA-256 `6b7fa6b41234e745b2d9c636db227495a3fda06a50114b89e771c1b629ab1c96`) and balanced Round 1 agent review
+- Frozen V8 fixture (SHA-256 `38ff55b5c755cdd5d42e06553c5a7fdc9406834b637071e8525e9cde16dc7475`; bundle canonical `fixture_hash` `a6931355996f6c1863050ae2f56e576278ce9297c81faca9010f1c0b7735869c`)
+- Preserved durable request ledger (`96` attempts) (SHA-256 `5738b30826ee52fbe271143c25d38f2bbd57d1ba8c92f4e55f749ecde2d967a8`)
 - Historical `v1`–`v7` evidence, reports, and manifests remain untouched.
 
 ## Next decision

@@ -2,13 +2,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   categoryLabels,
+  UUID_PATTERN,
   type Profile,
   type EventSummary,
   type MapView,
   type Availability,
   type HoldView,
 } from '../../../packages/contracts/src';
-import { api, domain, pending, RequestError, rupees, showTime } from './api';
+import { api, clearPending, domain, pending, RequestError, rupees, showTime } from './api';
 import Admin from './admin';
 import Dialog from './dialog';
 import SeatMap from './seat-map';
@@ -197,7 +198,7 @@ export default function Home() {
       ['/holds', '/concierge/holds'].includes(operation.path) &&
       operation.key === verification.pendingKey
     ) {
-      sessionStorage.removeItem('tf_pending');
+      clearPending();
       setUncertain(false);
     }
     setError('');
@@ -225,6 +226,7 @@ export default function Home() {
     [],
   );
   useEffect(() => {
+    if (tab !== 'discover') return;
     let active = true;
     setCatalogLoading(true);
     const timer = setTimeout(() => {
@@ -259,13 +261,17 @@ export default function Home() {
         .catch(() => undefined),
     ]).catch((e) => setError(e.message));
     setUncertain(!!pending());
+  }, [restoreUser, loadPromotions]);
+  useEffect(() => {
+    if (!hold) return;
+    setTick(Date.now());
     const timer = setInterval(() => setTick(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [restoreUser, loadPromotions]);
+  }, [hold]);
   useEffect(() => {
     if (!user) return;
     const holdId = new URLSearchParams(window.location.search).get('hold');
-    if (holdId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(holdId))
+    if (holdId && UUID_PATTERN.test(holdId))
       void api<HoldView>(`/holds/${encodeURIComponent(holdId)}`)
         .then((h) => {
           setHold(h);
@@ -408,7 +414,7 @@ export default function Home() {
   async function checkout() {
     if (!user || !hold) return;
     let profile = user;
-    if (name.trim() !== user.full_name || phone.trim() !== user.phone_e164)
+    if (name.trim() !== user.full_name || phone.trim() !== (user.phone_e164 ?? ''))
       profile = await saveProfile();
     const b = await domain<{ booking_id: string }>(`/holds/${hold.hold_id}/checkout`, {
       expected_total_minor: hold.total_minor,
@@ -419,7 +425,7 @@ export default function Home() {
   }
   async function loadBookings(more = false) {
     const result = await api<{ items: Booking[]; next_cursor: string | null }>(
-      `/bookings${more && bookingCursor ? `?cursor=${bookingCursor}` : ''}`,
+      `/bookings${more && bookingCursor ? `?cursor=${encodeURIComponent(bookingCursor)}` : ''}`,
     );
     setBookings((old) => (more ? [...old, ...result.items] : result.items));
     setBookingCursor(result.next_cursor);
@@ -428,13 +434,25 @@ export default function Home() {
   async function resume(proof?: string) {
     const saved = pending();
     if (!saved) return;
-    const result = await domain<{ booking_id?: string; hold_id?: string }>(
+    const result = await domain<{ booking_id?: string; hold_id?: string; stored_state?: string }>(
       saved.path,
       saved.body,
       proof,
     );
-    if (result.booking_id) window.location.assign(`/bookings/${result.booking_id}`);
-    else if (result.hold_id) acceptHold(await api<HoldView>(`/holds/${result.hold_id}`));
+    if (result.booking_id) {
+      window.location.assign(`/bookings/${result.booking_id}`);
+      return;
+    }
+    if (saved.path.endsWith('/release')) {
+      setHold(null);
+      setDialog(performance ? 'seats' : null);
+      window.history.replaceState(null, '', '/');
+      if (performance)
+        setAvailability(await api<Availability>(`/performances/${performance.id}/availability`));
+      setNotice('Reservation released.');
+      return;
+    }
+    if (result.hold_id) acceptHold(await api<HoldView>(`/holds/${result.hold_id}`));
   }
   const remaining = hold
     ? Math.max(0, Math.ceil((Date.parse(hold.expires_at) - (tick + offset)) / 1000))
@@ -456,6 +474,17 @@ export default function Home() {
           A request is awaiting resolution.{' '}
           <button disabled={busy} onClick={() => void task(resume)}>
             Retry pending request
+          </button>{' '}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              clearPending();
+              setUncertain(false);
+              setError('');
+            }}
+          >
+            Dismiss
           </button>
         </div>
       )}
@@ -543,7 +572,8 @@ export default function Home() {
                 onClick={() =>
                   void task(async () => {
                     await api('/auth/logout', { method: 'POST', body: '{}' });
-                    sessionStorage.removeItem('tf_pending');
+                    clearPending();
+                    setUncertain(false);
                     setUser(null);
                     setHold(null);
                     setTab('discover');

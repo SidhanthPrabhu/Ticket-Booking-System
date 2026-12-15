@@ -1,6 +1,6 @@
 # M1 database schema: complete field and relationship review
 
-Date: 2026-10-23. Status: Accepted — user approved all eight revised M1 checklist items on 2026-10-23. Implemented by the two versioned SQL migrations under db/migrations; M2 runtime evidence is in [M2 verification](testing/m2-booking-slice.md).
+Date: 2026-10-23. Status: Accepted — user approved all eight revised M1 checklist items on 2026-10-23. Implemented by the two versioned SQL migrations under db/migrations; M2 runtime evidence is in [M2 verification](testing/m3-concurrency-and-recovery.md).
 
 The earlier domain table listed only important fields. This document replaces that shorthand as the source for fields, nullability, references, and constraint intent. It adds contact information, reusable venues, publication/version metadata, booking snapshots, recovery diagnostics, and explicit audit references.
 

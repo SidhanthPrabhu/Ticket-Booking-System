@@ -1,5 +1,6 @@
-// Evaluation-only adapter. Deliberately NOT a provider in AppModule and never
-// invoked by the public buyer Q&A route. No SDK, tools, uploads or paid fallback.
+// Guarded Gemini synthesis adapter (off by default unless POLICY_SYNTHESIS=gemini is configured).
+// Always runs strictly on approved public policy passages with deterministic fallback to extracts;
+// no SDK, tools, uploads, or paid fallback.
 import { z } from 'zod';
 import { policyBoundary } from './policy';
 import { focusPolicyEvidence } from './policy-evidence';

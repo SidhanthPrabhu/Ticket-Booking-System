@@ -142,7 +142,9 @@ export class CatalogTraffic implements NestInterceptor {
         await this.experiments.catalog(
           req.originalUrl,
           () => lastValueFrom(next.handle()),
-          (status) => res.setHeader('X-Catalog-Cache', status),
+          (status) => {
+            if (status !== 'disabled') res.setHeader('X-Catalog-Cache', status);
+          },
         ),
       );
     }
