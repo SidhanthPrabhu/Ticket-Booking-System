@@ -16,6 +16,7 @@ import { Concierge } from '../concierge';
 import { fail } from '../db';
 import { Identity } from '../identity';
 import { RedisExperiments } from '../redis-experiments';
+import { RequestBudgets } from '../request-budgets';
 import type { HttpRequest } from '../http';
 
 function send(res: Response, result: Outcome) {
@@ -36,6 +37,7 @@ export class ConciergeController {
     @Inject(Identity) private identity: Identity,
     @Inject(Concierge) private concierge: Concierge,
     @Inject(Booking) private booking: Booking,
+    @Inject(RequestBudgets) private budgets: RequestBudgets,
   ) {}
 
   @Get('filters')
@@ -49,6 +51,7 @@ export class ConciergeController {
   async options(@Req() req: Request, @Body() body: unknown) {
     const buyer = await this.identity.require(req, 'BUYER');
     await this.identity.validateMutation(req);
+    await this.budgets.conciergeOptions(buyer.id);
     return this.concierge.options(buyer.session_id, body);
   }
 

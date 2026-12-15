@@ -12,8 +12,12 @@ export default function BookingPage({ params }: { params: Promise<{ id: string }
       timer: ReturnType<typeof setTimeout>;
     let failures = 0;
     async function poll() {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+        setError('Booking identifier is invalid.');
+        return;
+      }
       try {
-        const b = await api<BookingView>(`/bookings/${id}`);
+        const b = await api<BookingView>(`/bookings/${encodeURIComponent(id)}`);
         if (cancelled) return;
         setBooking(b);
         setError('');

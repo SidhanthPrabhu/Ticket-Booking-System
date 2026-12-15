@@ -25,12 +25,16 @@ export function parse<T>(schema: z.ZodType<T>, value: unknown, code = 'INVALID_R
   return r.data;
 }
 export function cookies(req: Request): Record<string, string> {
-  return Object.fromEntries(
-    (req.headers.cookie ?? '')
-      .split(';')
-      .map((p) => p.trim().split('='))
-      .filter((p) => p.length === 2),
-  );
+  const jar: Record<string, string> = Object.create(null);
+  for (const part of (req.headers.cookie ?? '').split(';')) {
+    const trimmed = part.trim();
+    const eq = trimmed.indexOf('=');
+    if (eq <= 0) continue;
+    const name = trimmed.slice(0, eq).trim();
+    const value = trimmed.slice(eq + 1).trim();
+    if (name && value) jar[name] = value;
+  }
+  return jar;
 }
 export const publicProfile = (u: Row): Profile => ({
   id: u.id,
@@ -133,13 +137,17 @@ export class Identity {
       fail(403, 'CSRF_REJECTED', 'CSRF token is required.');
     if (bootstrap) {
       const raw = cookies(req).tf_bootstrap ?? '';
-      const [saved, expiry, sig] = raw.split('.');
+      const parts = raw.split('.');
+      const [saved, expiry, sig] = parts;
+      const expiryMs = Number(expiry);
       if (
+        parts.length !== 3 ||
         !saved ||
         !expiry ||
         !sig ||
+        !Number.isFinite(expiryMs) ||
         !equal(this.signature(`${saved}.${expiry}`), sig) ||
-        Number(expiry) <= Date.now() ||
+        expiryMs <= Date.now() ||
         !equal(saved, token)
       )
         fail(403, 'CSRF_REJECTED', 'Refresh the sign-in form.');

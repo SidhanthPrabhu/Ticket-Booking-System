@@ -1,19 +1,23 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { buildMainAppCsp, isHttpsAppOrigin, isWidgetOriginHost } from './app/host-isolation';
 
 // Enforce strict host isolation on the hosted HTTPS Turnstile widget origin:
 // the widget hostname serves ONLY /verification-widget and returns 404 for all other routes.
+// Also attach dynamic main-app CSP (allowing the configured widget iframe origin) and HSTS on HTTPS.
 export function proxy(request: NextRequest) {
-  const parent = URL.parse(process.env.APP_ORIGIN || 'http://localhost:3000');
-  const widget = URL.parse(process.env.TURNSTILE_WIDGET_ORIGIN ?? '');
   if (
-    parent &&
-    widget &&
-    widget.protocol === 'https:' &&
-    parent.hostname !== widget.hostname &&
-    request.headers.get('host') === widget.host &&
+    isWidgetOriginHost(request.headers, process.env, true) &&
     request.nextUrl.pathname !== '/verification-widget'
   ) {
     return new NextResponse(null, { status: 404 });
   }
-  return NextResponse.next();
+
+  const response = NextResponse.next();
+  if (request.nextUrl.pathname !== '/verification-widget') {
+    response.headers.set('Content-Security-Policy', buildMainAppCsp(process.env));
+    if (isHttpsAppOrigin(process.env)) {
+      response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+  }
+  return response;
 }

@@ -13,7 +13,13 @@ export const profileInput = z
   .strict();
 export const loginInput = z
   .object({
-    email: z.string().trim().toLowerCase().email().max(254),
+    email: z
+      .string()
+      .trim()
+      .regex(/^[\x21-\x7e]+$/, 'Use an ASCII email address.')
+      .toLowerCase()
+      .email()
+      .max(254),
     password: z.string().min(1).max(256),
   })
   .strict();
@@ -50,13 +56,25 @@ export const checkoutInput = z
 export const versionInput = z
   .object({ expected_configuration_version: z.number().int().positive() })
   .strict();
+const safeHttpUrl = z
+  .string()
+  .url()
+  .max(2048)
+  .refine((value) => {
+    try {
+      const protocol = new URL(value).protocol;
+      return protocol === 'https:' || protocol === 'http:';
+    } catch {
+      return false;
+    }
+  }, 'Use an http or https URL.');
 export const eventInput = z
   .object({
     title: label(200),
     description: z.string().trim().min(1).max(10000),
     category: z.enum(['MOVIE', 'STAND_UP', 'CONCERT']).default('CONCERT'),
     language: label(60).nullable().optional(),
-    cover_image_url: z.string().url().max(2048).nullable().optional(),
+    cover_image_url: safeHttpUrl.nullable().optional(),
   })
   .strict();
 export const eventUpdateInput = eventInput.extend({

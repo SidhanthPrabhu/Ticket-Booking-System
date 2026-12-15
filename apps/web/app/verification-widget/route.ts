@@ -1,16 +1,11 @@
 import { randomBytes } from 'node:crypto';
+import { isWidgetOriginHost } from '../host-isolation';
 
 export const dynamic = 'force-dynamic';
 
 export function GET(request: Request) {
   const parent = URL.parse(process.env.APP_ORIGIN || 'http://localhost:3000');
-  const widget = URL.parse(process.env.TURNSTILE_WIDGET_ORIGIN ?? '');
-  if (
-    !parent ||
-    !widget ||
-    parent.hostname === widget.hostname ||
-    request.headers.get('host') !== widget.host
-  )
+  if (!parent || !isWidgetOriginHost(request.headers, process.env, false))
     return new Response(null, { status: 404 });
   const nonce = randomBytes(16).toString('base64');
   return new Response(

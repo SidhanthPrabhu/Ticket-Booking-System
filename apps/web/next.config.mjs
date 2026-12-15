@@ -1,10 +1,11 @@
 /** @type {import('next').NextConfig} */
 const config = {
+  poweredByHeader: false,
   async headers() {
     return [
       {
-        // /verification-widget sets its own strict CSP sandbox in route.ts.
-        source: '/((?!verification-widget).*)',
+        // Exact /verification-widget sets its own strict CSP sandbox in route.ts.
+        source: '/((?!verification-widget$).*)',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'DENY' },

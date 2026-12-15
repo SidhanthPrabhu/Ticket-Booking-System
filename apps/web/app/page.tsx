@@ -265,8 +265,8 @@ export default function Home() {
   useEffect(() => {
     if (!user) return;
     const holdId = new URLSearchParams(window.location.search).get('hold');
-    if (holdId)
-      void api<HoldView>(`/holds/${holdId}`)
+    if (holdId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(holdId))
+      void api<HoldView>(`/holds/${encodeURIComponent(holdId)}`)
         .then((h) => {
           setHold(h);
           sync(h);

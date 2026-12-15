@@ -23,11 +23,13 @@ export function page(query: Record<string, any>) {
     fail(400, 'INVALID_REQUEST', 'Page limit must be between 1 and 100.');
   let cursor: { created_at: string; id: string } | null = null;
   if (query.cursor !== undefined) {
+    if (typeof query.cursor !== 'string' || query.cursor.length > 512)
+      fail(400, 'INVALID_REQUEST', 'Invalid page cursor.');
     try {
       cursor = z
         .object({ created_at: z.string().datetime(), id: uuid })
         .strict()
-        .parse(JSON.parse(Buffer.from(String(query.cursor), 'base64url').toString()));
+        .parse(JSON.parse(Buffer.from(query.cursor, 'base64url').toString()));
     } catch {
       fail(400, 'INVALID_REQUEST', 'Invalid page cursor.');
     }

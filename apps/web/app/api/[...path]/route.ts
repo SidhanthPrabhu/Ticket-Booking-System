@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
-import { isIP } from 'node:net';
+import { extractEdgeClientIp, maxRequestBodyBytes, readBoundedBody } from '../../api-proxy-guards';
+import { isWidgetOriginHost } from '../../host-isolation';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -22,6 +23,7 @@ const FORWARDED_RESPONSE_HEADERS = [
   'content-type',
   'cache-control',
   'retry-after',
+  'idempotency-replayed',
   'x-request-id',
   'x-api-instance',
   'x-catalog-cache',
@@ -30,40 +32,19 @@ const FORWARDED_RESPONSE_HEADERS = [
   'location',
 ] as const;
 
-function normalizeIp(raw: string | null | undefined): string {
-  return (raw ?? '').trim().replace(/^::ffff:(?=\d+\.)/, '');
-}
-
-function extractEdgeClientIp(headers: Headers): string | undefined {
-  for (const name of ['x-vercel-forwarded-for', 'x-real-ip', 'x-forwarded-for']) {
-    const raw = headers.get(name);
-    if (!raw) continue;
-    const candidate = normalizeIp(raw.split(',')[0]);
-    if (isIP(candidate) !== 0) return candidate;
-  }
-  return undefined;
-}
-
-function isIsolatedHttpsWidgetHost(request: Request): boolean {
-  const parent = URL.parse(process.env.APP_ORIGIN || 'http://localhost:3000');
-  const widget = URL.parse(process.env.TURNSTILE_WIDGET_ORIGIN ?? '');
-  return Boolean(
-    parent &&
-    widget &&
-    widget.protocol === 'https:' &&
-    parent.hostname !== widget.hostname &&
-    request.headers.get('host') === widget.host,
-  );
-}
-
 async function proxyApiRequest(
   request: Request,
   context: { params: Promise<{ path: string[] }> },
 ): Promise<Response> {
-  if (isIsolatedHttpsWidgetHost(request)) return new Response(null, { status: 404 });
+  if (isWidgetOriginHost(request.headers, process.env, true))
+    return new Response(null, { status: 404 });
 
   const { path } = await context.params;
-  if (!path.length || path.some((segment) => segment === '..' || segment === '.')) {
+  if (
+    !path.length ||
+    path[0] !== 'v1' ||
+    path.some((segment) => segment === '..' || segment === '.' || segment.includes('/'))
+  ) {
     return Response.json(
       { error: { code: 'INVALID_REQUEST', message: 'Invalid API path.', retryable: false } },
       { status: 400, headers: { 'Cache-Control': 'no-store' } },
@@ -83,7 +64,7 @@ async function proxyApiRequest(
   const proxySecret = (process.env.TRUSTED_PROXY_SECRET ?? '').trim();
   const proxyHeader = (process.env.TRUSTED_PROXY_HEADER || 'x-ticketflow-client-ip').toLowerCase();
   if (proxySecret.length >= 32) {
-    const clientIp = extractEdgeClientIp(request.headers);
+    const clientIp = extractEdgeClientIp(request.headers, process.env);
     if (clientIp) {
       const ts = Date.now();
       const sig = createHmac('sha256', proxySecret)
@@ -96,7 +77,23 @@ async function proxyApiRequest(
   }
 
   const hasBody = !['GET', 'HEAD'].includes(request.method.toUpperCase());
-  const body = hasBody ? await request.arrayBuffer() : undefined;
+  let body: Uint8Array<ArrayBuffer> | undefined;
+  if (hasBody) {
+    const parsed = await readBoundedBody(request, maxRequestBodyBytes(path));
+    if (parsed.tooLarge) {
+      return Response.json(
+        {
+          error: {
+            code: 'INVALID_REQUEST',
+            message: 'Request body is too large.',
+            retryable: false,
+          },
+        },
+        { status: 413, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+    body = parsed.body;
+  }
 
   let upstream: Response;
   try {
@@ -139,10 +136,17 @@ async function proxyApiRequest(
   });
 }
 
+function methodNotAllowed(): Response {
+  return Response.json(
+    { error: { code: 'INVALID_REQUEST', message: 'Method not allowed.', retryable: false } },
+    { status: 405, headers: { 'Cache-Control': 'no-store', Allow: 'GET, HEAD, POST, PUT' } },
+  );
+}
+
 export const GET = proxyApiRequest;
 export const HEAD = proxyApiRequest;
 export const POST = proxyApiRequest;
 export const PUT = proxyApiRequest;
-export const PATCH = proxyApiRequest;
-export const DELETE = proxyApiRequest;
-export const OPTIONS = proxyApiRequest;
+export const PATCH = methodNotAllowed;
+export const DELETE = methodNotAllowed;
+export const OPTIONS = methodNotAllowed;

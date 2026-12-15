@@ -19,6 +19,7 @@ export default async function PolicyPassage({
     const apiBase = (process.env.API_INTERNAL_URL || 'http://api:3001').replace(/\/+$/, '');
     const response = await fetch(`${apiBase}/api/v1/policies/${revision}/${chunk}`, {
       cache: 'no-store',
+      signal: AbortSignal.timeout(10_000),
     });
     if (response.ok) record = await response.json();
   } catch {

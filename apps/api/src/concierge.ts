@@ -98,8 +98,14 @@ export class Concierge {
     const [, payload, signature] = match;
     if (!timingSafeEqual(Buffer.from(signature), Buffer.from(this.signature(payload))))
       return invalid();
-    const content = proposalContent.parse(JSON.parse(Buffer.from(payload, 'base64url').toString()));
-    if (content.actor !== this.signature(`actor:${actor}`)) return invalid();
+    let content: z.infer<typeof proposalContent>;
+    try {
+      content = proposalContent.parse(JSON.parse(Buffer.from(payload, 'base64url').toString()));
+    } catch {
+      return invalid();
+    }
+    const expectedActor = this.signature(`actor:${actor}`);
+    if (!timingSafeEqual(Buffer.from(content.actor), Buffer.from(expectedActor))) return invalid();
     return { request: content.request, approval: { id: content.id, expires: content.expires } };
   }
 

@@ -26,7 +26,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
       ...options.headers,
     },
   });
-  const body = response.status === 204 ? {} : await response.json();
+  const body = response.status === 204 ? {} : await response.json().catch(() => ({}));
   if (!response.ok) {
     const e = (body as ApiError).error;
     if (['UNAUTHENTICATED', 'CSRF_REJECTED'].includes(e?.code)) csrf = '';

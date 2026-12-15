@@ -83,6 +83,7 @@ export class AppModule {}
 
 export async function createApp() {
   const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'], bodyParser: false });
+  app.getHttpAdapter().getInstance().disable('x-powered-by');
   app.use((req: HttpRequest, res: Response, next: () => void) => {
     req.requestId = randomUUID();
     req.startedAt = Date.now();
@@ -90,6 +91,8 @@ export async function createApp() {
     if (process.env.API_INSTANCE_ID) res.setHeader('X-API-Instance', process.env.API_INSTANCE_ID);
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
     next();
   });
   const budgets = app.get(RequestBudgets);
@@ -99,12 +102,11 @@ export async function createApp() {
     adminJson = json({ limit: '1mb' });
   app.use((req: Request, res: Response, next: () => void) => {
     if (
-      budgets.enabled &&
       req.method === 'POST' &&
       /^\/api\/v1\/auth\/(login|demo-buyer|verification\/(mock|turnstile))\/?$/i.test(req.path)
     )
       return loginJson(req, res, next);
-    return (req.path.startsWith('/api/v1/admin/') ? adminJson : buyerJson)(req, res, next);
+    return (/^\/api\/v1\/admin\//i.test(req.path) ? adminJson : buyerJson)(req, res, next);
   });
   app.useGlobalFilters(new Errors(telemetry));
   app.useGlobalInterceptors(

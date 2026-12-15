@@ -138,7 +138,8 @@ export class HumanVerification {
       fail(403, 'VERIFICATION_INVALID', 'Request a new verification.');
     }
     const actor = await authorize(challenge.action);
-    if (challenge.actor !== this.mac('actor', actor)) {
+    const expectedActor = this.mac('actor', actor);
+    if (!timingSafeEqual(Buffer.from(challenge.actor), Buffer.from(expectedActor))) {
       this.telemetry?.recordVerification('exchange_rejected');
       fail(403, 'VERIFICATION_INVALID', 'Request a new verification.');
     }
@@ -217,7 +218,11 @@ export class HumanVerification {
     const actor = this.mac('actor', context.actor);
     const binding = this.mac('operation', operation);
     const proof = this.read('proof', context.proof);
-    if (proof?.action === action && proof.actor === actor && proof.operation === binding) {
+    if (
+      proof?.action === action &&
+      timingSafeEqual(Buffer.from(proof.actor), Buffer.from(actor)) &&
+      timingSafeEqual(Buffer.from(proof.operation), Buffer.from(binding))
+    ) {
       const used = await c.query(
         `INSERT INTO consumed_verification_proofs (id, expires_at)
          SELECT $1::uuid, $2::timestamptz WHERE $2::timestamptz > clock_timestamp()

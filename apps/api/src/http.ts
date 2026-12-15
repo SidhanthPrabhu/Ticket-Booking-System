@@ -41,20 +41,20 @@ export class Errors implements ExceptionFilter {
       status = error.getStatus();
       code = status === 404 ? 'NOT_FOUND' : 'INVALID_REQUEST';
       message = status === 404 ? 'Resource not found.' : 'The request is invalid.';
-    } else if (error.type === 'entity.too.large') {
+    } else if (error?.type === 'entity.too.large') {
       status = 413;
       code = 'INVALID_REQUEST';
       message = 'Request body is too large.';
-    } else if (error.type === 'entity.parse.failed') {
+    } else if (error?.type === 'entity.parse.failed') {
       status = 400;
       code = 'INVALID_REQUEST';
       message = 'Invalid JSON body.';
     } else if (
-      ['ECONNREFUSED', 'ECONNRESET', '57P01', '53300'].includes(error.code) ||
+      ['ECONNREFUSED', 'ECONNRESET', '57P01', '53300'].includes(error?.code) ||
       [
         'timeout exceeded when trying to connect',
         'Connection terminated due to connection timeout',
-      ].includes(error.message)
+      ].includes(error?.message)
     ) {
       status = 503;
       code = 'DEPENDENCY_UNAVAILABLE';
@@ -66,8 +66,8 @@ export class Errors implements ExceptionFilter {
         JSON.stringify({
           request_id: req.requestId,
           code,
-          db_code: typeof error.code === 'string' ? error.code : undefined,
-          constraint: error.constraint,
+          db_code: typeof error?.code === 'string' ? error.code : undefined,
+          constraint: typeof error?.constraint === 'string' ? error.constraint : undefined,
         }),
       );
     if (status === 503) res.setHeader('Retry-After', '1');

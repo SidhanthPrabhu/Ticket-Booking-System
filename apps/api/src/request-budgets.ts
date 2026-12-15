@@ -11,6 +11,7 @@ const limits = {
   login_global: { count: 120, seconds: 60 },
   hold: { count: 20, seconds: 60 },
   checkout: { count: 20, seconds: 60 },
+  concierge_options: { count: 30, seconds: 60 },
   catalog: { count: 4000, seconds: 10 },
 } as const;
 type Scope = keyof typeof limits;
@@ -164,6 +165,10 @@ export class RequestBudgets {
   async catalog(route: string) {
     if (this.enabled && this.catalogMode === 'postgres')
       await this.db.transaction((c) => this.admit(c, 'catalog', route));
+  }
+
+  async conciergeOptions(buyerId: string) {
+    if (this.enabled) await this.db.transaction((c) => this.admit(c, 'concierge_options', buyerId));
   }
 
   async cleanup() {
