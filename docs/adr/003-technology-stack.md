@@ -1,21 +1,6 @@
-# ADR-003: TypeScript modular monolith and PostgreSQL
+# ADR-003: TypeScript Modular Monolith and PostgreSQL
 
-Date: 2026-10-23. Status: Accepted. Decision: D-03.
-
-## Context and options
-
-The handoff proposed Next.js/NestJS/PostgreSQL with Prisma as a persistence candidate, and Spring Boot/Java and React/Vite as alternatives. The project benefits from clear SQL transaction ownership and a manageable initial deployment.
-
-## Decision and evidence
-
-Use Next.js + TypeScript for the UI and NestJS + TypeScript as a modular monolith for the backend. Run expiry/recovery through a worker sharing booking domain logic. PostgreSQL is the durable authority; access it through pg with parameterized SQL and versioned migrations rather than Prisma initially. Start with a local Docker Compose demo.
-
-The user replied **“Approve all”** to the eight-item checklist on 2026-10-23. See the [approval record](../decisions.md#approval-history) and [architecture](../architecture.md).
-
-## Consequences and revisit trigger
-
-Shared TypeScript reduces language switching. Direct SQL exposes transaction boundaries but requires explicit mappings, query maintenance, and migration discipline. Centralized domain logic avoids a second booking implementation in the UI or worker. Proposed supporting tools and exact dependency versions require compatibility checks when used; this approval does not establish runtime/test evidence.
-
-Revisit persistence tooling if maintenance outweighs its learning value; revisit service boundaries only for demonstrated isolation or scaling needs. Redis, brokers, cloud topology, and detailed locking/lifecycle design are not selected by this ADR.
-
-Supersedes: none. Superseded by: none.
+- **Status:** Accepted
+- **Decision:** Build the frontend with Next.js App Router, the backend and recovery worker as a NestJS modular monolith in one npm-workspaces repository, and persist all authoritative state in PostgreSQL 18 using `node-postgres` (`pg`) with parameterized SQL and forward-only `node-pg-migrate` migrations.
+- **Rationale:** Direct SQL makes transaction boundaries, row-lock ordering (`FOR UPDATE` / `FOR NO KEY UPDATE`), and `clock_timestamp()` checks explicit and reviewable without ORM abstraction overhead. Sharing booking and recovery services between the API and worker eliminates duplicate state-transition logic.
+- **Consequences:** Schema changes and query mapping are maintained explicitly in SQL and TypeScript, verified by integration tests against real PostgreSQL and [`db/scripts/reconcile.ts`](../../db/scripts/reconcile.ts).
