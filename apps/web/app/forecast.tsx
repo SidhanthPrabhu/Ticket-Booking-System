@@ -46,38 +46,37 @@ function MaeChart({
   rows: { label: string; baseline: ScoreSet; candidate: ScoreSet }[];
 }) {
   const maxVal = Math.max(1, ...rows.flatMap((row) => [row.baseline.mae, row.candidate.mae]));
-  const rowHeight = 42;
-  const width = 340;
-  const labelWidth = 115;
-  const barMax = width - labelWidth - 46;
-  const height = rows.length * rowHeight + 28;
+  const rowHeight = 46;
+  const width = 440;
+  const labelWidth = 152;
+  const barMax = width - labelWidth - 54;
+  const height = rows.length * rowHeight + 24;
   return (
     <figure className="forecast-chart">
       <figcaption className="small muted">
-        MAE comparison (tickets, lower is better) — dark: trailing-week baseline, accent: 5-NN
-        historical analogues
+        Mean absolute error in tickets (lower is better) — dark: trailing-week baseline, vermilion:
+        5-NN historical analogues
       </figcaption>
       <svg
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label="Bar chart comparing baseline and nearest historical events MAE"
-        style={{ width: '100%', maxWidth: '520px', height: 'auto', display: 'block' }}
       >
         {rows.map((row, index) => {
           const y = index * rowHeight + 8;
-          const bWidth = Math.max(2, (row.baseline.mae / maxVal) * barMax);
-          const cWidth = Math.max(2, (row.candidate.mae / maxVal) * barMax);
+          const bWidth = Math.max(3, (row.baseline.mae / maxVal) * barMax);
+          const cWidth = Math.max(3, (row.candidate.mae / maxVal) * barMax);
           return (
             <g key={row.label} transform={`translate(0, ${y})`}>
-              <text x="0" y="13" fontSize="10" fill="currentColor">
+              <text x="0" y="15" fontSize="12" fill="var(--ink)">
                 {row.label}
               </text>
-              <rect x={labelWidth} y="2" width={bWidth} height="11" rx="2" fill="#475569" />
-              <text x={labelWidth + bWidth + 4} y="11" fontSize="9.5" fill="currentColor">
+              <rect x={labelWidth} y="2" width={bWidth} height="13" rx="2" fill="var(--dark)" />
+              <text x={labelWidth + bWidth + 6} y="13" fontSize="11.5" fill="var(--ink)">
                 {scores.format(row.baseline.mae)}
               </text>
-              <rect x={labelWidth} y="16" width={cWidth} height="11" rx="2" fill="#0f766e" />
-              <text x={labelWidth + cWidth + 4} y="25" fontSize="9.5" fill="currentColor">
+              <rect x={labelWidth} y="18" width={cWidth} height="13" rx="2" fill="var(--accent)" />
+              <text x={labelWidth + cWidth + 6} y="29" fontSize="11.5" fill="var(--ink)">
                 {scores.format(row.candidate.mae)}
               </text>
             </g>
@@ -146,109 +145,17 @@ export default function Forecast() {
   }
 
   return (
-    <section className="forecast-panel" aria-labelledby="forecast-title">
+    <section className="panel forecast-panel" aria-labelledby="forecast-title">
       <h2 id="forecast-title">Seven-day ticket sales forecast</h2>
-      <p>
-        This experiment estimates confirmed ticket sales within capacity for the next seven UTC
+      <p className="muted">
+        Estimate confirmed ticket sales within remaining venue capacity over the next seven UTC
         days. All sales shown here are fictional.
       </p>
-      <div className="form-row">
-        <label htmlFor="forecast-cohort">
-          Evaluation cohort
-          <select
-            id="forecast-cohort"
-            value={cohort}
-            onChange={(event) => setCohort(event.target.value as CohortKey)}
-          >
-            {Object.entries(cohorts).map(([key, name]) => (
-              <option key={key} value={key}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <p role="status">
-        {result.windows} forecasts. Validation selected {methods[selected].toLowerCase()}.
-      </p>
-      <table className="forecast-table">
-        <caption>Forecast errors in tickets</caption>
-        <thead>
-          <tr>
-            <th scope="col">Method</th>
-            <th scope="col">
-              <abbr title="Mean absolute error">MAE</abbr>
-            </th>
-            <th scope="col">
-              <abbr title="Root mean squared error">RMSE</abbr>
-            </th>
-            <th scope="col">Bias</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(['baseline', 'candidate'] as const).map((method) => (
-            <tr key={method}>
-              <th scope="row">{methods[method]}</th>
-              <td>{scores.format(result[method].mae)}</td>
-              <td>{scores.format(result[method].rmse)}</td>
-              <td>{scores.format(result[method].bias)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p>Lower MAE and RMSE are better. Positive bias means the forecast overshot sales.</p>
-      <MaeChart rows={groupRows} />
-      <details>
-        <summary>Mean absolute error by event type and sales age</summary>
-        <table className="forecast-table">
-          <caption>Mean absolute error in tickets</caption>
-          <thead>
-            <tr>
-              <th scope="col">Forecast group</th>
-              <th scope="col">Baseline</th>
-              <th scope="col">Historical events</th>
-            </tr>
-          </thead>
-          <tbody>
-            {groupRows.map(({ label, baseline, candidate }) => (
-              <tr key={label}>
-                <th scope="row">{label}</th>
-                <td>{scores.format(baseline.mae)}</td>
-                <td>{scores.format(candidate.mae)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
-      <h3>Example forecast</h3>
-      <p>
-        {categoryLabels[example.category as keyof typeof categoryLabels]} · {example.cutoffUtc} to{' '}
-        {example.endUtcExclusive} (UTC, end excluded) · {example.remaining} tickets left at cutoff
-      </p>
-      <dl className="status-grid">
-        <div>
-          <dt>Trailing-week baseline</dt>
-          <dd>{example.baseline} tickets</dd>
-        </div>
-        <div>
-          <dt>Nearest historical events</dt>
-          <dd>
-            {example.candidate} tickets
-            {example.intervalMin !== undefined && example.intervalMax !== undefined
-              ? ` (5-NN range ${example.intervalMin}–${example.intervalMax})`
-              : ''}
-          </dd>
-        </div>
-        <div>
-          <dt>Observed sales</dt>
-          <dd>{example.actual} tickets</dd>
-        </div>
-      </dl>
-      <details>
-        <summary>Interactive what-if forecast simulator</summary>
+      <div className="forecast-simulator-box">
+        <h3>What-if demand simulator</h3>
         <p className="small muted">
-          Run the 5-nearest-neighbor and trailing-week models live against the 84 synthetic
-          reference events.
+          Compare the 5-nearest-neighbor historical analogue forecast (with uncertainty range)
+          against a trailing-week baseline across 84 synthetic reference shows.
         </p>
         <form
           onSubmit={(e) => {
@@ -310,9 +217,11 @@ export default function Forecast() {
               />
             </label>
           </div>
-          <button type="submit" className="primary" disabled={simBusy}>
-            {simBusy ? 'Computing…' : 'Run 7-day forecast'}
-          </button>
+          <div>
+            <button type="submit" className="primary" disabled={simBusy}>
+              {simBusy ? 'Computing…' : 'Run 7-day forecast'}
+            </button>
+          </div>
         </form>
         {simError && (
           <p role="alert" className="alert">
@@ -342,7 +251,103 @@ export default function Forecast() {
             </div>
           </dl>
         )}
+      </div>
+
+      <h3>Model accuracy &amp; cohort evaluation</h3>
+      <div className="form-row">
+        <label htmlFor="forecast-cohort">
+          Evaluation cohort
+          <select
+            id="forecast-cohort"
+            value={cohort}
+            onChange={(event) => setCohort(event.target.value as CohortKey)}
+          >
+            {Object.entries(cohorts).map(([key, name]) => (
+              <option key={key} value={key}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p role="status" className="small muted">
+        {result.windows} forecasts. Validation selected {methods[selected].toLowerCase()}.
+      </p>
+      <table className="forecast-table">
+        <caption>Forecast errors in tickets</caption>
+        <thead>
+          <tr>
+            <th scope="col">Method</th>
+            <th scope="col">
+              <abbr title="Mean absolute error">MAE</abbr>
+            </th>
+            <th scope="col">
+              <abbr title="Root mean squared error">RMSE</abbr>
+            </th>
+            <th scope="col">Bias</th>
+          </tr>
+        </thead>
+        <tbody>
+          {(['baseline', 'candidate'] as const).map((method) => (
+            <tr key={method}>
+              <th scope="row">{methods[method]}</th>
+              <td>{scores.format(result[method].mae)}</td>
+              <td>{scores.format(result[method].rmse)}</td>
+              <td>{scores.format(result[method].bias)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="small muted">
+        Lower MAE and RMSE are better. Positive bias means the forecast overshot actual sales.
+      </p>
+      <MaeChart rows={groupRows} />
+      <details>
+        <summary>Mean absolute error by event type and sales age</summary>
+        <table className="forecast-table">
+          <caption>Mean absolute error in tickets</caption>
+          <thead>
+            <tr>
+              <th scope="col">Forecast group</th>
+              <th scope="col">Baseline</th>
+              <th scope="col">Historical events</th>
+            </tr>
+          </thead>
+          <tbody>
+            {groupRows.map(({ label, baseline, candidate }) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                <td>{scores.format(baseline.mae)}</td>
+                <td>{scores.format(candidate.mae)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </details>
+      <h3>Example forecast</h3>
+      <p className="small muted">
+        {categoryLabels[example.category as keyof typeof categoryLabels]} · {example.cutoffUtc} to{' '}
+        {example.endUtcExclusive} (UTC, end excluded) · {example.remaining} tickets left at cutoff
+      </p>
+      <dl className="status-grid">
+        <div>
+          <dt>Trailing-week baseline</dt>
+          <dd>{example.baseline} tickets</dd>
+        </div>
+        <div>
+          <dt>Nearest historical events</dt>
+          <dd>
+            {example.candidate} tickets
+            {example.intervalMin !== undefined && example.intervalMax !== undefined
+              ? ` (5-NN range ${example.intervalMin}–${example.intervalMax})`
+              : ''}
+          </dd>
+        </div>
+        <div>
+          <dt>Observed sales</dt>
+          <dd>{example.actual} tickets</dd>
+        </div>
+      </dl>
     </section>
   );
 }

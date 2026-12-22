@@ -51,7 +51,7 @@ export function buildMainAppCsp(env: Record<string, string | undefined> = proces
     "form-action 'self'",
     "frame-ancestors 'none'",
     "object-src 'none'",
-    "img-src 'self' data:",
+    "img-src 'self' data: https://image.tmdb.org https://upload.wikimedia.org",
     "style-src 'self' 'unsafe-inline'",
     `script-src ${scriptSrc}`,
     "connect-src 'self'",

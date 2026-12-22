@@ -10,6 +10,7 @@ import {
 } from '../../../packages/contracts/src';
 import { api, paise, rupees, showTime } from './api';
 import Dialog from './dialog';
+import { plural } from './ui';
 
 function Terms({ option }: { option: TicketOption }) {
   return (
@@ -18,7 +19,7 @@ function Terms({ option }: { option: TicketOption }) {
         {showTime(option.starts_at, option.timezone)} · {option.venue}, {option.city}
       </p>
       <p>
-        {option.tier} · {option.section} · {option.request.selection.quantity} ticket(s)
+        {option.tier} · {option.section} · {plural(option.request.selection.quantity, 'ticket')}
       </p>
       {option.seats.length > 0 && (
         <p>
@@ -38,10 +39,15 @@ export default function ConciergePanel({
   onOpenEvent,
 }: {
   busy: boolean;
-  onReserve: (proposal: string, returnFocus: HTMLButtonElement | null) => void;
+  onReserve: (
+    proposal: string,
+    option: TicketOption,
+    returnFocus: HTMLButtonElement | null,
+  ) => void;
   onOpenEvent?: (eventId: string, performanceId: string) => void;
 }) {
   const reviewTrigger = useRef<HTMLButtonElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const [result, setResult] = useState<ConciergeResult | null>(null);
   const [error, setError] = useState('');
   const [searching, setSearching] = useState(false);
@@ -100,10 +106,22 @@ export default function ConciergePanel({
     }
   }
 
+  function resetFilters() {
+    setCity('');
+    setEventTitle('');
+    setResult(null);
+    setError('');
+    formRef.current?.reset();
+  }
+
   return (
-    <section className="panel" aria-labelledby="concierge-title">
+    <section className="panel concierge-panel" aria-labelledby="concierge-title">
       <h1 id="concierge-title">Find tickets</h1>
+      <p className="muted">
+        Search live inventory by city, ticket count, seating type, and total INR budget.
+      </p>
       <form
+        ref={formRef}
         onSubmit={(e) => {
           e.preventDefault();
           void search(e.currentTarget);
@@ -111,9 +129,8 @@ export default function ConciergePanel({
       >
         <div className="form-row">
           <label>
-            <span id="concierge-city-label">City</span>
+            City
             <select
-              aria-labelledby="concierge-city-label"
               disabled={!filters || searching}
               value={city}
               onChange={(e) => {
@@ -140,31 +157,8 @@ export default function ConciergePanel({
             </select>
           </label>
           <label>
-            <span id="concierge-event-label">Event title</span>
-            <select
-              aria-labelledby="concierge-event-label"
-              disabled={!filters || searching}
-              value={eventTitle}
-              onChange={(e) => {
-                setEventTitle(e.target.value);
-                setResult(null);
-                setError('');
-              }}
-            >
-              <option value="">Any event</option>
-              {cityEvents.map(({ title }) => (
-                <option key={title} value={title}>
-                  {title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Date at the venue <input name="date" type="date" />
-          </label>
-          <label>
-            <span id="concierge-category-label">Category</span>
-            <select name="category" aria-labelledby="concierge-category-label">
+            Category
+            <select name="category">
               <option value="">Any category</option>
               {Object.entries(categoryLabels).map(([key, value]) => (
                 <option key={key} value={key}>
@@ -173,39 +167,71 @@ export default function ConciergePanel({
               ))}
             </select>
           </label>
-        </div>
-        <div className="form-row">
           <label>
-            <span id="concierge-quantity-label">Tickets</span>
-            <select name="quantity" aria-labelledby="concierge-quantity-label">
+            Tickets
+            <select name="quantity">
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <option key={n}>{n}</option>
               ))}
             </select>
           </label>
-          <label>
-            <span id="concierge-seating-label">Seating</span>
-            <select name="seating" aria-labelledby="concierge-seating-label">
-              <option value="ANY">Any seating</option>
-              <option value="STANDING">Standing</option>
-              <option value="SEATED">Numbered seats</option>
-              <option value="CONSECUTIVE">Consecutive numbers in one row</option>
-            </select>
-          </label>
-          <label>
-            Total budget (₹) <input name="budget" inputMode="decimal" maxLength={12} />
-          </label>
         </div>
+        <details className="concierge-advanced" open>
+          <summary>Refine by show, date, seating, or budget</summary>
+          <div className="form-row">
+            <label>
+              Event title
+              <select
+                disabled={!filters || searching}
+                value={eventTitle}
+                onChange={(e) => {
+                  setEventTitle(e.target.value);
+                  setResult(null);
+                  setError('');
+                }}
+              >
+                <option value="">Any event</option>
+                {cityEvents.map(({ title }) => (
+                  <option key={title} value={title}>
+                    {title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Date at the venue
+              <input name="date" type="date" />
+            </label>
+            <label>
+              Seating
+              <select name="seating">
+                <option value="ANY">Any seating</option>
+                <option value="STANDING">Standing</option>
+                <option value="SEATED">Numbered seats</option>
+                <option value="CONSECUTIVE">Consecutive numbers in one row</option>
+              </select>
+            </label>
+            <label>
+              Total budget (₹)
+              <input name="budget" inputMode="decimal" maxLength={12} placeholder="e.g. 2000" />
+            </label>
+          </div>
+        </details>
         {!filters && (
-          <p aria-live="polite">
+          <p className="small muted" aria-live="polite">
             {filtersFailed
               ? 'City and event filters are unavailable. You can still search across all cities and events.'
               : 'Loading cities and events…'}
           </p>
         )}
-        <button className="primary" disabled={searching || busy}>
-          {searching ? 'Checking tickets…' : 'Find available tickets'}
-        </button>
+        <div className="concierge-actions">
+          <button className="primary" disabled={searching || busy}>
+            {searching ? 'Checking tickets…' : 'Find available tickets'}
+          </button>
+          <button type="button" disabled={searching || busy} onClick={resetFilters}>
+            Reset filters
+          </button>
+        </div>
       </form>
       {error && (
         <p className="alert" role="alert">
@@ -213,13 +239,17 @@ export default function ConciergePanel({
         </p>
       )}
       {result && (
-        <div aria-live="polite">
+        <div className="concierge-results" aria-live="polite">
           <p role="status">
             {result.options.length
-              ? `${result.options.length} option(s) found. Availability can change before a hold.`
+              ? `${plural(result.options.length, 'option')} found. Availability can change before a hold.`
               : 'No matching tickets in the search results.'}
           </p>
-          {result.limited && <p>Results are limited. Narrow your search to check other options.</p>}
+          {result.limited && (
+            <p className="small muted">
+              Results are limited. Narrow your search to check other options.
+            </p>
+          )}
           <div className="cards">
             {result.options.map((option) => (
               <article className="panel" key={option.request.pool_id}>
@@ -242,7 +272,7 @@ export default function ConciergePanel({
                       disabled={busy}
                       onClick={() => onOpenEvent(option.event_id, option.request.performance_id)}
                     >
-                      Choose seats on map →
+                      Choose seats on map
                     </button>
                   )
                 )}
@@ -259,21 +289,27 @@ export default function ConciergePanel({
         >
           <h3>{selected.event_title}</h3>
           <Terms option={selected} />
-          <p>
-            Confirming reserves these exact tickets if they are still available. Payment is a
-            separate step.
+          <p className="small muted">
+            Confirming reserves these exact tickets for 10 minutes if they are still available.
+            Payment is a separate step.
           </p>
-          <button
-            className="primary"
-            disabled={busy}
-            onClick={() => {
-              const proposal = selected.proposal!;
-              setSelected(null);
-              onReserve(proposal, reviewTrigger.current);
-            }}
-          >
-            Confirm hold
-          </button>
+          <div className="dialog-actions">
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => {
+                const option = selected;
+                const proposal = selected.proposal!;
+                setSelected(null);
+                onReserve(proposal, option, reviewTrigger.current);
+              }}
+            >
+              Confirm hold
+            </button>
+            <button type="button" disabled={busy} onClick={() => setSelected(null)}>
+              Cancel
+            </button>
+          </div>
         </Dialog>
       )}
     </section>

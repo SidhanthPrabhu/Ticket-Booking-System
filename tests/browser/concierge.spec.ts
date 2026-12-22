@@ -86,7 +86,10 @@ test('search, exact hold confirmation and verification lead to manual checkout',
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.getByLabel('Email', { exact: true }).fill('buyer2@example.test');
     await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_BUYER_PASSWORD!);
-    await page.getByRole('button', { name: 'Sign in →' }).click();
+    await page
+      .getByRole('dialog', { name: 'Sign in to TicketFlow' })
+      .getByRole('button', { name: 'Sign in', exact: true })
+      .click();
     await page.getByRole('button', { name: 'Find tickets', exact: true }).click();
     const city = page.getByRole('combobox', { name: 'City' });
     const event = page.getByRole('combobox', { name: 'Event title' });
@@ -114,8 +117,8 @@ test('search, exact hold confirmation and verification lead to manual checkout',
     const verification = page.getByRole('dialog', { name: 'Verify this request' });
     await expect(verification).toBeVisible();
     expect(await counts()).toEqual({ holds: 0, payments: 0 });
-    await verification.getByRole('button', { name: 'Complete test verification' }).press('Enter');
-    await expect(page.getByRole('heading', { name: /Open floor · 2 ticket/ })).toBeVisible();
+    await verification.getByRole('button', { name: 'Complete verification' }).press('Enter');
+    await expect(page.getByText(/Open floor · 2 tickets/)).toBeVisible();
     expect(await counts()).toEqual({ holds: 1, payments: 0 });
     expect(await reconcile(db)).toEqual({ consistent: true, violations: [] });
   } finally {

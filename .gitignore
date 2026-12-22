@@ -76,3 +76,5 @@ Desktop.ini
 # Local raw benchmark dumps produced when running scripts/perf/run-m4.sh or run-m5.sh.
 /docs/testing/m4/raw/
 /docs/testing/m5/raw/
+
+command.txt

@@ -43,8 +43,8 @@ export function arcLayout(
     sections: Configuration['sections'] = [];
   let nextRow = 0;
   for (const [count, label, sectionLabel, color, price] of [
-    [o.vip, 'VIP', 'Front rows', '#8054bd', o.vipPrice],
-    [o.seated - o.vip, 'Standard', 'Main seating', '#347dba', o.standardPrice],
+    [o.vip, 'VIP', 'Front rows', '#9e2a20', o.vipPrice],
+    [o.seated - o.vip, 'Standard', 'Main seating', '#1e4b6b', o.standardPrice],
   ] as const) {
     if (!count) continue;
     const tierId = makeId(),
@@ -84,7 +84,7 @@ export function arcLayout(
     throw new Error('Increase seats per row to keep the layout within the supported map size.');
   if (o.standing) {
     const tierId = makeId();
-    tiers.push({ id: tierId, label: 'Standing', color_hex: '#26867b' });
+    tiers.push({ id: tierId, label: 'Standing', color_hex: '#1b5a47' });
     sections.push({
       id: makeId(),
       pool_id: makeId(),

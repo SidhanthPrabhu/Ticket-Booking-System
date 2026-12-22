@@ -31,6 +31,7 @@ COPY --from=build /app/packages/contracts/package.json ./packages/contracts/pack
 COPY --from=build /app/packages/contracts/dist ./packages/contracts/dist
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 COPY --from=build /app/apps/web/.next ./apps/web/.next
+COPY --from=build /app/apps/web/public ./apps/web/public
 COPY --from=build /app/apps/web/next.config.mjs ./apps/web/next.config.mjs
 COPY --from=build /app/db/migrations ./db/migrations
 COPY --from=build /app/scripts/run-db-script.mjs ./scripts/run-db-script.mjs

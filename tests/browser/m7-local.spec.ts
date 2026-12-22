@@ -9,7 +9,10 @@ async function findTickets(page: Page, email: string) {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_BUYER_PASSWORD!);
-  await page.getByRole('button', { name: 'Sign in →' }).press('Enter');
+  await page
+    .getByRole('dialog', { name: 'Sign in to TicketFlow' })
+    .getByRole('button', { name: 'Sign in', exact: true })
+    .press('Enter');
   await page.getByRole('button', { name: 'Find tickets', exact: true }).click();
   await page.getByRole('combobox', { name: 'City' }).selectOption({ label: 'Bengaluru' });
   await page
@@ -91,9 +94,12 @@ test('verification announces the widget outcome and returns focus when canceled'
     .frameLocator('iframe[title="Cloudflare verification"]')
     .getByRole('button', { name: 'Synthetic verification' });
 
-  await expect(dialog).toHaveAccessibleDescription('Complete Cloudflare verification to continue.');
-  await expect(close).toBeFocused();
+  await expect(dialog).toHaveAccessibleDescription(
+    'Complete Cloudflare verification to continue. Active hold timers continue running during verification.',
+  );
+  await expect(dialog.getByRole('heading', { name: 'Verify this request' })).toBeFocused();
   await expect(widget).toBeVisible();
+  await close.focus();
   await page.keyboard.press('Tab');
   await expect(widget).toBeFocused();
   await page.keyboard.press('Enter');

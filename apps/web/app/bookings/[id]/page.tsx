@@ -2,12 +2,15 @@
 import { useEffect, useState, use } from 'react';
 import { UUID_PATTERN, type BookingView } from '../../../../../packages/contracts/src';
 import { api, RequestError, rupees, showTime } from '../../api';
+import { IconCheck, IconChevronLeft, IconClock, IconMinus, plural, statusLabel } from '../../ui';
+
 export default function BookingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const [booking, setBooking] = useState<BookingView | null>(null),
-    [error, setError] = useState(''),
-    [retry, setRetry] = useState(0),
-    [envLabel, setEnvLabel] = useState('DEMO');
+  const [booking, setBooking] = useState<BookingView | null>(null);
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const [envLabel, setEnvLabel] = useState('DEMO');
+
   useEffect(() => {
     void api<{ environment_label?: string }>('/auth/csrf')
       .then((meta) => {
@@ -15,9 +18,10 @@ export default function BookingPage({ params }: { params: Promise<{ id: string }
       })
       .catch(() => undefined);
   }, []);
+
   useEffect(() => {
-    let cancelled = false,
-      timer: ReturnType<typeof setTimeout>;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
     let failures = 0;
     async function poll() {
       if (!UUID_PATTERN.test(id)) {
@@ -45,57 +49,78 @@ export default function BookingPage({ params }: { params: Promise<{ id: string }
       clearTimeout(timer);
     };
   }, [id, retry]);
-  const b = booking,
-    snapshot = b?.performance_snapshot,
-    venue = snapshot?.venue as { name?: string; city?: string; timezone?: string } | undefined;
+
+  const b = booking;
+  const snapshot = b?.performance_snapshot;
+  const venue = snapshot?.venue as { name?: string; city?: string; timezone?: string } | undefined;
   const confirmed = b?.booking_status === 'CONFIRMED';
+
   return (
     <>
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
       <header className="header">
         <a className="brand" href="/">
-          <span className="brand-mark">t</span>ticketflow<span className="demo">{envLabel}</span>
+          <span className="brand-mark" aria-hidden="true">
+            t
+          </span>
+          ticketflow
+          <span className="demo">{envLabel}</span>
         </a>
-        <a href="/">← Back to discover</a>
+        <nav aria-label="Booking navigation">
+          <a className="nav-back" href="/">
+            <IconChevronLeft />
+            Back to shows
+          </a>
+        </nav>
       </header>
-      <main>
-        <p className="eyebrow">YOUR BOOKING</p>
+      <main id="main-content">
         {error && (
           <div role="alert" className="alert">
-            {error}
+            <span>{error}</span>
             <button onClick={() => setRetry((v) => v + 1)}>Refresh status</button>
-            <a href="/">Sign in</a>
+            <a className="inline-link" href="/">
+              Sign in
+            </a>
           </div>
         )}
         {!b && !error && <p role="status">Retrieving your booking…</p>}
         {b && (
           <section className="booking-detail panel">
-            <div className={`status-symbol ${confirmed ? 'good' : ''}`} aria-hidden="true">
-              {confirmed ? '✓' : b.resolution_pending ? '◷' : '—'}
+            <div className="booking-detail-head">
+              <div className={`status-symbol ${confirmed ? 'good' : ''}`} aria-hidden="true">
+                {confirmed ? <IconCheck /> : b.resolution_pending ? <IconClock /> : <IconMinus />}
+              </div>
+              <div>
+                <span className={`badge status-${b.effective_booking_status.toLowerCase()}`}>
+                  {statusLabel(b.effective_booking_status)}
+                </span>
+                <h1>
+                  {confirmed
+                    ? 'Booking confirmed.'
+                    : b.effective_booking_status === 'EXPIRED'
+                      ? 'This reservation has expired.'
+                      : b.booking_status === 'FAILED'
+                        ? 'The simulated payment failed.'
+                        : 'Your checkout is in progress.'}
+                </h1>
+                <p>
+                  {b.resolution_pending
+                    ? b.effective_booking_status === 'EXPIRED'
+                      ? 'Booking expired; payment resolution is pending.'
+                      : 'Waiting for simulated settlement and recovery. This page updates automatically.'
+                    : confirmed
+                      ? 'Your tickets are saved. You can return to this page at any time.'
+                      : b.compensation_status === 'COMPLETED'
+                        ? 'Simulated compensation completed. Inventory was not reclaimed.'
+                        : 'Select tickets again to start a new reservation.'}
+                </p>
+              </div>
             </div>
-            <span className="badge">{b.effective_booking_status}</span>
-            <h1>
-              {confirmed
-                ? 'You have a place.'
-                : b.effective_booking_status === 'EXPIRED'
-                  ? 'This reservation has expired.'
-                  : b.booking_status === 'FAILED'
-                    ? 'The simulated payment failed.'
-                    : 'Your checkout is in progress.'}
-            </h1>
-            <p>
-              {b.resolution_pending
-                ? b.effective_booking_status === 'EXPIRED'
-                  ? 'Booking expired; payment resolution pending.'
-                  : 'Waiting for the simulator and recovery worker. This page updates automatically.'
-                : confirmed
-                  ? 'Your booking is persisted. You can return to this page at any time.'
-                  : b.compensation_status === 'COMPLETED'
-                    ? 'Simulated compensation completed. Inventory was not reclaimed.'
-                    : 'Select tickets again to start a new reservation.'}
-            </p>
             <div className="ticket">
               <div>
-                <p className="eyebrow">{String(snapshot?.event_title || 'Your experience')}</p>
+                <p className="small muted">{String(snapshot?.event_title || 'Booked show')}</p>
                 <h2>{b.booking_reference}</h2>
                 <p>
                   {venue?.name} · {venue?.city}
@@ -109,29 +134,29 @@ export default function BookingPage({ params }: { params: Promise<{ id: string }
                       {i.tier_label} · {i.section_label} ·{' '}
                       {i.row_label
                         ? `Row ${i.row_label}, seat ${i.seat_label}`
-                        : `${i.quantity} standing ticket(s)`}
+                        : `${plural(i.quantity, 'standing ticket')}`}
                     </li>
                   ))}
                 </ul>
               </div>
-              <div>
-                <p className="eyebrow">TOTAL · NO ADDED FEES</p>
+              <div className="ticket-total">
+                <p className="small muted">Total · No added fees</p>
                 <h2>{rupees(b.total_minor)}</h2>
-                <p>{b.quantity} ticket(s)</p>
+                <p>{plural(b.quantity, 'ticket')}</p>
               </div>
             </div>
             <dl className="status-grid">
               <div>
                 <dt>Booking</dt>
-                <dd>{b.booking_status}</dd>
+                <dd>{statusLabel(b.booking_status)}</dd>
               </div>
               <div>
                 <dt>Simulated payment</dt>
-                <dd>{b.payment_status}</dd>
+                <dd>{statusLabel(b.payment_status)}</dd>
               </div>
               <div>
                 <dt>Simulated compensation</dt>
-                <dd>{b.compensation_status || 'Not required'}</dd>
+                <dd>{statusLabel(b.compensation_status)}</dd>
               </div>
               <div>
                 <dt>Reservation deadline</dt>
@@ -152,10 +177,12 @@ export default function BookingPage({ params }: { params: Promise<{ id: string }
               Payment and compensation are simulations. The booking reference is a lookup reference;
               no admission or QR scanning is included.
             </p>
-            <button onClick={() => setRetry((v) => v + 1)}>Refresh status</button>
-            <a className="primary" href="/">
-              Explore more experiences ↗
-            </a>
+            <div className="booking-actions">
+              <button onClick={() => setRetry((v) => v + 1)}>Refresh status</button>
+              <a className="primary" href="/">
+                Browse more shows
+              </a>
+            </div>
           </section>
         )}
       </main>

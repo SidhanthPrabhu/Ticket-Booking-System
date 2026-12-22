@@ -1,4 +1,5 @@
 'use client';
+import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   categoryLabels,
@@ -10,12 +11,38 @@ import {
   type HoldView,
 } from '../../../packages/contracts/src';
 import { api, clearPending, domain, pending, RequestError, rupees, showTime } from './api';
-import Admin from './admin';
 import Dialog from './dialog';
 import SeatMap from './seat-map';
-import PolicyAssistant from './policy-assistant';
-import ConciergePanel from './concierge';
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconMenu,
+  plural,
+  statusLabel,
+  tierColor,
+} from './ui';
 import VerificationWidgetFrame, { type VerificationWidget } from './verification-widget-frame';
+
+const Admin = dynamic(() => import('./admin'), {
+  loading: () => <p role="status">Loading box office studio…</p>,
+});
+const PolicyAssistant = dynamic(() => import('./policy-assistant'), {
+  loading: () => <p role="status">Loading policy help…</p>,
+});
+const ConciergePanel = dynamic(() => import('./concierge'), {
+  loading: () => <p role="status">Loading ticket finder…</p>,
+});
+
+type TabKey = 'discover' | 'bookings' | 'profile' | 'concierge' | 'policies' | 'admin';
+const VALID_TABS = new Set<TabKey>([
+  'discover',
+  'bookings',
+  'profile',
+  'concierge',
+  'policies',
+  'admin',
+]);
+
 type VerificationPrompt = {
   challenge: string;
   work: (proof?: string) => Promise<void>;
@@ -36,77 +63,172 @@ type Booking = {
   quantity: number;
   total_minor: number;
 };
-function EventArt({ event, hero = false }: { event: EventSummary; hero?: boolean }) {
+type HoldContext = {
+  eventId?: string;
+  eventTitle?: string;
+  venueName?: string;
+  venueCity?: string;
+  startsAt?: string;
+  timezone?: string;
+  seatLabels?: string[];
+};
+
+const categoryFormats: Record<EventSummary['category'], string> = {
+  MOVIE: 'Cinema screening',
+  CONCERT: 'Live concert',
+  STAND_UP: 'Stand-up comedy',
+};
+
+function saveHoldContext(holdId: string, ctx: HoldContext) {
+  try {
+    sessionStorage.setItem(`tf_hold_ctx_${holdId}`, JSON.stringify(ctx));
+  } catch {
+    /* Storage may be unavailable in restricted contexts. */
+  }
+}
+
+function loadHoldContext(holdId: string): HoldContext | null {
+  try {
+    const raw = sessionStorage.getItem(`tf_hold_ctx_${holdId}`);
+    return raw ? (JSON.parse(raw) as HoldContext) : null;
+  } catch {
+    return null;
+  }
+}
+
+function EventBill({
+  event,
+  hero = false,
+  badge = null,
+}: {
+  event: EventSummary;
+  hero?: boolean;
+  badge?: string | null;
+}) {
+  const hasPhoto = Boolean(event.cover_image_url);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const [isPortrait, setIsPortrait] = useState(false);
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setIsPortrait(img.naturalHeight > img.naturalWidth * 1.05);
+    } else {
+      setIsPortrait(false);
+    }
+  }, [event.cover_image_url]);
+
   return (
     <div
-      className={`event-art art-${event.category.toLowerCase()} ${hero ? 'hero-art' : ''}`}
+      className={`event-bill bill-${event.category.toLowerCase()} ${hero ? 'hero-bill' : ''} ${hasPhoto ? 'has-photo' : ''}`}
       aria-hidden="true"
     >
-      <span className="art-kicker">{categoryLabels[event.category]} / TICKETFLOW</span>
-      <div className="art-shape shape-one" />
-      <div className="art-shape shape-two" />
-      <div className="art-shape shape-three" />
-      <span className="art-type">
-        {event.category === 'MOVIE' ? (
-          <>
-            the big
-            <br />
-            <i>picture.</i>
-          </>
-        ) : event.category === 'STAND_UP' ? (
-          <>
-            a little
-            <br />
-            <i>louder.</i>
-          </>
-        ) : (
-          <>
-            feel it
-            <br />
-            <i>live.</i>
-          </>
-        )}
-      </span>
-      <span className="art-footer">MAKE A MOMENT OF IT ↗</span>
+      {hasPhoto ? (
+        <>
+          {isPortrait && (
+            <img
+              src={event.cover_image_url!}
+              alt=""
+              className="bill-photo-backdrop"
+              loading={hero ? 'eager' : 'lazy'}
+              decoding="async"
+              referrerPolicy="no-referrer"
+            />
+          )}
+          <img
+            ref={imgRef}
+            src={event.cover_image_url!}
+            alt=""
+            className={`bill-photo ${isPortrait ? 'bill-photo-contain' : ''}`}
+            loading={hero ? 'eager' : 'lazy'}
+            decoding={hero ? 'sync' : 'async'}
+            fetchPriority={hero ? 'high' : undefined}
+            referrerPolicy="no-referrer"
+            onLoad={(e) => {
+              const img = e.currentTarget;
+              setIsPortrait(img.naturalHeight > img.naturalWidth * 1.05);
+            }}
+          />
+          <div className="bill-photo-scrim" />
+          {(!hero || badge) && (
+            <div className="bill-photo-overlay">
+              {!hero && <span className="bill-cat-pill">{categoryLabels[event.category]}</span>}
+              {badge && (
+                <span className={`bill-promo-pill ${badge === 'Sponsored' ? 'is-sponsored' : ''}`}>
+                  {badge}
+                </span>
+              )}
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="playbill-frame">
+          <div className="bill-top">
+            <span>{categoryLabels[event.category]}</span>
+            <span>{badge || event.city || 'Box office'}</span>
+          </div>
+          <div className="playbill-headline">{event.title}</div>
+          <div className="playbill-foot">
+            <span>
+              {event.next_starts_at
+                ? showTime(event.next_starts_at)
+                : categoryFormats[event.category]}
+            </span>
+            <span>
+              {event.from_price_minor != null ? `From ${rupees(event.from_price_minor)}` : 'INR'}
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
 export default function Home() {
   const eventTrigger = useRef<HTMLElement | null>(null);
-  const [user, setUser] = useState<Profile | null>(null),
-    [tab, setTab] = useState('discover');
-  const [events, setEvents] = useState<EventSummary[]>([]),
-    [promotions, setPromotions] = useState<EventSummary[]>([]),
-    [eventCursor, setEventCursor] = useState<string | null>(null);
-  const [category, setCategory] = useState(''),
-    [search, setSearch] = useState(''),
-    [catalogLoading, setCatalogLoading] = useState(true);
-  const [dialog, setDialog] = useState<'seats' | 'checkout' | 'login' | null>(null),
-    [selectedEvent, setSelectedEvent] = useState<EventSummary | null>(null);
-  const [performances, setPerformances] = useState<Performance[]>([]),
-    [performance, setPerformance] = useState<Performance | null>(null),
-    [map, setMap] = useState<MapView | null>(null),
-    [availability, setAvailability] = useState<Availability | null>(null);
-  const [poolId, setPoolId] = useState(''),
-    [seats, setSeats] = useState<string[]>([]),
-    [quantity, setQuantity] = useState(1),
-    [hold, setHold] = useState<HoldView | null>(null);
-  const [error, setError] = useState(''),
-    [notice, setNotice] = useState(''),
-    [busy, setBusy] = useState(false),
-    [tick, setTick] = useState(Date.now()),
-    [offset, setOffset] = useState(0),
-    [uncertain, setUncertain] = useState(false);
+  const [user, setUser] = useState<Profile | null>(null);
+  const [tab, setTab] = useState<TabKey>('discover');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [events, setEvents] = useState<EventSummary[]>([]);
+  const [promotions, setPromotions] = useState<EventSummary[]>([]);
+  const [spotlightIndex, setSpotlightIndex] = useState(0);
+  const [eventCursor, setEventCursor] = useState<string | null>(null);
+  const [category, setCategory] = useState('');
+  const [search, setSearch] = useState('');
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogSlow, setCatalogSlow] = useState(false);
+  const [catalogError, setCatalogError] = useState('');
+  const [catalogNonce, setCatalogNonce] = useState(0);
+  const [dialog, setDialog] = useState<'seats' | 'checkout' | 'login' | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<EventSummary | null>(null);
+  const [performances, setPerformances] = useState<Performance[]>([]);
+  const [performance, setPerformance] = useState<Performance | null>(null);
+  const [map, setMap] = useState<MapView | null>(null);
+  const [availability, setAvailability] = useState<Availability | null>(null);
+  const [poolId, setPoolId] = useState('');
+  const [seats, setSeats] = useState<string[]>([]);
+  const [quantity, setQuantity] = useState(1);
+  const [hold, setHold] = useState<HoldView | null>(null);
+  const [holdContext, setHoldContext] = useState<HoldContext | null>(null);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [tick, setTick] = useState(Date.now());
+  const [offset, setOffset] = useState(0);
+  const [uncertain, setUncertain] = useState(false);
   const [verification, setVerification] = useState<VerificationPrompt | null>(null);
   const [providerToken, setProviderToken] = useState('');
-  const [bookings, setBookings] = useState<Booking[]>([]),
-    [bookingCursor, setBookingCursor] = useState<string | null>(null);
-  const [email, setEmail] = useState('buyer@example.test'),
-    [password, setPassword] = useState(''),
-    [name, setName] = useState(''),
-    [phone, setPhone] = useState('');
-  const [demoMode, setDemoMode] = useState(false),
-    [envLabel, setEnvLabel] = useState('DEMO');
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [bookingCursor, setBookingCursor] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [demoMode, setDemoMode] = useState(false);
+  const [envLabel, setEnvLabel] = useState('DEMO');
+  const [countdownAnnouncement, setCountdownAnnouncement] = useState('');
+  const announcedMilestones = useRef<Set<number>>(new Set());
+
   const pool = map?.pools.find((p) => p.id === poolId);
   const sync = (value: { server_now: string }) =>
     setOffset(Date.parse(value.server_now) - Date.now());
@@ -115,6 +237,30 @@ export default function Home() {
     setName(u.full_name);
     setPhone(u.phone_e164 || '');
   };
+
+  const navigateTab = useCallback((next: TabKey, pushHistory = true) => {
+    setTab(next);
+    setMenuOpen(false);
+    if (!pushHistory || typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (next === 'discover') url.searchParams.delete('tab');
+    else url.searchParams.set('tab', next);
+    if (next !== 'admin') url.searchParams.delete('view');
+    const qs = url.searchParams.toString();
+    window.history.pushState(null, '', qs ? `/?${qs}` : '/');
+  }, []);
+
+  useEffect(() => {
+    const readTabFromUrl = () => {
+      const raw = new URLSearchParams(window.location.search).get('tab') as TabKey | null;
+      if (raw && VALID_TABS.has(raw)) setTab(raw);
+      else setTab('discover');
+    };
+    readTabFromUrl();
+    window.addEventListener('popstate', readTabFromUrl);
+    return () => window.removeEventListener('popstate', readTabFromUrl);
+  }, []);
+
   const task = async (
     work: VerificationPrompt['work'],
     proof?: string,
@@ -163,6 +309,7 @@ export default function Home() {
       setUncertain(!!pending());
     }
   };
+
   const confirmVerification = async () => {
     if (!verification) return;
     if (verification.widget && !providerToken) return;
@@ -189,10 +336,10 @@ export default function Home() {
     }
     await task(verification.work, proof, verification.returnFocus);
   };
+
   const cancelVerification = () => {
     if (busy || !verification) return;
     const operation = pending();
-    // The server checked replay and rolled back this new key before sending the challenge.
     if (
       operation &&
       ['/holds', '/concierge/holds'].includes(operation.path) &&
@@ -204,6 +351,7 @@ export default function Home() {
     setError('');
     setVerification(null);
   };
+
   const restoreUser = useCallback(async () => {
     try {
       applyUser((await api<{ user: Profile }>('/auth/me')).user);
@@ -211,9 +359,11 @@ export default function Home() {
       if (!(e instanceof RequestError && e.code === 'UNAUTHENTICATED')) throw e;
     }
   }, []);
+
   const catalogPath = useCallback(
     (cursor?: string | null) => {
       const query = new URLSearchParams();
+      query.set('limit', '6');
       if (category) query.set('category', category);
       if (search.trim()) query.set('q', search.trim());
       if (cursor) query.set('cursor', cursor);
@@ -221,14 +371,21 @@ export default function Home() {
     },
     [category, search],
   );
+
   const loadPromotions = useCallback(
     async () => setPromotions((await api<{ items: EventSummary[] }>('/promotions')).items),
     [],
   );
+
   useEffect(() => {
     if (tab !== 'discover') return;
     let active = true;
     setCatalogLoading(true);
+    setCatalogSlow(false);
+    setCatalogError('');
+    const slowTimer = setTimeout(() => {
+      if (active) setCatalogSlow(true);
+    }, 4000);
     const timer = setTimeout(() => {
       void api<{ items: EventSummary[]; next_cursor: string | null }>(catalogPath())
         .then((r) => {
@@ -238,17 +395,23 @@ export default function Home() {
           }
         })
         .catch((e) => {
-          if (active) setError(e.message);
+          if (active) setCatalogError(e instanceof Error ? e.message : 'Unable to load shows.');
         })
         .finally(() => {
-          if (active) setCatalogLoading(false);
+          if (active) {
+            clearTimeout(slowTimer);
+            setCatalogLoading(false);
+            setCatalogSlow(false);
+          }
         });
     }, 180);
     return () => {
       active = false;
       clearTimeout(timer);
+      clearTimeout(slowTimer);
     };
-  }, [catalogPath, tab]);
+  }, [catalogPath, catalogNonce, tab]);
+
   useEffect(() => {
     void Promise.all([
       restoreUser(),
@@ -262,24 +425,43 @@ export default function Home() {
     ]).catch((e) => setError(e.message));
     setUncertain(!!pending());
   }, [restoreUser, loadPromotions]);
+
   useEffect(() => {
     if (!hold) return;
+    announcedMilestones.current = new Set();
+    setCountdownAnnouncement('');
     setTick(Date.now());
     const timer = setInterval(() => setTick(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [hold]);
+  }, [hold?.hold_id]);
+
   useEffect(() => {
     if (!user) return;
     const holdId = new URLSearchParams(window.location.search).get('hold');
-    if (holdId && UUID_PATTERN.test(holdId))
+    if (holdId && UUID_PATTERN.test(holdId)) {
       void api<HoldView>(`/holds/${encodeURIComponent(holdId)}`)
-        .then((h) => {
+        .then(async (h) => {
           setHold(h);
           sync(h);
+          const stored = loadHoldContext(h.hold_id) ?? {};
+          if (h.selection.mode === 'SEATED' && !stored.seatLabels?.length) {
+            try {
+              const perfMap = await api<MapView>(`/performances/${h.performance_id}/map`);
+              const seatIds = new Set(h.selection.seat_ids);
+              stored.seatLabels = perfMap.seats
+                .filter((s) => seatIds.has(s.id))
+                .map((s) => `${s.row_label}${s.seat_label}`);
+            } catch {
+              /* Map lookup is best-effort for seat label enrichment. */
+            }
+          }
+          setHoldContext(stored);
           setDialog('checkout');
         })
         .catch((e) => setError(e.message));
+    }
   }, [user?.id]);
+
   useEffect(() => {
     if (!performance || dialog !== 'seats') return;
     let active = true;
@@ -301,6 +483,7 @@ export default function Home() {
       clearInterval(timer);
     };
   }, [performance?.id, dialog]);
+
   useEffect(() => {
     if (!hold || !['ACTIVE', 'CHECKOUT_PENDING'].includes(hold.stored_state)) return;
     let active = true;
@@ -319,11 +502,13 @@ export default function Home() {
       clearInterval(timer);
     };
   }, [hold?.hold_id, hold?.stored_state]);
+
   async function refreshAvailability(pid: string) {
     const a = await api<Availability>(`/performances/${pid}/availability`);
     setAvailability(a);
     sync(a);
   }
+
   async function choosePerformance(p: Performance) {
     const [layout, a] = await Promise.all([
       api<MapView>(`/performances/${p.id}/map`),
@@ -337,6 +522,7 @@ export default function Home() {
     setSeats([]);
     setQuantity(1);
   }
+
   async function chooseEvent(event: EventSummary, preferredPerformanceId?: string) {
     eventTrigger.current = document.activeElement as HTMLElement;
     setSelectedEvent(event);
@@ -355,6 +541,7 @@ export default function Home() {
       await choosePerformance(target);
     }
   }
+
   async function openEventById(eventId: string, performanceId?: string) {
     const existing = events.find((item) => item.id === eventId);
     const placeholder: EventSummary = existing ?? {
@@ -369,12 +556,32 @@ export default function Home() {
     };
     await chooseEvent(placeholder, performanceId);
   }
-  function acceptHold(h: HoldView) {
+
+  function acceptHold(h: HoldView, explicitContext?: HoldContext) {
     setHold(h);
     sync(h);
+    const seatLabels =
+      explicitContext?.seatLabels ??
+      (h.selection.mode === 'SEATED' && map
+        ? map.seats
+            .filter((s) => h.selection.mode === 'SEATED' && h.selection.seat_ids.includes(s.id))
+            .map((s) => `${s.row_label}${s.seat_label}`)
+        : undefined);
+    const ctx: HoldContext = {
+      eventId: explicitContext?.eventId ?? selectedEvent?.id,
+      eventTitle: explicitContext?.eventTitle ?? selectedEvent?.title,
+      venueName: explicitContext?.venueName ?? performance?.venue_snapshot.name,
+      venueCity: explicitContext?.venueCity ?? performance?.venue_snapshot.city,
+      startsAt: explicitContext?.startsAt ?? performance?.starts_at,
+      timezone: explicitContext?.timezone ?? performance?.venue_snapshot.timezone,
+      seatLabels,
+    };
+    setHoldContext(ctx);
+    saveHoldContext(h.hold_id, ctx);
     setDialog('checkout');
     window.history.replaceState(null, '', `/?hold=${h.hold_id}`);
   }
+
   async function reserve(proof?: string) {
     if (!user) {
       setDialog('login');
@@ -398,6 +605,7 @@ export default function Home() {
       ),
     );
   }
+
   async function saveProfile() {
     if (!user) throw new Error('Sign in to continue.');
     const result = await api<{ profile: Profile }>('/me/profile', {
@@ -411,6 +619,7 @@ export default function Home() {
     applyUser(result.profile);
     return result.profile;
   }
+
   async function checkout() {
     if (!user || !hold) return;
     let profile = user;
@@ -423,14 +632,16 @@ export default function Home() {
     });
     window.location.assign(`/bookings/${b.booking_id}`);
   }
+
   async function loadBookings(more = false) {
     const result = await api<{ items: Booking[]; next_cursor: string | null }>(
       `/bookings${more && bookingCursor ? `?cursor=${encodeURIComponent(bookingCursor)}` : ''}`,
     );
     setBookings((old) => (more ? [...old, ...result.items] : result.items));
     setBookingCursor(result.next_cursor);
-    setTab('bookings');
+    navigateTab('bookings');
   }
+
   async function resume(proof?: string) {
     const saved = pending();
     if (!saved) return;
@@ -445,6 +656,7 @@ export default function Home() {
     }
     if (saved.path.endsWith('/release')) {
       setHold(null);
+      setHoldContext(null);
       setDialog(performance ? 'seats' : null);
       window.history.replaceState(null, '', '/');
       if (performance)
@@ -454,9 +666,25 @@ export default function Home() {
     }
     if (result.hold_id) acceptHold(await api<HoldView>(`/holds/${result.hold_id}`));
   }
+
   const remaining = hold
     ? Math.max(0, Math.ceil((Date.parse(hold.expires_at) - (tick + offset)) / 1000))
     : 0;
+
+  useEffect(() => {
+    if (!hold || hold.effective_state !== 'ACTIVE') return;
+    if (remaining <= 120 && remaining > 30 && !announcedMilestones.current.has(120)) {
+      announcedMilestones.current.add(120);
+      setCountdownAnnouncement('2 minutes remaining on your ticket hold.');
+    } else if (remaining <= 30 && remaining > 0 && !announcedMilestones.current.has(30)) {
+      announcedMilestones.current.add(30);
+      setCountdownAnnouncement('30 seconds remaining on your ticket hold.');
+    } else if (remaining === 0 && !announcedMilestones.current.has(0)) {
+      announcedMilestones.current.add(0);
+      setCountdownAnnouncement('Your ticket hold has expired.');
+    }
+  }, [hold?.hold_id, hold?.effective_state, remaining]);
+
   const messages = (
     <>
       {error && (
@@ -470,11 +698,14 @@ export default function Home() {
         </p>
       )}
       {uncertain && (
-        <div className="alert">
-          A request is awaiting resolution.{' '}
+        <div role="alert" className="alert">
+          <span>
+            Your last booking request didn&apos;t finish confirming. Retry to check its outcome
+            safely without double-booking, or dismiss to start over.
+          </span>
           <button disabled={busy} onClick={() => void task(resume)}>
             Retry pending request
-          </button>{' '}
+          </button>
           <button
             type="button"
             disabled={busy}
@@ -490,6 +721,7 @@ export default function Home() {
       )}
     </>
   );
+
   const contactFields = (
     <>
       <label>
@@ -523,22 +755,53 @@ export default function Home() {
       </p>
     </>
   );
+
   const closeDialog = () => {
     setDialog(null);
     setError('');
     setNotice('');
   };
+
   return (
     <>
-      <header className="header">
-        <a href="/" className="brand">
-          <span className="brand-mark">t</span>ticketflow<span className="demo">{envLabel}</span>
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+      <header className={`header ${user ? 'has-user-nav' : ''}`}>
+        <a
+          href="/"
+          className="brand"
+          onClick={(e) => {
+            if (tab !== 'discover') {
+              e.preventDefault();
+              navigateTab('discover');
+            }
+          }}
+        >
+          <span className="brand-mark" aria-hidden="true">
+            t
+          </span>
+          ticketflow
+          <span className="demo">{envLabel}</span>
         </a>
-        <nav aria-label="Main navigation">
+        {user && (
+          <button
+            type="button"
+            className="mobile-menu-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="main-nav"
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            <IconMenu />
+            Menu
+          </button>
+        )}
+        <nav id="main-nav" aria-label="Main navigation" className={menuOpen ? 'nav-open' : ''}>
           <button
             className={`nav ${tab === 'discover' ? 'active' : ''}`}
+            aria-current={tab === 'discover' ? 'page' : undefined}
             onClick={() => {
-              setTab('discover');
+              navigateTab('discover');
               void task(loadPromotions);
             }}
           >
@@ -546,24 +809,42 @@ export default function Home() {
           </button>
           {user ? (
             <>
-              <button className="nav" onClick={() => void task(() => loadBookings())}>
+              <button
+                className={`nav ${tab === 'bookings' ? 'active' : ''}`}
+                aria-current={tab === 'bookings' ? 'page' : undefined}
+                onClick={() => void task(() => loadBookings())}
+              >
                 My bookings
               </button>
-              <button className="nav" onClick={() => setTab('profile')}>
+              <button
+                className={`nav ${tab === 'profile' ? 'active' : ''}`}
+                aria-current={tab === 'profile' ? 'page' : undefined}
+                onClick={() => navigateTab('profile')}
+              >
                 Profile
               </button>
               {user.role === 'BUYER' && (
-                <>
-                  <button className="nav" onClick={() => setTab('concierge')}>
-                    Find tickets
-                  </button>
-                  <button className="nav" onClick={() => setTab('policies')}>
-                    Policy help
-                  </button>
-                </>
+                <button
+                  className={`nav ${tab === 'concierge' ? 'active' : ''}`}
+                  aria-current={tab === 'concierge' ? 'page' : undefined}
+                  onClick={() => navigateTab('concierge')}
+                >
+                  Find tickets
+                </button>
               )}
+              <button
+                className={`nav ${tab === 'policies' ? 'active' : ''}`}
+                aria-current={tab === 'policies' ? 'page' : undefined}
+                onClick={() => navigateTab('policies')}
+              >
+                Policy help
+              </button>
               {user.role === 'ADMIN' && (
-                <button className="nav" onClick={() => setTab('admin')}>
+                <button
+                  className={`nav ${tab === 'admin' ? 'active' : ''}`}
+                  aria-current={tab === 'admin' ? 'page' : undefined}
+                  onClick={() => navigateTab('admin')}
+                >
                   Manage events
                 </button>
               )}
@@ -576,7 +857,8 @@ export default function Home() {
                     setUncertain(false);
                     setUser(null);
                     setHold(null);
-                    setTab('discover');
+                    setHoldContext(null);
+                    navigateTab('discover', false);
                     setDialog(null);
                     window.history.replaceState(null, '', '/');
                   })
@@ -586,19 +868,28 @@ export default function Home() {
               </button>
             </>
           ) : (
-            <button
-              className="primary compact"
-              onClick={() => {
-                setError('');
-                setDialog('login');
-              }}
-            >
-              Sign in
-            </button>
+            <>
+              <button
+                className={`nav ${tab === 'policies' ? 'active' : ''}`}
+                aria-current={tab === 'policies' ? 'page' : undefined}
+                onClick={() => navigateTab('policies')}
+              >
+                Policy help
+              </button>
+              <button
+                className="primary compact"
+                onClick={() => {
+                  setError('');
+                  setDialog('login');
+                }}
+              >
+                Sign in
+              </button>
+            </>
           )}
         </nav>
       </header>
-      <main>
+      <main id="main-content">
         {tab === 'concierge' && user?.role === 'BUYER' && (
           <ConciergePanel
             key={user.id}
@@ -606,11 +897,20 @@ export default function Home() {
             onOpenEvent={(eventId, performanceId) =>
               void task(() => openEventById(eventId, performanceId))
             }
-            onReserve={(proposal, returnFocus) =>
+            onReserve={(proposal, option, returnFocus) =>
               void task(
                 async (proof) => {
                   acceptHold(
                     await domain<HoldView>('/concierge/holds', { proposal, approved: true }, proof),
+                    {
+                      eventId: option.event_id,
+                      eventTitle: option.event_title,
+                      venueName: option.venue,
+                      venueCity: option.city,
+                      startsAt: option.starts_at,
+                      timezone: option.timezone,
+                      seatLabels: option.seats.map((s) => `${s.row_label}${s.seat_label}`),
+                    },
                   );
                 },
                 undefined,
@@ -619,17 +919,22 @@ export default function Home() {
             }
           />
         )}
-        {tab === 'policies' && user?.role === 'BUYER' && <PolicyAssistant key={user.id} />}
-        <div className="ribbon">
-          <span className="dot" /> MOVIES. MUSIC. MUCH-NEEDED LAUGHS.
-          <span>Simulated payments · INR · No added fees</span>
-        </div>
+        {tab === 'policies' && (
+          <PolicyAssistant
+            key={user?.id ?? 'guest'}
+            canAsk={user?.role === 'BUYER'}
+            onRequestSignIn={() => {
+              setError('');
+              setDialog('login');
+            }}
+          />
+        )}
         {!dialog && !verification && messages}
         {hold && ['ACTIVE', 'CHECKOUT_PENDING'].includes(hold.effective_state) && (
           <div className="reservation-bar">
             <span>
-              Your reservation · {hold.selection.quantity} ticket(s) · {Math.floor(remaining / 60)}:
-              {String(remaining % 60).padStart(2, '0')} left
+              Your reservation · {plural(hold.selection.quantity, 'ticket')} ·{' '}
+              {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')} left
             </span>
             <button
               onClick={() => {
@@ -637,142 +942,322 @@ export default function Home() {
                 setDialog('checkout');
               }}
             >
-              Continue reservation →
+              Continue reservation
             </button>
           </div>
         )}
         {tab === 'discover' && (
           <>
             {promotions.length ? (
-              <section aria-label="Featured events" className="spotlights">
-                {promotions.map((e, i) => (
-                  <article className={`spotlight ${i === 0 ? 'spotlight-lead' : ''}`} key={e.id}>
-                    <div className="spotlight-copy">
-                      <span className="feature-badge">
-                        {e.sponsor_name ? `Sponsored · ${e.sponsor_name}` : 'EDITOR’S SPOTLIGHT'}
-                      </span>
-                      <p className="eyebrow">{categoryLabels[e.category]}</p>
-                      <h1>{e.title}</h1>
-                      <p>{e.description}</p>
-                      <button
-                        className="primary"
-                        disabled={busy}
-                        onClick={() => void task(() => chooseEvent(e))}
-                      >
-                        Explore {e.title} ↗
-                      </button>
-                    </div>
-                    <EventArt event={e} hero />
-                  </article>
-                ))}
-              </section>
+              (() => {
+                const activeIndex = spotlightIndex % promotions.length;
+                const featured = promotions[activeIndex];
+                // Show at most 4 visible spotlight tabs to stay within working-memory limits.
+                const maxRail = 4;
+                const windowStart =
+                  promotions.length <= maxRail
+                    ? 0
+                    : Math.min(
+                        Math.max(0, activeIndex - 1),
+                        promotions.length - maxRail,
+                      );
+                const visiblePromotions = promotions
+                  .slice(windowStart, windowStart + maxRail)
+                  .map((item, offsetIdx) => ({ item, idx: windowStart + offsetIdx }));
+
+                return (
+                  <section aria-label="Featured events" className="hero-featured">
+                    <article
+                      id="hero-spotlight-panel"
+                      role={promotions.length > 1 ? 'tabpanel' : undefined}
+                      aria-labelledby={
+                        promotions.length > 1 ? `hero-tab-${activeIndex}` : undefined
+                      }
+                      className="spotlight"
+                    >
+                      <div className="spotlight-copy">
+                        <div className="spotlight-copy-body">
+                          <div className="spotlight-meta-row">
+                            <span className="feature-badge">
+                              {featured.sponsor_name
+                                ? `Sponsored · ${featured.sponsor_name}`
+                                : 'Featured'}
+                            </span>
+                            <span className="badge">{categoryLabels[featured.category]}</span>
+                          </div>
+                          <h1>{featured.title}</h1>
+                          <p>{featured.description}</p>
+                          {(featured.next_starts_at ||
+                            featured.city ||
+                            featured.from_price_minor != null) && (
+                            <div className="spotlight-facts">
+                              {featured.next_starts_at && (
+                                <span>{showTime(featured.next_starts_at)}</span>
+                              )}
+                              {featured.city && <span>{featured.city}</span>}
+                              {featured.from_price_minor != null && (
+                                <strong>From {rupees(featured.from_price_minor)}</strong>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        <div className="spotlight-actions">
+                          <button
+                            className="primary"
+                            disabled={busy}
+                            aria-label={`Get tickets for ${featured.title}`}
+                            onClick={() => void task(() => chooseEvent(featured))}
+                          >
+                            Get tickets
+                          </button>
+                          {promotions.length > 1 && (
+                            <div className="hero-nav-controls">
+                              <button
+                                type="button"
+                                className="hero-arrow"
+                                aria-label="Previous featured event"
+                                onClick={() =>
+                                  setSpotlightIndex(
+                                    (activeIndex - 1 + promotions.length) % promotions.length,
+                                  )
+                                }
+                              >
+                                <IconChevronLeft />
+                              </button>
+                              <span className="hero-counter">
+                                {activeIndex + 1} / {promotions.length}
+                              </span>
+                              <button
+                                type="button"
+                                className="hero-arrow"
+                                aria-label="Next featured event"
+                                onClick={() =>
+                                  setSpotlightIndex((activeIndex + 1) % promotions.length)
+                                }
+                              >
+                                <IconChevronRight />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <EventBill event={featured} hero />
+                    </article>
+                    {promotions.length > 1 && (
+                      <div className="hero-rail-wrap">
+                        <span className="sr-only" aria-live="polite">
+                          Featured event {activeIndex + 1} of {promotions.length}: {featured.title}
+                        </span>
+                        <div
+                          className="hero-rail"
+                          role="tablist"
+                          aria-label="More featured events"
+                          onKeyDown={(e) => {
+                            if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) {
+                              return;
+                            }
+                            e.preventDefault();
+                            const nextIdx =
+                              e.key === 'ArrowRight'
+                                ? (activeIndex + 1) % promotions.length
+                                : e.key === 'ArrowLeft'
+                                  ? (activeIndex - 1 + promotions.length) % promotions.length
+                                  : e.key === 'Home'
+                                    ? 0
+                                    : promotions.length - 1;
+                            setSpotlightIndex(nextIdx);
+                            const nextTab = e.currentTarget.querySelector<HTMLButtonElement>(
+                              `#hero-tab-${nextIdx}`,
+                            );
+                            nextTab?.focus();
+                          }}
+                        >
+                          {visiblePromotions.map(({ item, idx }) => (
+                            <button
+                              key={item.id}
+                              id={`hero-tab-${idx}`}
+                              type="button"
+                              role="tab"
+                              aria-selected={idx === activeIndex}
+                              aria-controls="hero-spotlight-panel"
+                              tabIndex={idx === activeIndex ? 0 : -1}
+                              className={`hero-rail-item ${idx === activeIndex ? 'active' : ''}`}
+                              onClick={() => setSpotlightIndex(idx)}
+                            >
+                              <span
+                                className={`hero-rail-tag ${item.sponsor_name ? 'is-sponsored' : ''}`}
+                              >
+                                {item.sponsor_name ? 'Sponsored' : categoryLabels[item.category]}
+                              </span>
+                              <span className="hero-rail-title">{item.title}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </section>
+                );
+              })()
             ) : (
               <section className="discovery-hero">
                 <div>
-                  <p className="eyebrow">STEP OUT. TUNE IN.</p>
                   <h1>
-                    Good stories.
+                    Live shows, direct
                     <br />
-                    Great company.
-                    <br />
-                    <em>Your next moment.</em>
+                    <em>from the box office.</em>
                   </h1>
                   <p>
-                    Find a screen, a stage, or a reason to laugh.
-                    <br />
-                    Your place is waiting.
+                    Movies, concerts, and stand-up across India. Reserve numbered seats or open
+                    floor tickets in INR with no added fees.
                   </p>
                   <a className="primary" href="#discover-events">
-                    Find your next experience ↘
+                    Browse shows
                   </a>
                 </div>
-                <div className="hero-collage" aria-hidden="true">
-                  <span className="collage-disc" />
-                  <span className="collage-ticket">
-                    ADMIT ONE
+                <div className="hero-stub" aria-hidden="true">
+                  <div className="hero-stub-top">
+                    <span>TICKETFLOW BOX OFFICE</span>
+                    <span>ADMIT ONE</span>
+                  </div>
+                  <div className="hero-stub-title">
+                    Pick your seat.
                     <br />
-                    <strong>
-                      GO
-                      <br />
-                      LIVE.
-                    </strong>
-                    <small>MAKE TIME FOR A GOOD TIME</small>
-                  </span>
-                  <span className="collage-note">
-                    A little less scrolling.
-                    <br />A little more living.
-                  </span>
+                    Hold for 10 min.
+                  </div>
+                  <div className="hero-stub-meta">
+                    <div>
+                      Formats
+                      <strong>Movies &amp; Live</strong>
+                    </div>
+                    <div>
+                      Seating
+                      <strong>Arc Map &amp; Floor</strong>
+                    </div>
+                    <div>
+                      Pricing
+                      <strong>INR · Direct</strong>
+                    </div>
+                  </div>
                 </div>
               </section>
             )}
             <section id="discover-events" className="discovery-section">
               <div className="section-head">
-                <div>
-                  <p className="eyebrow">THE BEST PLANS START HERE</p>
-                  <h1>Find your kind of good time.</h1>
-                </div>
+                <h2>Browse shows</h2>
                 <label className="search-label">
-                  <span>Search events</span>
+                  <span className="sr-only">Search events</span>
                   <input
                     type="search"
                     maxLength={100}
-                    placeholder="Search for a show…"
+                    placeholder="Search shows or cities…"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                   />
                 </label>
               </div>
               <div className="category-tabs" role="group" aria-label="Event categories">
-                {[['', 'All experiences'], ...Object.entries(categoryLabels)].map(
-                  ([value, label]) => (
-                    <button
-                      key={value}
-                      aria-pressed={category === value}
-                      className={category === value ? 'active' : ''}
-                      onClick={() => setCategory(value)}
-                    >
-                      {label}
-                    </button>
-                  ),
+                {[['', 'All shows'], ...Object.entries(categoryLabels)].map(([value, label]) => (
+                  <button
+                    key={value}
+                    aria-pressed={category === value}
+                    className={category === value ? 'active' : ''}
+                    onClick={() => setCategory(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+                {(category || search.trim()) && (
+                  <button
+                    type="button"
+                    className="filter-clear"
+                    onClick={() => {
+                      setCategory('');
+                      setSearch('');
+                    }}
+                  >
+                    Clear filters
+                  </button>
                 )}
               </div>
+              {catalogError && (
+                <div role="alert" className="alert">
+                  <span>{catalogError}</span>
+                  <button type="button" onClick={() => setCatalogNonce((n) => n + 1)}>
+                    Try again
+                  </button>
+                </div>
+              )}
               {catalogLoading ? (
-                <p role="status">Finding your next experience…</p>
+                <>
+                  <p role="status" className="small muted catalog-status">
+                    Loading shows…
+                    {catalogSlow
+                      ? ' Waking up the demo server — first load may take up to a minute.'
+                      : ''}
+                  </p>
+                  <div className="cards event-grid" aria-busy="true" aria-label="Loading shows">
+                    {Array.from({ length: 6 }, (_, i) => (
+                      <div key={i} className="event-card event-card-skeleton" aria-hidden="true">
+                        <div className="skeleton-media" />
+                        <div className="event-info">
+                          <div className="skeleton-line skeleton-title" />
+                          <div className="skeleton-line" />
+                          <div className="skeleton-line skeleton-short" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
               ) : (
                 <>
                   <div className="cards event-grid">
-                    {events.map((event) => (
-                      <button
-                        key={event.id}
-                        className="event-card"
-                        disabled={busy}
-                        onClick={() => void task(() => chooseEvent(event))}
-                      >
-                        <EventArt event={event} />
-                        <div className="event-info">
-                          <div className="event-meta">
-                            <span className="eyebrow">{categoryLabels[event.category]}</span>
-                            {event.sponsor_name && <span className="badge">Sponsored</span>}
+                    {events.map((event) => {
+                      const promoBadge = event.sponsor_name
+                        ? 'Sponsored'
+                        : event.promoted
+                          ? 'Featured'
+                          : null;
+                      return (
+                        <article key={event.id} className="event-card">
+                          <EventBill event={event} badge={promoBadge} />
+                          <div className="event-info">
+                            <span className="sr-only">
+                              {categoryLabels[event.category]}
+                              {promoBadge ? ` · ${promoBadge}` : ''}
+                            </span>
+                            <h3>
+                              <button
+                                type="button"
+                                className="event-card-trigger"
+                                disabled={busy}
+                                onClick={() => void task(() => chooseEvent(event))}
+                              >
+                                {event.title}
+                              </button>
+                            </h3>
+                            <p className="event-description">{event.description}</p>
+                            <div className="event-card-foot">
+                              <p className="event-schedule">
+                                {event.next_starts_at
+                                  ? showTime(event.next_starts_at)
+                                  : 'See performances'}
+                                {event.city ? ` · ${event.city}` : ''}
+                              </p>
+                              <div className="event-bottom">
+                                <strong>
+                                  {event.from_price_minor != null
+                                    ? `From ${rupees(event.from_price_minor)}`
+                                    : 'View tickets'}
+                                </strong>
+                                <span className="text-link" aria-hidden="true">
+                                  Get tickets
+                                </span>
+                              </div>
+                            </div>
                           </div>
-                          <h2>{event.title}</h2>
-                          <p className="event-description">{event.description}</p>
-                          <p className="small muted">
-                            {event.next_starts_at
-                              ? showTime(event.next_starts_at)
-                              : 'See performances'}
-                            {event.city ? ` · ${event.city}` : ''}
-                          </p>
-                          <div className="event-bottom">
-                            <strong>
-                              {event.from_price_minor != null
-                                ? `From ${rupees(event.from_price_minor)}`
-                                : 'View tickets'}
-                            </strong>
-                            <span className="text-link">Explore the show ↗</span>
-                          </div>
-                        </div>
-                      </button>
-                    ))}
+                        </article>
+                      );
+                    })}
                   </div>
                   {!events.length && (
                     <div className="empty-state">
@@ -784,7 +1269,7 @@ export default function Home() {
                           setCategory('');
                         }}
                       >
-                        Show all experiences
+                        Show all shows
                       </button>
                     </div>
                   )}
@@ -803,7 +1288,7 @@ export default function Home() {
                         })
                       }
                     >
-                      More events
+                      More shows
                     </button>
                   )}
                 </>
@@ -813,9 +1298,8 @@ export default function Home() {
         )}
         {tab === 'profile' && user && (
           <section className="panel narrow">
-            <p className="eyebrow">YOUR DETAILS</p>
             <h1>Contact profile</h1>
-            <p>New bookings save a copy of your contact details.</p>
+            <p className="muted">New bookings save an immutable copy of your contact details.</p>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -826,51 +1310,58 @@ export default function Home() {
               }}
             >
               {contactFields}
-              <button className="primary" disabled={busy}>
-                Save details
-              </button>
-              <button type="button" onClick={() => void task(restoreUser)}>
-                Reload current profile
-              </button>
+              <div className="dialog-actions">
+                <button className="primary" disabled={busy}>
+                  Save details
+                </button>
+                <button type="button" onClick={() => void task(restoreUser)}>
+                  Reload current profile
+                </button>
+              </div>
             </form>
           </section>
         )}
         {tab === 'bookings' && (
           <section>
-            <p className="eyebrow">YOUR EXPERIENCES</p>
             <h1>My bookings</h1>
             {!bookings.length && (
               <div className="empty-state">
-                <h2>Your next good memory starts here.</h2>
-                <button onClick={() => setTab('discover')}>Discover events</button>
+                <h2>No bookings yet.</h2>
+                <p className="muted">Confirmed and pending ticket reservations appear here.</p>
+                <button onClick={() => navigateTab('discover')}>Browse shows</button>
               </div>
             )}
             <div className="cards">
               {bookings.map((b) => (
                 <a className="panel booking-card" key={b.id} href={`/bookings/${b.id}`}>
-                  <span className="badge">{b.status}</span>
+                  <span className={`badge status-${b.status.toLowerCase()}`}>
+                    {statusLabel(b.status)}
+                  </span>
                   <h2>{b.booking_reference}</h2>
                   <p>
-                    {b.quantity} ticket(s) · {rupees(b.total_minor)}
+                    {plural(b.quantity, 'ticket')} · {rupees(b.total_minor)}
                   </p>
-                  <span>View booking ↗</span>
+                  <span className="booking-card-link">View booking</span>
                 </a>
               ))}
             </div>
             {bookingCursor && (
-              <button disabled={busy} onClick={() => void task(() => loadBookings(true))}>
+              <button
+                className="load-more"
+                disabled={busy}
+                onClick={() => void task(() => loadBookings(true))}
+              >
                 Load more bookings
               </button>
             )}
           </section>
         )}
         {tab === 'admin' && user?.role === 'ADMIN' && <Admin />}
-        <footer>
-          <span className="brand">ticketflow</span>
-          <span>Make time for a good time.</span>
-          <span>Payments are simulated · No real charges</span>
-        </footer>
       </main>
+      <footer>
+        <span className="brand">ticketflow</span>
+        <span>Simulated payments · INR · 10-min seat holds · Up to 6 tickets per show</span>
+      </footer>
       {verification && (
         <Dialog
           title="Verify this request"
@@ -880,7 +1371,10 @@ export default function Home() {
         >
           {verification.widget ? (
             <>
-              <p id="verification-instructions">Complete Cloudflare verification to continue.</p>
+              <p id="verification-instructions">
+                Complete Cloudflare verification to continue. Active hold timers continue running
+                during verification.
+              </p>
               <VerificationWidgetFrame
                 key={verification.widget.nonce}
                 widget={verification.widget}
@@ -891,16 +1385,10 @@ export default function Home() {
                 }}
               />
               <p role="status">{providerToken ? 'Verification complete. Choose Continue.' : ''}</p>
-              <button
-                disabled={busy}
-                onClick={() => void task(verification.work, undefined, verification.returnFocus)}
-              >
-                Start verification again
-              </button>
             </>
           ) : (
             <p id="verification-instructions">
-              This test simulates verification before the original request continues.
+              Complete verification to continue with your ticket request.
             </p>
           )}
           {error && (
@@ -908,24 +1396,38 @@ export default function Home() {
               {error}
             </div>
           )}
-          <button
-            type="button"
-            className="primary"
-            disabled={busy || Boolean(verification.widget && !providerToken)}
-            onClick={() => void confirmVerification()}
-          >
-            {verification.widget ? 'Continue' : 'Complete test verification'}
-          </button>
+          <div className="dialog-actions">
+            <button
+              type="button"
+              className="primary"
+              disabled={busy || Boolean(verification.widget && !providerToken)}
+              onClick={() => void confirmVerification()}
+            >
+              {verification.widget ? 'Continue' : 'Complete verification'}
+            </button>
+            {verification.widget && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void task(verification.work, undefined, verification.returnFocus)}
+              >
+                Start verification again
+              </button>
+            )}
+            <button type="button" disabled={busy} onClick={cancelVerification}>
+              Cancel
+            </button>
+          </div>
         </Dialog>
       )}
       {dialog === 'login' && !verification && (
-        <Dialog title="Welcome to TicketFlow" onClose={closeDialog}>
+        <Dialog title="Sign in to TicketFlow" allowBackdropClose onClose={closeDialog}>
           {messages}
-          <p>Sign in to reserve tickets and manage your bookings.</p>
-          {demoMode && (
-            <div className="panel" style={{ marginBottom: '1rem' }}>
-              <p className="small muted" style={{ marginTop: 0 }}>
-                Exploring the portfolio demo? Sign in immediately as the fictional buyer account.
+          <p className="muted">Sign in to reserve tickets and manage your bookings.</p>
+          {demoMode ? (
+            <div className="demo-callout">
+              <p className="small muted">
+                Exploring the portfolio demo? Sign in immediately as the demo buyer account.
               </p>
               <button
                 type="button"
@@ -944,9 +1446,16 @@ export default function Home() {
                   })
                 }
               >
-                Continue as Demo Buyer (1-click) →
+                Continue as Demo Buyer
               </button>
             </div>
+          ) : (
+            envLabel.includes('DEMO') && (
+              <p className="small muted">
+                Local environment: use a seeded buyer or admin account configured in your local
+                <code>.env</code>.
+              </p>
+            )
           )}
           <form
             onSubmit={(e) => {
@@ -969,6 +1478,7 @@ export default function Home() {
                 type="email"
                 required
                 autoComplete="username"
+                placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -984,7 +1494,7 @@ export default function Home() {
               />
             </label>
             <button className="primary" disabled={busy}>
-              Sign in →
+              Sign in
             </button>
           </form>
         </Dialog>
@@ -993,53 +1503,49 @@ export default function Home() {
         <Dialog
           title="Choose your spot"
           wide
+          allowBackdropClose
           onClose={closeDialog}
           returnFocus={eventTrigger.current}
         >
           {messages}
-          <div className="event-dialog-intro">
-            <div>
-              <p className="eyebrow">{selectedEvent && categoryLabels[selectedEvent.category]}</p>
-              <h2>{selectedEvent?.title}</h2>
-              <p>{selectedEvent?.description}</p>
-            </div>
-            <span className="step-chip">01 / SELECT TICKETS</span>
-          </div>
           {!map || !performance ? (
             <p role="status">
               {busy ? 'Loading performances and seating…' : 'No performances available.'}
             </p>
           ) : (
             <>
-              <div className="performance-toolbar">
-                <p>
-                  <strong>{performance.venue_snapshot.name}</strong>
-                  <br />
-                  <span className="muted">
-                    {performance.venue_snapshot.address_line1} · {performance.venue_snapshot.city}
-                  </span>
-                </p>
-                <label>
-                  Performance
-                  <select
-                    value={performance.id}
-                    disabled={busy}
-                    onChange={(e) => {
-                      const p = performances.find((p) => p.id === e.target.value);
-                      if (p) void task(() => choosePerformance(p));
-                    }}
-                  >
-                    {performances.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.label} · {showTime(p.starts_at, p.venue_snapshot.timezone)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              <div className="event-dialog-bar">
+                <div className="event-dialog-title-group">
+                  <h3>{selectedEvent?.title}</h3>
+                  <p>
+                    {selectedEvent && `${categoryLabels[selectedEvent.category]} · `}
+                    {performance.venue_snapshot.name} · {performance.venue_snapshot.city}
+                  </p>
+                </div>
+                <div className="event-dialog-controls">
+                  <label>
+                    Performance
+                    <select
+                      value={performance.id}
+                      disabled={busy}
+                      onChange={(e) => {
+                        const p = performances.find((p) => p.id === e.target.value);
+                        if (p) void task(() => choosePerformance(p));
+                      }}
+                    >
+                      {performances.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.label} · {showTime(p.starts_at, p.venue_snapshot.timezone)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <span className="step-chip">Step 1 of 2 · Select tickets</span>
+                </div>
               </div>
               <div className="booking-workspace">
                 <div className="map-panel">
-                  <div className="pool-legend" aria-label="Ticket tiers">
+                  <div className="pool-legend" role="group" aria-label="Ticket tiers">
                     {map.pools.map((p) => (
                       <button
                         key={p.id}
@@ -1052,7 +1558,10 @@ export default function Home() {
                           setQuantity(1);
                         }}
                       >
-                        <span style={{ background: p.color_hex }} className="swatch" />
+                        <span
+                          style={{ background: tierColor(p.color_hex, p.tier_label) }}
+                          className="swatch"
+                        />
                         {p.tier_label} · {p.section_label}
                         <strong>{rupees(p.unit_price_minor)}</strong>
                       </button>
@@ -1063,26 +1572,48 @@ export default function Home() {
                     availability={availability}
                     poolId={poolId}
                     selected={seats}
-                    onSeat={(id) => {
+                    onSeat={(id, seatPoolId) => {
                       if (busy) return;
+                      if (seatPoolId !== poolId) {
+                        const targetPool = map.pools.find((p) => p.id === seatPoolId);
+                        setPoolId(seatPoolId);
+                        setSeats([id]);
+                        setQuantity(1);
+                        setError('');
+                        if (seats.length && targetPool) {
+                          setNotice(
+                            `Switched to ${targetPool.tier_label} (${targetPool.section_label}). One tier per reservation.`,
+                          );
+                        }
+                        return;
+                      }
                       if (seats.includes(id)) setSeats((old) => old.filter((s) => s !== id));
                       else if (seats.length < 6) setSeats((old) => [...old, id]);
                       else setError('Choose at most six seats.');
                     }}
                   />
-                  <div className="state-legend">
-                    <span>□ Available</span>
-                    <span>▣ Selected</span>
-                    <span>× Held / booked</span>
+                  <div className="state-legend" aria-label="Seat status legend">
+                    <span className="legend-item">
+                      <span className="legend-swatch" aria-hidden="true" />
+                      Available
+                    </span>
+                    <span className="legend-item">
+                      <span className="legend-swatch is-selected" aria-hidden="true" />
+                      Selected
+                    </span>
+                    <span className="legend-item">
+                      <span className="legend-swatch is-unavailable" aria-hidden="true" />
+                      Held / booked
+                    </span>
                   </div>
                   <p className="small muted">
-                    Choose one tier per reservation. Scroll within the map to see every row.
+                    Choose one tier per reservation. Clicking a seat in another tier switches tiers
+                    automatically.
                   </p>
                 </div>
                 <aside className="panel order">
-                  <p className="eyebrow">YOUR SELECTION</p>
-                  <h2>{pool?.tier_label || 'Choose a tier'}</h2>
-                  <p>{pool?.section_label}</p>
+                  <h3>{pool?.tier_label || 'Choose a tier'}</h3>
+                  <p className="muted">{pool?.section_label}</p>
                   {pool && (
                     <>
                       <p className="small muted">
@@ -1118,7 +1649,10 @@ export default function Home() {
                       )}
                       <div className="total">
                         <span>
-                          {pool.allocation_mode === 'SEATED' ? seats.length : quantity} ticket(s)
+                          {plural(
+                            pool.allocation_mode === 'SEATED' ? seats.length : quantity,
+                            'ticket',
+                          )}
                         </span>
                         <strong>
                           {rupees(
@@ -1128,7 +1662,8 @@ export default function Home() {
                         </strong>
                       </div>
                       <p className="small muted">
-                        No added fees. Up to six tickets per performance.
+                        No added fees. Holds last 10 minutes and cannot be extended. Up to 6 tickets
+                        per show.
                       </p>
                       <button
                         className="primary"
@@ -1140,11 +1675,21 @@ export default function Home() {
                         }
                         onClick={() => void task(reserve)}
                       >
-                        {user ? 'Reserve tickets' : 'Sign in to reserve'} →
+                        {user ? 'Reserve tickets' : 'Sign in to reserve'}
                       </button>
                       {user?.role === 'ADMIN' && (
-                        <p className="small">Use a buyer account to book tickets.</p>
+                        <p className="small muted">Use a buyer account to book tickets.</p>
                       )}
+                      <button
+                        type="button"
+                        className="order-policy-link"
+                        onClick={() => {
+                          closeDialog();
+                          navigateTab('policies');
+                        }}
+                      >
+                        Hold &amp; booking policy
+                      </button>
                     </>
                   )}
                 </aside>
@@ -1156,24 +1701,50 @@ export default function Home() {
       {dialog === 'checkout' && hold && !verification && (
         <Dialog title="Review your reservation" onClose={closeDialog}>
           {messages}
-          <span className="step-chip">02 / CONTACT & CHECKOUT</span>
+          <span className="step-chip">Step 2 of 2 · Contact &amp; checkout</span>
           <div className="checkout-summary">
-            <h2>
-              {hold.section_label} · {hold.selection.quantity} ticket(s)
-            </h2>
-            <strong>{rupees(hold.total_minor)}</strong>
+            <h3>
+              {holdContext?.eventTitle ||
+                `${hold.section_label} · ${plural(hold.selection.quantity, 'ticket')}`}
+            </h3>
+            {(holdContext?.venueName || holdContext?.startsAt) && (
+              <p className="checkout-event-meta">
+                {holdContext.venueName}
+                {holdContext.venueCity ? `, ${holdContext.venueCity}` : ''}
+                {holdContext.startsAt
+                  ? ` · ${showTime(holdContext.startsAt, holdContext.timezone)}`
+                  : ''}
+              </p>
+            )}
             <p>
-              {hold.tier_label} · {hold.effective_state}
+              {hold.tier_label} · {hold.section_label} · {plural(hold.selection.quantity, 'ticket')}{' '}
+              · {statusLabel(hold.effective_state)}
             </p>
+            {holdContext?.seatLabels && holdContext.seatLabels.length > 0 && (
+              <div className="checkout-seats" aria-label="Selected seats">
+                {holdContext.seatLabels.map((label) => (
+                  <span key={label} className="seat-chip">
+                    {label}
+                  </span>
+                ))}
+              </div>
+            )}
+            <strong>{rupees(hold.total_minor)}</strong>
             {hold.effective_state === 'ACTIVE' && (
-              <p className="countdown" aria-label="Time remaining">
+              <p
+                className={`countdown ${remaining <= 120 ? 'countdown-urgent' : ''}`}
+                aria-label="Time remaining"
+              >
                 {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')} remaining
               </p>
             )}
+            <span className="sr-only" aria-live="polite">
+              {countdownAnnouncement}
+            </span>
           </div>
           {hold.booking_id ? (
             <a className="primary" href={`/bookings/${hold.booking_id}`}>
-              View booking →
+              View booking
             </a>
           ) : hold.effective_state === 'ACTIVE' && remaining > 0 && user ? (
             <form
@@ -1188,7 +1759,7 @@ export default function Home() {
                 Review your details before continuing. Payment is simulated; no money is charged.
               </p>
               <button className="primary" disabled={busy || uncertain}>
-                Confirm contact & simulate payment
+                Confirm contact &amp; simulate payment
               </button>
               <div className="form-row">
                 <button
@@ -1214,7 +1785,25 @@ export default function Home() {
           ) : (
             <div className="empty-state">
               <p>This reservation is no longer available for checkout.</p>
-              <button onClick={closeDialog}>Back to events</button>
+              <div className="dialog-actions" style={{ justifyContent: 'center' }}>
+                {holdContext?.eventId && (
+                  <button
+                    className="primary"
+                    type="button"
+                    onClick={() => {
+                      const eid = holdContext.eventId!;
+                      setHold(null);
+                      window.history.replaceState(null, '', '/');
+                      void task(() => openEventById(eid, hold.performance_id));
+                    }}
+                  >
+                    Choose seats again
+                  </button>
+                )}
+                <button type="button" onClick={closeDialog}>
+                  Back to shows
+                </button>
+              </div>
             </div>
           )}
         </Dialog>

@@ -74,7 +74,7 @@ async function seedCore(db: Database) {
     (await catalog.createEvent(adminId, {
       title: 'An Evening in Motion',
       description:
-        'A fictional live music evening for exploring TicketFlow. Choose numbered VIP seats or a place in the standing section.',
+        'An intimate Bengaluru chamber-electronic set with numbered VIP front rows and open-floor standing access.',
       category: 'CONCERT',
       language: 'English',
     }));
@@ -113,7 +113,7 @@ export async function seed(db: Database, extras = false) {
       title: 'Midnight on the Coast',
       category: 'MOVIE',
       description:
-        'A fictional big-screen story of unexpected journeys and finding your way home. Settle in for an evening at the movies.',
+        'Late-night 4K screening of a Konkan coastal drama at The Picture House, Bengaluru, with reserved front-row VIP and main seating.',
       venue: 'The Picture House',
       type: 'CINEMA',
       seated: 72,
@@ -125,7 +125,7 @@ export async function seed(db: Database, extras = false) {
       title: 'The Funny Side of Friday',
       category: 'STAND_UP',
       description:
-        'A fictional night of sharp observations, everyday absurdities and very good company. Pull up a seat and laugh a little louder.',
+        'Ninety minutes of new stand-up sets from Bengaluru comics at The Small Room—numbered club seating, doors open 30 minutes early.',
       venue: 'The Small Room',
       type: 'CLUB',
       seated: 48,

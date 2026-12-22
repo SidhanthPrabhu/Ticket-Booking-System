@@ -16,6 +16,7 @@
     "test": "jest --runInBand",
     "db:migrate": "node-pg-migrate --migrations-dir db/migrations up",
     "db:seed": "node scripts/run-db-script.mjs seed",
+    "catalog:sync": "node scripts/run-db-script.mjs sync-live",
     "policies:publish": "node scripts/run-db-script.mjs policies",
     "db:reconcile": "node scripts/run-db-script.mjs reconcile",
     "dev:api": "npm run dev -w @ticketflow/api",

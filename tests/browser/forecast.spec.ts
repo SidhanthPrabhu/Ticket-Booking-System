@@ -10,7 +10,10 @@ async function signIn(page: Page, role: 'admin' | 'buyer') {
   await page
     .getByLabel('Password', { exact: true })
     .fill((role === 'admin' ? process.env.SEED_ADMIN_PASSWORD : process.env.SEED_BUYER_PASSWORD)!);
-  await page.getByRole('button', { name: 'Sign in →' }).click();
+  await page
+    .getByRole('dialog', { name: 'Sign in to TicketFlow' })
+    .getByRole('button', { name: 'Sign in', exact: true })
+    .click();
   await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
 }
 

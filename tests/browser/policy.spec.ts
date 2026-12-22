@@ -12,8 +12,8 @@ test.beforeEach(async ({ page }) => {
   await page.getByLabel('Email', { exact: true }).fill('buyer@example.test');
   await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_BUYER_PASSWORD!);
   await page
-    .getByRole('dialog', { name: 'Welcome to TicketFlow' })
-    .getByRole('button', { name: 'Sign in →', exact: true })
+    .getByRole('dialog', { name: 'Sign in to TicketFlow' })
+    .getByRole('button', { name: 'Sign in', exact: true })
     .click();
   await page.getByRole('button', { name: 'Policy help', exact: true }).click();
 });

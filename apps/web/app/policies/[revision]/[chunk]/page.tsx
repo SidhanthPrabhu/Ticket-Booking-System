@@ -26,46 +26,75 @@ export default async function PolicyPassage({
     /* No secrets or raw requests in rendering errors. */
   }
   if (missing) notFound();
+
+  const header = (
+    <>
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+      <header className="header">
+        <a className="brand" href="/">
+          <span className="brand-mark" aria-hidden="true">
+            t
+          </span>
+          ticketflow
+        </a>
+        <nav aria-label="Policy navigation">
+          <a className="nav-back" href="/?tab=policies">
+            Back to policy help
+          </a>
+        </nav>
+      </header>
+    </>
+  );
+
   if (!record)
     return (
-      <main>
-        <h1>Policy passage unavailable</h1>
-        <p>Try again later. Manual booking is still available.</p>
-        <a href="/">Return to TicketFlow</a>
-      </main>
+      <>
+        {header}
+        <main id="main-content" className="panel policy-evidence">
+          <h1>Policy passage unavailable</h1>
+          <p>Try again later. Manual booking is still available.</p>
+          <a className="primary" href="/">
+            Return to TicketFlow
+          </a>
+        </main>
+      </>
     );
   const c = record.citation;
   return (
-    <main className="card policy-assistant">
-      <a href="/">Return to TicketFlow</a>
-      <h1>{c.title}</h1>
-      <p>
-        {record.historical
-          ? 'Historical policy evidence — do not use as current policy.'
-          : 'Published policy evidence'}
-      </p>
-      <h2>{c.heading}</h2>
-      <blockquote>{c.passage}</blockquote>
-      <p>
-        Policy {c.policy_id}, revision {c.policy_revision}; collection {c.collection_revision}.
-      </p>
-      <p>
-        Effective from {c.effective_from}
-        {c.effective_to ? ` until ${c.effective_to}` : ''}. Scope: {c.scope.kind}.
-      </p>
-      <p>
-        Passage SHA-256: <code>{c.content_hash}</code>
-      </p>
-      <h2>Approved source provenance</h2>
-      {c.sources.map((s) => (
-        <p key={`${s.path}:${s.anchor}`}>
-          {s.decision}: {s.path}#{s.anchor}
-          <br />
-          Git revision {s.revision}
-          <br />
-          SHA-256 {s.sha256}
+    <>
+      {header}
+      <main id="main-content" className="panel policy-evidence">
+        <span className="badge">
+          {record.historical
+            ? 'Historical policy evidence — do not use as current policy.'
+            : 'Published policy evidence'}
+        </span>
+        <h1 style={{ marginTop: 12 }}>{c.title}</h1>
+        <h2>{c.heading}</h2>
+        <blockquote>{c.passage}</blockquote>
+        <p className="small muted">
+          Policy {c.policy_id}, revision {c.policy_revision} · Collection {c.collection_revision}.
+          Effective from {c.effective_from}
+          {c.effective_to ? ` until ${c.effective_to}` : ''} · Scope: {c.scope.kind}.
         </p>
-      ))}
-    </main>
+        <details className="provenance-drawer">
+          <summary>Approved source provenance &amp; checksums</summary>
+          <p className="small" style={{ marginTop: 12 }}>
+            Passage SHA-256: <code>{c.content_hash}</code>
+          </p>
+          {c.sources.map((s) => (
+            <p className="small" key={`${s.path}:${s.anchor}`}>
+              <strong>{s.decision}</strong>: <code>{s.path}#{s.anchor}</code>
+              <br />
+              Git revision <code>{s.revision}</code>
+              <br />
+              SHA-256 <code>{s.sha256}</code>
+            </p>
+          ))}
+        </details>
+      </main>
+    </>
   );
 }

@@ -477,7 +477,10 @@ export class Catalog {
   async promotions() {
     const items = (
       await this.db
-        .query(`SELECT e.id,e.title,e.description,e.category,e.language,e.cover_image_url,e.promoted,e.sponsor_name,e.promotion_priority,e.version
+        .query(`SELECT e.id,e.title,e.description,e.category,e.language,e.cover_image_url,e.promoted,e.sponsor_name,e.promotion_priority,e.version,
+      (SELECT min(p.starts_at) FROM performances p WHERE p.event_id=e.id AND p.status='PUBLISHED' AND p.starts_at>clock_timestamp()) AS next_starts_at,
+      (SELECT min(ip.unit_price_minor) FROM inventory_pools ip JOIN performances p ON p.id=ip.performance_id WHERE p.event_id=e.id AND p.status='PUBLISHED' AND p.starts_at>clock_timestamp()) AS from_price_minor,
+      (SELECT p.venue_snapshot->>'city' FROM performances p WHERE p.event_id=e.id AND p.status='PUBLISHED' ORDER BY p.starts_at DESC LIMIT 1) AS city
       FROM events e WHERE e.promoted AND EXISTS(SELECT 1 FROM performances p WHERE p.event_id=e.id AND p.status='PUBLISHED' AND p.starts_at>clock_timestamp())
       ORDER BY e.promotion_priority DESC,e.created_at DESC,e.id DESC LIMIT 6`)
     ).rows;

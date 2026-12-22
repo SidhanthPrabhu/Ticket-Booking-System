@@ -27,9 +27,12 @@ test('keyboard verification resumes login and the exact hold on a narrow screen'
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_BUYER_PASSWORD!);
-    await page.getByRole('button', { name: 'Sign in →' }).press('Enter');
+    await page
+      .getByRole('dialog', { name: 'Sign in to TicketFlow' })
+      .getByRole('button', { name: 'Sign in', exact: true })
+      .press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Verify this request' });
-    const confirm = dialog.getByRole('button', { name: 'Complete test verification' });
+    const confirm = dialog.getByRole('button', { name: 'Complete verification' });
     await expect(confirm).toBeInViewport();
     await dialog.getByRole('button', { name: 'Close Verify this request' }).focus();
     await page.keyboard.press('Tab');
@@ -85,7 +88,7 @@ test('keyboard verification resumes login and the exact hold on a narrow screen'
     const retry = await retryRequest;
     expect(retry.headers()['idempotency-key']).toBe(initial.headers()['idempotency-key']);
     expect(retry.postDataJSON()).toEqual(initial.postDataJSON());
-    await expect(page.getByRole('heading', { name: /Open floor · 2 ticket/ })).toBeVisible();
+    await expect(page.getByText(/Open floor · 2 tickets/)).toBeVisible();
     expect((await db.query('SELECT count(*) AS n FROM payment_attempts')).rows[0].n).toBe(0);
     expect(await reconcile(db)).toEqual({ consistent: true, violations: [] });
   } finally {

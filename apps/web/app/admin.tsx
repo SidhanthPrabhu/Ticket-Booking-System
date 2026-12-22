@@ -1,4 +1,5 @@
 'use client';
+import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useState } from 'react';
 import { api, showTime, paise, rupees } from './api';
 import {
@@ -9,8 +10,13 @@ import {
   type MapView,
 } from '../../../packages/contracts/src';
 import { arcLayout } from '../../../packages/contracts/src/layout';
+import Dialog from './dialog';
 import SeatMap from './seat-map';
-import Forecast from './forecast';
+import { IconPlus, plural, statusLabel } from './ui';
+
+const Forecast = dynamic(() => import('./forecast'), {
+  loading: () => <p role="status">Loading sales forecasts…</p>,
+});
 type Draft = Configuration & { id: string; status: string; configuration_version: number };
 type DeskBooking = {
   id: string;
@@ -74,10 +80,12 @@ export default function Admin() {
   const [title, setTitle] = useState(''),
     [description, setDescription] = useState(''),
     [category, setCategory] = useState<keyof typeof categoryLabels>('CONCERT'),
-    [language, setLanguage] = useState('English');
+    [language, setLanguage] = useState('English'),
+    [coverImageUrl, setCoverImageUrl] = useState('');
   const [promoted, setPromoted] = useState(false),
     [sponsor, setSponsor] = useState(''),
     [priority, setPriority] = useState(0);
+  const [publishCandidate, setPublishCandidate] = useState<Draft | null>(null);
   const [venueId, setVenueId] = useState(''),
     [starts, setStarts] = useState(''),
     [duration, setDuration] = useState(120),
@@ -149,13 +157,30 @@ export default function Admin() {
     setDrafts(r.items);
   };
   useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get('view');
+    if (raw && ['events', 'bookings', 'venues', 'operations', 'forecast'].includes(raw)) {
+      setView(raw);
+    }
     void load().catch((e) => setError(e.message));
   }, []);
+  function switchView(nextView: string) {
+    setView(nextView);
+    setError('');
+    setNotice('');
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', 'admin');
+      if (nextView === 'events') url.searchParams.delete('view');
+      else url.searchParams.set('view', nextView);
+      window.history.replaceState(null, '', `/?${url.searchParams.toString()}`);
+    }
+  }
   function populateEvent(e?: EventSummary) {
     setTitle(e?.title || '');
     setDescription(e?.description || '');
     setCategory(e?.category || 'CONCERT');
     setLanguage(e?.language || 'English');
+    setCoverImageUrl(e?.cover_image_url || '');
     setPromoted(e?.promoted || false);
     setSponsor(e?.sponsor_name || '');
     setPriority(e?.promotion_priority || 0);
@@ -294,22 +319,28 @@ export default function Admin() {
         (d.sections.find((s) => s.allocation_mode === 'STANDING')?.unit_price_minor ?? 75000) / 100,
       ),
     );
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     document
       .getElementById('performance-builder')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      ?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   }
-  async function loadDesk(more = false) {
-    if (!eventId) {
+  async function loadDesk(
+    more = false,
+    overrides?: { eventId?: string; performanceId?: string },
+  ) {
+    const targetEventId = overrides?.eventId ?? eventId;
+    const targetPerformance = overrides?.performanceId ?? deskPerformance;
+    if (!targetEventId) {
       setRows([]);
       return;
     }
     const q = new URLSearchParams({ limit: '20' });
-    if (deskPerformance) q.set('performance_id', deskPerformance);
+    if (targetPerformance) q.set('performance_id', targetPerformance);
     if (deskStatus) q.set('status', deskStatus);
     if (deskQuery.trim()) q.set('q', deskQuery.trim());
     if (more && deskCursor) q.set('cursor', deskCursor);
     const r = await api<{ items: DeskBooking[]; summary: Summary; next_cursor: string | null }>(
-      `/admin/events/${eventId}/bookings?${q}`,
+      `/admin/events/${targetEventId}/bookings?${q}`,
     );
     setRows((old) => (more ? [...old, ...r.items] : r.items));
     setSummary(r.summary);
@@ -338,10 +369,10 @@ export default function Admin() {
     <section className="admin-studio">
       <div className="section-head">
         <div>
-          <p className="eyebrow">BACKSTAGE / EVENT DESK</p>
-          <h1>Bring the next moment to life.</h1>
+          <h1>Box office studio</h1>
         </div>
         <button
+          type="button"
           disabled={busy}
           onClick={() =>
             void task(async () => {
@@ -354,7 +385,7 @@ export default function Admin() {
             })
           }
         >
-          Reload lists & operations
+          Reload lists &amp; operations
         </button>
       </div>
       <div className="studio-tabs" role="group" aria-label="Admin workspace">
@@ -367,13 +398,10 @@ export default function Admin() {
         ].map(([id, label]) => (
           <button
             key={id}
+            type="button"
             aria-pressed={view === id}
             className={view === id ? 'active' : ''}
-            onClick={() => {
-              setView(id);
-              setError('');
-              setNotice('');
-            }}
+            onClick={() => switchView(id)}
           >
             {label}
           </button>
@@ -394,6 +422,7 @@ export default function Admin() {
           {eventPicker}
           {eventCursor && (
             <button
+              type="button"
               disabled={busy}
               onClick={() =>
                 void task(async () => {
@@ -413,26 +442,28 @@ export default function Admin() {
             </button>
           )}
           {view === 'events' && (
-            <button disabled={busy} onClick={() => void task(() => selectEvent(''))}>
-              ＋ New event
+            <button type="button" disabled={busy} onClick={() => void task(() => selectEvent(''))}>
+              <IconPlus />
+              New event
             </button>
           )}
         </div>
       )}
       {view === 'events' && (
         <>
-          <div className="admin-grid">
+          <div className={`admin-grid ${eventId ? '' : 'admin-grid-single'}`}>
             <form
               className="panel"
               onSubmit={(e) => {
                 e.preventDefault();
                 void task(async () => {
+                  const trimmedCover = coverImageUrl.trim();
                   const body = {
                     title,
                     description,
                     category,
                     language: language.trim() || null,
-                    ...(eventId ? { cover_image_url: currentEvent?.cover_image_url ?? null } : {}),
+                    cover_image_url: trimmedCover || null,
                   };
                   const result = await api<{ id: string }>(
                     eventId ? `/admin/events/${eventId}` : '/admin/events',
@@ -453,7 +484,6 @@ export default function Admin() {
                 });
               }}
             >
-              <p className="eyebrow">01 / THE EXPERIENCE</p>
               <h2>{eventId ? 'Event details' : 'Create an event'}</h2>
               <label>
                 Title
@@ -500,74 +530,91 @@ export default function Admin() {
                   onChange={(e) => setDescription(e.target.value)}
                 />
               </label>
+              <label>
+                Cover image URL (optional)
+                <input
+                  type="url"
+                  maxLength={2048}
+                  placeholder="https://…"
+                  value={coverImageUrl}
+                  onChange={(e) => setCoverImageUrl(e.target.value)}
+                />
+              </label>
+              {coverImageUrl.trim().startsWith('http') && (
+                <div className="cover-preview">
+                  <img src={coverImageUrl.trim()} alt="" referrerPolicy="no-referrer" />
+                  <span className="small muted">Cover image preview</span>
+                </div>
+              )}
               <button className="primary" disabled={busy}>
                 {eventId ? 'Save event details' : 'Create event'}
               </button>
             </form>
-            <form
-              className="panel promotion-panel"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void task(async () => {
-                  await api(`/admin/events/${eventId}/promotion`, {
-                    method: 'PUT',
-                    body: JSON.stringify({
-                      expected_version: currentEvent!.version,
-                      promoted,
-                      sponsor_name: promoted && sponsor.trim() ? sponsor.trim() : null,
-                      promotion_priority: priority,
-                    }),
+            {eventId && (
+              <form
+                className="panel"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void task(async () => {
+                    await api(`/admin/events/${eventId}/promotion`, {
+                      method: 'PUT',
+                      body: JSON.stringify({
+                        expected_version: currentEvent!.version,
+                        promoted,
+                        sponsor_name: promoted && sponsor.trim() ? sponsor.trim() : null,
+                        promotion_priority: priority,
+                      }),
+                    });
+                    const list = await load();
+                    populateEvent(list.find((e) => e.id === eventId));
+                    setNotice(
+                      'Promotion saved. Published upcoming shows appear in the homepage spotlight.',
+                    );
                   });
-                  const list = await load();
-                  populateEvent(list.find((e) => e.id === eventId));
-                  setNotice(
-                    'Promotion saved. Published upcoming shows appear in the homepage spotlight.',
-                  );
-                });
-              }}
-            >
-              <p className="eyebrow">PUT YOUR EVENT IN THE SPOTLIGHT</p>
-              <h2>A little extra attention.</h2>
-              <p>
-                Promote a published, upcoming event in the homepage banner. Sponsored events clearly
-                name the sponsor.
-              </p>
-              <label className="check-label">
-                <input
-                  type="checkbox"
-                  checked={promoted}
-                  onChange={(e) => setPromoted(e.target.checked)}
-                />
-                Feature this event
-              </label>
-              <label>
-                Sponsor name (optional)
-                <input
-                  disabled={!promoted}
-                  maxLength={120}
-                  placeholder="Leave empty for an editorial feature"
-                  value={sponsor}
-                  onChange={(e) => setSponsor(e.target.value)}
-                />
-              </label>
-              <label>
-                Banner priority
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  required
-                  value={priority}
-                  onChange={(e) => setPriority(Number(e.target.value))}
-                />
-              </label>
-              <p className="small muted">
-                Higher priority appears first. Up to six featured events are displayed.
-              </p>
-              <button className="primary" disabled={busy || !eventId}>
-                Save promotion
-              </button>
-            </form>
+                }}
+              >
+                <h2>Homepage spotlight</h2>
+                <p className="muted">
+                  Promote a published, upcoming show in the homepage spotlight. Sponsored shows
+                  clearly name the sponsor.
+                </p>
+                <label className="check-label">
+                  <input
+                    type="checkbox"
+                    checked={promoted}
+                    onChange={(e) => setPromoted(e.target.checked)}
+                  />
+                  Feature this event
+                </label>
+                <label>
+                  Sponsor name (optional)
+                  <input
+                    disabled={!promoted}
+                    maxLength={120}
+                    placeholder="Leave empty for an editorial feature"
+                    value={sponsor}
+                    onChange={(e) => setSponsor(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Banner priority
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    required
+                    value={priority}
+                    onChange={(e) => setPriority(Number(e.target.value))}
+                  />
+                </label>
+                <p className="small muted">
+                  Higher priority appears first. Up to six featured events are displayed.
+                </p>
+                <button className="primary" disabled={busy || !eventId}>
+                  Save promotion
+                </button>
+              </form>
+            )}
           </div>
           {eventId && (
             <>
@@ -579,7 +626,6 @@ export default function Admin() {
                   void task(savePerformance);
                 }}
               >
-                <p className="eyebrow">02 / THE PLACE & THE PLAN</p>
                 <div className="section-head">
                   <div>
                     <h2>{editingDraft ? 'Edit draft performance' : 'Add a performance'}</h2>
@@ -612,8 +658,8 @@ export default function Admin() {
                         ))}
                       </select>
                     </label>
-                    <button type="button" onClick={() => setView('venues')}>
-                      Browse or add venues ↗
+                    <button type="button" onClick={() => switchView('venues')}>
+                      Browse or add venues
                     </button>
                     <div className="form-row">
                       <label>
@@ -774,25 +820,12 @@ export default function Admin() {
                   {d.status === 'DRAFT' ? (
                     <div className="draft-actions">
                       <button disabled={busy} onClick={() => editDraft(d)}>
-                        Edit layout & schedule
+                        Edit layout &amp; schedule
                       </button>
                       <button
                         className="primary"
                         disabled={busy || editingDraft?.id === d.id}
-                        onClick={() =>
-                          void task(async () => {
-                            await api(`/admin/performances/${d.id}/publish`, {
-                              method: 'POST',
-                              body: JSON.stringify({
-                                expected_configuration_version: d.configuration_version,
-                              }),
-                            });
-                            await loadDrafts(eventId);
-                            setNotice(
-                              'Performance published. Schedule, prices and layout are frozen.',
-                            );
-                          })
-                        }
+                        onClick={() => setPublishCandidate(d)}
                       >
                         Publish performance
                       </button>
@@ -800,12 +833,12 @@ export default function Admin() {
                   ) : (
                     <button
                       onClick={() => {
-                        setView('bookings');
+                        switchView('bookings');
                         setDeskPerformance(d.id);
-                        setDeskLoaded(false);
+                        void task(() => loadDesk(false, { eventId, performanceId: d.id }));
                       }}
                     >
-                      View bookings →
+                      View bookings
                     </button>
                   )}
                 </article>
@@ -818,14 +851,15 @@ export default function Admin() {
         <div className="admin-grid">
           <section>
             <div className="section-head">
-              <h2>Find the right setting.</h2>
+              <h2>Venues</h2>
               <button
                 onClick={() => {
                   setEditingVenue(null);
                   setVenueForm(emptyVenue);
                 }}
               >
-                ＋ New venue
+                <IconPlus />
+                New venue
               </button>
             </div>
             <label>
@@ -911,7 +945,7 @@ export default function Admin() {
             )}
           </section>
           <form
-            className="panel venue-editor"
+            className="panel"
             onSubmit={(e) => {
               e.preventDefault();
               void task(async () => {
@@ -953,7 +987,6 @@ export default function Admin() {
               });
             }}
           >
-            <p className="eyebrow">VENUE DIRECTORY</p>
             <h2>{editingVenue ? 'Edit venue' : 'Add a venue'}</h2>
             {[
               ['name', 'Venue name', 160],
@@ -1000,7 +1033,7 @@ export default function Admin() {
       )}
       {view === 'bookings' && (
         <section>
-          <h2>Every reservation, in one place.</h2>
+          <h2>Booking desk</h2>
           <p className="muted">
             Buyer details below are the contact snapshot saved at checkout. Revenue is simulated.
           </p>
@@ -1098,10 +1131,12 @@ export default function Admin() {
                         <small>{b.booking_reference}</small>
                       </span>
                       <span>
-                        {b.quantity} ticket(s) · {rupees(b.total_minor)}
+                        {plural(b.quantity, 'ticket')} · {rupees(b.total_minor)}
                       </span>
-                      <span className={`badge status-${b.status.toLowerCase()}`}>{b.status}</span>
-                      <span>Buyer & tickets ＋</span>
+                      <span className={`badge status-${b.status.toLowerCase()}`}>
+                        {statusLabel(b.status)}
+                      </span>
+                      <span>Details</span>
                     </summary>
                     <div className="desk-detail">
                       <div>
@@ -1217,6 +1252,48 @@ export default function Admin() {
             </>
           )}
         </>
+      )}
+      {publishCandidate && (
+        <Dialog
+          title="Confirm performance publication"
+          onClose={() => setPublishCandidate(null)}
+        >
+          <p>
+            Publishing <strong>{publishCandidate.label}</strong> ({showTime(publishCandidate.starts_at)})
+            permanently freezes its schedule, ticket prices, and seating layout.
+          </p>
+          <p className="small muted">
+            {publishCandidate.sections
+              .map((s) => `${s.label}: ${s.capacity} at ${rupees(s.unit_price_minor)}`)
+              .join(' · ')}
+          </p>
+          <div className="dialog-actions">
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={() => {
+                const candidate = publishCandidate;
+                setPublishCandidate(null);
+                void task(async () => {
+                  await api(`/admin/performances/${candidate.id}/publish`, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                      expected_configuration_version: candidate.configuration_version,
+                    }),
+                  });
+                  await loadDrafts(eventId);
+                  setNotice('Performance published. Schedule, prices and layout are frozen.');
+                });
+              }}
+            >
+              Confirm &amp; publish
+            </button>
+            <button type="button" disabled={busy} onClick={() => setPublishCandidate(null)}>
+              Cancel
+            </button>
+          </div>
+        </Dialog>
       )}
     </section>
   );

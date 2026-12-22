@@ -71,8 +71,8 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page
-    .getByRole('dialog', { name: 'Welcome to TicketFlow' })
-    .getByRole('button', { name: 'Sign in →', exact: true })
+    .getByRole('dialog', { name: 'Sign in to TicketFlow' })
+    .getByRole('button', { name: 'Sign in', exact: true })
     .click();
   await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
 }
@@ -92,21 +92,21 @@ test('C-36 keyboard seat selection → contact checkout → worker confirmation 
   await seat.focus();
   await page.keyboard.press('Space');
   await expect(seat).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('□ Available', { exact: true })).toBeVisible();
-  await expect(page.getByText('▣ Selected', { exact: true })).toBeVisible();
+  await expect(page.getByText('Available', { exact: true })).toBeVisible();
+  await expect(page.getByText('Selected', { exact: true })).toBeVisible();
   await page.screenshot({ path: 'artifacts/m2-seat-map.png', fullPage: false });
   await page.getByRole('button', { name: 'Reserve tickets' }).click();
-  await expect(page.getByRole('heading', { name: /Front rows · 1 ticket/ })).toBeVisible();
+  await expect(page.getByText(/Front rows · 1 ticket/)).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: /Front rows · 1 ticket/ })).toBeVisible();
+  await expect(page.getByText(/Front rows · 1 ticket/)).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Review your reservation' })).toBeVisible();
   await page.getByLabel('Phone number', { exact: true }).fill('+14155552671');
   await page.getByRole('button', { name: 'Confirm contact & simulate payment' }).click();
   await expect(page).toHaveURL(/\/bookings\//);
-  await expect(page.getByRole('heading', { name: 'You have a place.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Booking confirmed.' })).toBeVisible();
   const reference = await page.getByRole('heading', { name: /^TF-/ }).textContent();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'You have a place.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Booking confirmed.' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /^TF-/ })).toHaveText(reference!);
   await page.screenshot({ path: 'artifacts/m2-confirmed-booking.png', fullPage: true });
 });
@@ -116,17 +116,17 @@ test('standing quantity reaches a persisted booking', async ({ page }) => {
   await page.getByRole('button', { name: /Standing · Open floor/ }).click();
   await page.getByLabel('Number of tickets').selectOption('3');
   await page.getByRole('button', { name: 'Reserve tickets' }).click();
-  await expect(page.getByRole('heading', { name: /Open floor · 3 ticket/ })).toBeVisible();
+  await expect(page.getByText(/Open floor · 3 tickets/)).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Review your reservation' })).toBeVisible();
   await page.getByLabel('Phone number', { exact: true }).fill('+14155552671');
   await page.getByRole('button', { name: 'Confirm contact & simulate payment' }).click();
-  await expect(page.getByRole('heading', { name: 'You have a place.' })).toBeVisible();
-  await expect(page.getByText('3 standing ticket(s)', { exact: false })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Booking confirmed.' })).toBeVisible();
+  await expect(page.getByText('3 standing tickets', { exact: false })).toBeVisible();
 });
 test('admin creates, edits and publishes a draft from the basic UI', async ({ page }) => {
   await signIn(page, 'admin@example.test', process.env.SEED_ADMIN_PASSWORD!);
   await page.getByRole('button', { name: 'Manage events' }).click();
-  await expect(page.getByRole('heading', { name: 'Bring the next moment to life.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Box office studio' })).toBeVisible();
   const title = `Browser review ${Date.now()}`;
   await page.getByLabel('Title', { exact: true }).fill(title);
   await page.getByLabel('Description', { exact: true }).fill('Fictional M2 browser fixture.');
@@ -141,6 +141,10 @@ test('admin creates, edits and publishes a draft from the basic UI', async ({ pa
   await page.getByRole('button', { name: 'Save layout & schedule' }).click();
   await expect(page.getByText('DRAFT · VERSION 2', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Publish performance' }).click();
+  await page
+    .getByRole('dialog', { name: 'Confirm performance publication' })
+    .getByRole('button', { name: 'Confirm & publish' })
+    .click();
   await expect(page.getByText('PUBLISHED · VERSION 2', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Publish performance' })).toHaveCount(0);
 });
@@ -158,11 +162,12 @@ test('logout then login renews the pre-login CSRF flow in the same page', async 
   await signIn(page, 'buyer@example.test', process.env.SEED_BUYER_PASSWORD!);
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Welcome to TicketFlow' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Sign in to TicketFlow' })).toBeVisible();
+  await page.getByLabel('Email', { exact: true }).fill('buyer@example.test');
   await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_BUYER_PASSWORD!);
   await page
-    .getByRole('dialog', { name: 'Welcome to TicketFlow' })
-    .getByRole('button', { name: 'Sign in →', exact: true })
+    .getByRole('dialog', { name: 'Sign in to TicketFlow' })
+    .getByRole('button', { name: 'Sign in', exact: true })
     .click();
   await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
 });
@@ -213,7 +218,7 @@ test('admin can inspect booking contacts, promote an event and open its sponsore
   await page.getByRole('button', { name: 'Reserve tickets' }).click();
   await page.getByLabel('Phone number', { exact: true }).fill('+14155552671');
   await page.getByRole('button', { name: 'Confirm contact & simulate payment' }).click();
-  await expect(page.getByRole('heading', { name: 'You have a place.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Booking confirmed.' })).toBeVisible();
   const reference = (await page.getByRole('heading', { name: /^TF-/ }).textContent())!;
   await page.goto('/');
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
@@ -241,7 +246,9 @@ test('admin can inspect booking contacts, promote an event and open its sponsore
     await expect(
       page.getByText('Sponsored · Example sponsor (demo)', { exact: true }),
     ).toBeVisible();
-    await page.getByRole('button', { name: `Explore ${fixtureTitle} ↗`, exact: true }).click();
+    await page
+      .getByRole('button', { name: `Get tickets for ${fixtureTitle}`, exact: true })
+      .click();
     await expect(page.getByRole('dialog', { name: 'Choose your spot' })).toBeVisible();
     await page.screenshot({ path: 'artifacts/event-studio-seating.png', fullPage: false });
     await page.keyboard.press('Escape');
@@ -294,6 +301,10 @@ test('admin adds a venue and configures flexible movie seating with an arc previ
   await expect(page.locator('.draft')).toContainText('Front rows: 9');
   await expect(page.locator('.draft')).toContainText('Main seating: 28');
   await page.getByRole('button', { name: 'Publish performance' }).click();
+  await page
+    .getByRole('dialog', { name: 'Confirm performance publication' })
+    .getByRole('button', { name: 'Confirm & publish' })
+    .click();
   await expect(page.locator('.draft')).toContainText('PUBLISHED');
   await page.getByRole('button', { name: 'Discover', exact: true }).click();
   await page.getByRole('button', { name: 'Movies', exact: true }).click();
