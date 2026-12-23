@@ -1,6 +1,6 @@
 # ADR-008: Hybrid RAG Policy Question Answering (`pgvector` + `tsvector` RRF)
 
-- **Status:** Accepted (Supersedes lexical-only v1 router)
+- **Status:** Accepted (Superseded in part by [ADR-011](011-hybrid-rag-pgvector-and-live-policy-indexing.md))
 - **Decision:** Store approved global platform rules plus section-chunked venue and event policies as immutable, SHA-256 hash-verified PostgreSQL collections (`policy_collections`, `policy_chunks`, `policy_active`) indexed with both English `tsvector` GIN and 768-dimensional `pgvector` HNSW cosine embeddings (`gemini-embedding-001` in production; deterministic local feature-hash embedder in offline CI). Serve buyer questions via single-query PostgreSQL Hybrid Search using Reciprocal Rank Fusion (RRF) with pre-ranking scope isolation (`GLOBAL`, `VENUE`, `EVENT`, `PERFORMANCE`), score-based relevance gating, and guarded Gemini Flash synthesis backed by a durable PostgreSQL daily call budget (`policy_synthesis_budgets`) and deterministic fallback to verified extracts.
 - **Rationale:** Eliminates hardcoded topic-regex routing, enables semantic matching over paraphrased questions and multi-venue/multi-event policies with zero cross-scope leakage, preserves strict citation grounding and safe abstention, and keeps hosted memory/cost at \$0/month on Render Free + Supabase Free.
 - **Consequences:** Local Docker and CI use `pgvector/pgvector:pg18`; policy updates require publishing a new immutable collection revision while older revisions remain readable as historical citations.
