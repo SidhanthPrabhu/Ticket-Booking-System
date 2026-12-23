@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 25
     services:
       postgres:
-        image: postgres:18-bookworm
+        image: pgvector/pgvector:pg18
         env:
           POSTGRES_USER: ticketflow
           POSTGRES_DB: ticketflow_test

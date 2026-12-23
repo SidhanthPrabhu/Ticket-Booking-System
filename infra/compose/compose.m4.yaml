@@ -13,7 +13,7 @@ x-runtime: &runtime
     NEXT_TELEMETRY_DISABLED: '1'
 services:
   perf-db:
-    image: postgres:18-bookworm
+    image: pgvector/pgvector:pg18
     cpus: 2
     mem_limit: 768m
     shm_size: 128m

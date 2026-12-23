@@ -1,60 +1,133 @@
-import { focusPolicyEvidence, policyTopics } from '../apps/api/src/policy-evidence';
+import { selectRankedEvidence, type ScoredPolicyCandidate } from '../apps/api/src/policy-evidence';
+import { chunkPolicyMarkdown } from '../apps/api/src/policy-chunker';
+import {
+  EMBEDDING_DIMENSION,
+  LocalFeatureEmbedder,
+  toPgVector,
+} from '../apps/api/src/policy-embeddings';
 import type { PolicyCitation } from '../packages/contracts/src/policy';
-const evidence = (ids: string[]) => ids.map((policy_id) => ({ policy_id }) as PolicyCitation);
-test('ticket-count reasoning does not pull unrelated hold timing or contact rules', () => {
-  const focused = focusPolicyEvidence(
-    'Three confirmed tickets and three tickets in one live hold: can the account buy a seventh?',
-    evidence(['ticket-limit', 'hold-deadline', 'checkout-contact']),
-  );
-  expect(focused.selected.map((c) => c.policy_id)).toEqual(['ticket-limit']);
-  expect(focused.missing).toEqual([]);
-});
-test('uncertain checkout retains both outcome recovery and attempt restrictions', () => {
-  const focused = focusPolicyEvidence(
-    'Does an unknown payment timeout permit another attempt?',
-    evidence(['failed-payment', 'payment-attempt', 'pricing']),
-  );
-  expect(focused.selected.map((c) => c.policy_id)).toEqual(['failed-payment', 'payment-attempt']);
-  expect(focused.missing).toEqual([]);
-});
-test('unknown venue service is not inferred from lexical overlap', () => {
-  expect(
-    focusPolicyEvidence(
-      'Are umbrellas permitted inside?',
-      evidence(['checkout-contact', 'hold-release']),
-    ).selected,
-  ).toEqual([]);
-});
-test('identified compound question cannot drop a missing rule', () => {
-  const focused = focusPolicyEvidence(
-    'Does an unknown payment timeout permit another attempt?',
-    evidence(['failed-payment']),
-  );
-  expect(focused.missing).toContain('payment-attempt');
-});
-test('historical contact recovery and deadline equality route to approved topics', () => {
-  expect(policyTopics('Can older bookings with a null phone complete recovery?')).toContain(
-    'checkout-contact',
-  );
-  expect(policyTopics('Is confirmation at exactly expiry eligible?')).toEqual(['hold-deadline']);
-});
 
-test('booking/payment state question does not require unrelated timing evidence', () => {
-  const focused = focusPolicyEvidence(
-    'Can booking expiry occur before the simulated payment result is resolved?',
-    evidence(['pending-status']),
-  );
-  expect(focused.selected.map((c) => c.policy_id)).toEqual(['pending-status']);
-  expect(focused.missing).toEqual([]);
-});
+function makeCandidate(
+  chunkId: string,
+  policyId: string,
+  rrfScore: number,
+  cosineSimilarity: number | null,
+  lexicalScore: number | null,
+  passage = 'Approved policy passage text.',
+  relatedIds: string[] = [],
+): ScoredPolicyCandidate {
+  return {
+    citation: {
+      chunk_id: chunkId,
+      policy_id: policyId,
+      policy_revision: 1,
+      collection_revision: 'ticketflow-v2',
+      title: policyId,
+      heading: 'Rule',
+      passage,
+      content_hash: '0'.repeat(64),
+      effective_from: '2026-10-25T00:00:00.000Z',
+      effective_to: null,
+      scope: { kind: 'GLOBAL', id: null },
+      sources: [],
+      url: `/policies/ticketflow-v2/${chunkId}`,
+    } as PolicyCitation,
+    relatedIds,
+    rrfScore,
+    cosineSimilarity,
+    lexicalScore,
+  };
+}
 
-test('contact formatting versus identity credentials select distinct authoritative rules', () => {
-  expect(policyTopics('Is a phone field SMS-verified?')).toEqual(['checkout-contact']);
-  expect(policyTopics('Are phone numbers possession credentials?')).toEqual(['identity']);
-});
-test('publication and cumulative-purchase vocabulary are recognized without incidental matches', () => {
-  expect(policyTopics('What configuration is frozen at publication?')).toEqual(['published-terms']);
-  expect(policyTopics('Do repeated purchases count toward the cumulative six tickets?')).toEqual([
-    'ticket-limit',
+function cosine(a: number[], b: number[]): number {
+  let dot = 0;
+  for (let i = 0; i < a.length; i++) dot += a[i] * b[i];
+  return dot;
+}
+
+test('selectRankedEvidence prunes weak trailing noise relative to top hybrid RRF hit', () => {
+  const result = selectRankedEvidence([
+    makeCandidate('ticket-limit.r1.rule', 'ticket-limit', 0.038, 0.52, 0.25),
+    makeCandidate('hold-deadline.r1.rule', 'hold-deadline', 0.015, 0.14, 0.02),
+    makeCandidate('checkout-contact.r1.rule', 'checkout-contact', 0.011, 0.08, 0.01),
   ]);
+  expect(result.selected.map((c) => c.policy_id)).toEqual(['ticket-limit']);
+  expect(result.rejectedCount).toBe(2);
+});
+
+test('selectRankedEvidence abstains when top candidate falls below semantic and lexical floors', () => {
+  const result = selectRankedEvidence([
+    makeCandidate('hold-release.r1.rule', 'hold-release', 0.016, 0.09, 0.01),
+  ]);
+  expect(result.selected).toEqual([]);
+  expect(result.rejectedCount).toBe(1);
+});
+
+test('selectRankedEvidence retains strong multi-chunk evidence and resolves related prerequisites', () => {
+  const result = selectRankedEvidence([
+    makeCandidate('failed-payment.r1.rule', 'failed-payment', 0.036, 0.48, 0.2, 'Failed payment.', [
+      'payment-attempt.r1.rule',
+    ]),
+    makeCandidate('payment-attempt.r1.rule', 'payment-attempt', 0.031, 0.41, 0.18, 'One attempt.'),
+    makeCandidate('pricing.r1.rule', 'pricing', 0.01, 0.05, 0.01, 'Pricing.'),
+  ]);
+  expect(result.selected.map((c) => c.policy_id)).toEqual(['failed-payment', 'payment-attempt']);
+});
+
+test('selectRankedEvidence enforces UTF-8 evidence byte budget without truncating passages', () => {
+  const big = 'A'.repeat(2000);
+  const result = selectRankedEvidence(
+    [
+      makeCandidate('a.r1.rule', 'a', 0.04, 0.6, 0.3, big),
+      makeCandidate('b.r1.rule', 'b', 0.039, 0.58, 0.28, big),
+    ],
+    { maxBytes: 3000 },
+  );
+  expect(result.selected.map((c) => c.policy_id)).toEqual(['a']);
+});
+
+test('chunkPolicyMarkdown splits sections, overlaps long rules, and builds contextual headers', () => {
+  const md = `# Demo Venue
+
+## Bags and Cloakroom
+Small bags are allowed. Backpacks must be checked at the foyer cloakroom.
+
+## Long Section
+First sentence explains entry doors. Second sentence explains late seating rules. Third sentence explains intermission holds. Fourth sentence explains standing zones.`;
+
+  const chunks = chunkPolicyMarkdown(md, {
+    policyId: 'venue-demo',
+    revision: 1,
+    title: 'Demo Venue Policies',
+    scopeLabel: 'VENUE:Demo Venue',
+    maxBytes: 110,
+    overlapSentences: 1,
+  });
+
+  expect(chunks.length).toBeGreaterThanOrEqual(3);
+  expect(chunks[0].heading).toBe('Bags and Cloakroom');
+  expect(chunks[0].contextualText).toContain(
+    '[Scope: VENUE:Demo Venue | Policy: Demo Venue Policies | Section: Bags and Cloakroom]',
+  );
+  expect(chunks[0].sha256).toMatch(/^[0-9a-f]{64}$/);
+  // Sentence overlap ensures continuity across split chunks of Long Section.
+  const longChunks = chunks.filter((c) => c.heading === 'Long Section');
+  expect(longChunks.length).toBeGreaterThan(1);
+  expect(longChunks[1].text).toContain('Second sentence');
+});
+
+test('LocalFeatureEmbedder produces unit-length 768-dim vectors with semantic alignment', async () => {
+  const embedder = new LocalFeatureEmbedder();
+  const docBags = await embedder.embedDocument(
+    'Small purses are allowed; backpacks and luggage must be checked at the cloakroom.',
+  );
+  const docParking = await embedder.embedDocument(
+    'Underground garage parking costs INR 100 with EV charging near Lift Core A.',
+  );
+  const queryBags = await embedder.embedQuery('Can I bring a rucksack or carry tote inside?');
+
+  expect(docBags).toHaveLength(EMBEDDING_DIMENSION);
+  expect(cosine(docBags, docBags)).toBeCloseTo(1, 5);
+  expect(cosine(queryBags, docBags)).toBeGreaterThan(cosine(queryBags, docParking));
+  expect(toPgVector(docBags).startsWith('[')).toBe(true);
 });

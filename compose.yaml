@@ -6,7 +6,7 @@ x-app: &app
   init: true
 services:
   db:
-    image: postgres:18-bookworm
+    image: pgvector/pgvector:pg18
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}

@@ -12,6 +12,11 @@ export class PolicyController {
     @Inject(PolicyRepository) private repository: PolicyRepository,
   ) {}
 
+  @Get('scopes')
+  scopes() {
+    return this.repository.listScopes();
+  }
+
   @Post('questions')
   @HttpCode(200)
   async question(@Req() req: Request, @Body() body: unknown) {

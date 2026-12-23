@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Database } from '../../apps/api/src/db';
 import { Catalog } from '../../apps/api/src/catalog';
 import { arcLayout } from '../../packages/contracts/src/layout';
+import { publishPolicies } from './policies';
 
 type TmdbMovie = {
   id: number;
@@ -695,6 +696,17 @@ export async function syncLiveCatalog(db: Database) {
   console.log(
     `Live catalog sync complete: ${created} added, ${updatedImages} artwork images attached, ${skipped} already up to date.`,
   );
+
+  try {
+    const published = await publishPolicies(db, 'hybrid');
+    console.log(
+      `Hybrid RAG policy index synced: revision=${published.revision}, chunks=${published.chunks}, model=${published.embedding_model}.`,
+    );
+  } catch (err) {
+    console.warn(
+      `Hybrid RAG policy index sync skipped: ${err instanceof Error ? err.message : 'unknown error'}`,
+    );
+  }
 }
 
 if (require.main === module) {

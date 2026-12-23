@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { Database } from '../apps/api/src/db';
 import { cookies } from '../apps/api/src/identity';
 import { policyBoundary } from '../apps/api/src/policy';
-import { policyTopics } from '../apps/api/src/policy-evidence';
+import { LocalFeatureEmbedder } from '../apps/api/src/policy-embeddings';
 import { RedisExperiments } from '../apps/api/src/redis-experiments';
 import { RequestBudgets, signProxyClientIp } from '../apps/api/src/request-budgets';
 import { verifyTurnstile } from '../apps/api/src/turnstile';
@@ -569,7 +569,8 @@ test('PostgreSQL RLS is enabled with default-deny on all application tables, Uni
   // Pathological 1,000-character strings must not trigger catastrophic backtracking.
   const pathological = 'create hold '.repeat(83).slice(0, 1000);
   const started = performance.now();
+  const embedder = new LocalFeatureEmbedder();
   policyBoundary(pathological);
-  policyTopics(pathological);
+  await embedder.embedQuery(pathological);
   expect(performance.now() - started).toBeLessThan(50);
 });

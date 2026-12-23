@@ -35,7 +35,9 @@ services:
       - key: STRUCTURED_LOGS
         value: 'true'
       - key: POLICY_SYNTHESIS
-        value: 'off'
+        value: auto
+      - key: POLICY_SYNTHESIS_DAILY_LIMIT
+        value: '500'
       - key: DATABASE_URL
         sync: false
       - key: APP_ORIGIN

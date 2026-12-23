@@ -30,6 +30,17 @@ export interface PolicyCitation {
   sources: { path: string; anchor: string; revision: string; sha256: string; decision: string }[];
   url: string;
 }
+export interface PolicyScopeOption {
+  kind: 'VENUE' | 'EVENT' | 'PERFORMANCE';
+  id: string;
+  label: string;
+  chunk_count: number;
+}
+export interface PolicyRetrievalInfo {
+  strategy: 'hybrid-rrf' | 'lexical' | 'vector';
+  embedding_model: string | null;
+  candidates_considered: number;
+}
 export interface PolicyAnswer {
   outcome: 'ANSWER' | 'ABSTAIN' | 'CLARIFY' | 'UNAVAILABLE';
   mode: 'EXTRACTIVE' | 'SYNTHESIZED';
@@ -39,4 +50,5 @@ export interface PolicyAnswer {
   claims: { text: string; citation_ids: string[] }[];
   citations: PolicyCitation[];
   navigation: { label: string; url: string }[];
+  retrieval?: PolicyRetrievalInfo;
 }

@@ -29,10 +29,18 @@ Benchmarked opt-in Redis 7 catalog caching and Lua sliding-window rate limiting 
 - **Shared Redis limiter:** Documented **38/600** fail-open admissions during induced Redis outage bursts.
 - **Decision:** Keep Redis **off by default**; PostgreSQL remains the sole authoritative store for inventory, deadlines, sessions, and request budgets.
 
-## 4. Policy Retrieval & Grounded Synthesis
+## 4. Hybrid RAG Policy Retrieval & Grounded Synthesis
 
-- **Deterministic retrieval (`scripts/policy/evaluate.ts`):** Evaluated across a 120-case synthetic dataset ([`tests/fixtures/m6/evaluation.json`](../tests/fixtures/m6/evaluation.json)) covering exact citations, scoped queries, private-data/prompt-injection boundaries, and safe abstentions.
-- **Guarded synthesis (`scripts/policy/evaluate-gemini.ts`):** Opt-in `POLICY_SYNTHESIS=gemini` (`gemini-3.6-flash`, V8 prompt/fixture in [`tests/fixtures/m6/gemini-v8-evaluation.json`](../tests/fixtures/m6/gemini-v8-evaluation.json)) enforces strict JSON schema validation, chunk-ID allowlisting, byte/token caps, and deterministic fallback to verified source extracts on any provider/quota/validation failure. Default production mode remains `POLICY_SYNTHESIS=off` (extractive-only).
+Evaluated across a 45-case multi-scope benchmark ([`tests/fixtures/m6/hybrid-evaluation.json`](../tests/fixtures/m6/hybrid-evaluation.json), `npm run policy:evaluate`, artifact in [`artifacts/m6/hybrid-ablation.json`](../artifacts/m6/hybrid-ablation.json)) over **53 SHA-256 hash-verified chunks** spanning global platform rules, 3 venues, and 3 events in PostgreSQL 18 + `pgvector` HNSW:
+
+| Retrieval Mode | Recall@5 | MRR@5 | nDCG@5 | Top-1 Accuracy | Cross-Scope Leaks | p50 / p95 SQL |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Lexical (`tsvector` GIN)** | 100.0% | 0.8366 | 0.8779 | 72.2% | 0 | 6.21 ms / 10.55 ms |
+| **Vector (`pgvector` HNSW)** | 97.2% | 0.8704 | 0.8959 | 80.6% | 0 | 5.97 ms / 8.45 ms |
+| **Hybrid RRF (`tsvector` + `pgvector`)** | **100.0%** | **0.8981** | **0.9239** | **83.3%** | **0** | **6.18 ms / 7.92 ms** |
+
+- **Score-gated abstention:** **9/9 (100.0%)** out-of-scope, prompt-injection, private-data, live-availability, and action-request queries abstain cleanly with zero hardcoded topic regexes.
+- **Guarded synthesis:** `POLICY_SYNTHESIS=auto` (Gemini Flash + `gemini-embedding-001` via REST when `GEMINI_API_KEY` is configured) enforces durable PostgreSQL daily call budgets (`policy_synthesis_budgets`), strict JSON schema validation, dynamic chunk-ID enum allowlisting across `GLOBAL`/`VENUE`/`EVENT` scopes, and deterministic fallback to verified source extracts on any provider/quota/validation failure.
 
 ## 5. Seven-Day Ticket-Sales Forecasting
 

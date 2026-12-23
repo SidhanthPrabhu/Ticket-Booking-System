@@ -324,10 +324,7 @@ export default function Admin() {
       .getElementById('performance-builder')
       ?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   }
-  async function loadDesk(
-    more = false,
-    overrides?: { eventId?: string; performanceId?: string },
-  ) {
+  async function loadDesk(more = false, overrides?: { eventId?: string; performanceId?: string }) {
     const targetEventId = overrides?.eventId ?? eventId;
     const targetPerformance = overrides?.performanceId ?? deskPerformance;
     if (!targetEventId) {
@@ -1254,13 +1251,11 @@ export default function Admin() {
         </>
       )}
       {publishCandidate && (
-        <Dialog
-          title="Confirm performance publication"
-          onClose={() => setPublishCandidate(null)}
-        >
+        <Dialog title="Confirm performance publication" onClose={() => setPublishCandidate(null)}>
           <p>
-            Publishing <strong>{publishCandidate.label}</strong> ({showTime(publishCandidate.starts_at)})
-            permanently freezes its schedule, ticket prices, and seating layout.
+            Publishing <strong>{publishCandidate.label}</strong> (
+            {showTime(publishCandidate.starts_at)}) permanently freezes its schedule, ticket prices,
+            and seating layout.
           </p>
           <p className="small muted">
             {publishCandidate.sections

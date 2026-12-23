@@ -86,7 +86,10 @@ export default async function PolicyPassage({
           </p>
           {c.sources.map((s) => (
             <p className="small" key={`${s.path}:${s.anchor}`}>
-              <strong>{s.decision}</strong>: <code>{s.path}#{s.anchor}</code>
+              <strong>{s.decision}</strong>:{' '}
+              <code>
+                {s.path}#{s.anchor}
+              </code>
               <br />
               Git revision <code>{s.revision}</code>
               <br />

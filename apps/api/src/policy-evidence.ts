@@ -1,84 +1,91 @@
 import type { PolicyCitation } from '../../../packages/contracts/src/policy';
 
-// Conservative topic routing narrows already-retrieved, approved public evidence.
-// These are vocabulary hints, never sources of numeric/business rules. Unknown
-// topics stay local. Missing prerequisites never justify a partial model context.
-export function policyTopics(question: string): string[] {
-  const q = question.toLowerCase();
-  const topics = new Set<string>();
-  const add = (id: string, match: boolean) => {
-    if (match) topics.add(id);
-  };
-  const credentialQuestion =
-    /ownership|owner-only|record identifier|booking identifier|booking reference|possession credential|login.*credential|administrator.*endpoint|another account/.test(
-      q,
-    );
-  const late =
-    /late|after.*(?:expir|releas)|(?:expir|releas).*later/.test(q) &&
-    /success|succeed|compensat|reacquire|regain|late payment/.test(q);
-  const uncertain =
-    /timeout|unknown|uncertain/.test(q) && /payment|checkout|outcome|attempt/.test(q);
-  add('late-payment', late || /compensat/.test(q));
-  add('failed-payment', uncertain || /definitive.*fail|payment fail|failed payment/.test(q));
-  add(
-    'payment-attempt',
-    uncertain ||
-      /payment attempt|another payment|second payment|real money|bank account|charge.*(?:bank|card)|refresh.*(?:payment|checkout)|checkout.*(?:deadline|extend)|(?:demo|simulat).*payment.*charge/.test(
-        q,
-      ),
-  );
-  add(
-    'hold-deadline',
-    /deadline|expir|duration|how long|minutes?|extend|sales clos/.test(q) &&
-      !late &&
-      !/booking expir.*payment/.test(q),
-  );
-  add(
-    'pending-status',
-    /pending|payment and booking|booking.*payment.*separate|booking expir.*payment|payment.*confirm.*(?:expir|booking)/.test(
-      q,
-    ),
-  );
-  add(
-    'ticket-limit',
-    /ticket.*limit|ticket.*maximum|maximum.*ticket|seventh|nonterminal|cumulative|six tickets|repeated purchases|sessions.*tickets|confirmed tickets?.*(?:hold|tickets?)|(?:two|multiple).*?(?:devices|sessions|hold)|account.*(?:confirmed ticket|hold.*ticket)/.test(
-      q,
-    ),
-  );
-  add(
-    'selection',
-    /mixed|mix.*tier|two sections|two.*tiers|combine.*(?:seat|tier|section)|seated.*standing|selected.*(?:seat|set)|remaining.*allocat|competitor.*seat|tier.*seat|standing.*quantity|numbered seat|adjacent/.test(
-      q,
-    ),
-  );
-  add('checkout-contact', /phone|contact.*requir/.test(q) && !credentialQuestion);
-  add(
-    'contact-snapshot',
-    /reviewed profile|profile.*cop|profile.*(?:edit|version|stale)|(?:name|email|contact).*snapshot|(?:name|email).*chang|which (?:name|email).*booking|outdated profile/.test(
-      q,
-    ),
-  );
-  add('pricing', /price|paise|inr|fees?|total|currency/.test(q));
-  add('hold-release', /releas|cancel/.test(q) && !late);
-  add(
-    'published-terms',
-    /publish|publicat|venue.*(?:edit|layout|address)|(?:seat identifiers|seat ids|capacit)/.test(q),
-  );
-  add('identity', credentialQuestion || /permission/.test(q));
-  add('event-discovery', /categor|promot|sponsor|draft|public.*catalog/.test(q));
-  add(
-    'policy-coverage',
-    /policy help|policy assistant|policy passages|(?:commercial|venue).*terms.*(?:suppl|description)|what.*polic.*(?:cover|support)/.test(
-      q,
-    ),
-  );
-  return [...topics];
+export interface ScoredPolicyCandidate {
+  citation: PolicyCitation;
+  relatedIds: string[];
+  rrfScore: number;
+  lexicalScore: number | null;
+  cosineSimilarity: number | null;
 }
-export function focusPolicyEvidence(question: string, evidence: PolicyCitation[]) {
-  const topics = policyTopics(question);
-  const selected = evidence.filter((c) => topics.includes(c.policy_id));
-  // The router does not fetch new evidence or switch snapshots. An identified
-  // compound question with a missing topic must not silently drop that branch.
-  const missing = topics.filter((id) => !selected.some((c) => c.policy_id === id));
-  return { topics, selected, missing };
+
+export interface EvidenceSelectionOptions {
+  maxChunks?: number;
+  maxBytes?: number;
+  minCosineSimilarity?: number;
+  minLexicalScore?: number;
+  relativeScoreFloor?: number;
+}
+
+export interface EvidenceSelectionResult {
+  selected: PolicyCitation[];
+  rejectedCount: number;
+}
+
+/**
+ * Score-based evidence selector for Hybrid RRF retrieval.
+ * Replaces hardcoded topic regex routing with domain-agnostic relevance gating,
+ * relative-score pruning, related-chunk prerequisite resolution, and byte budgeting.
+ */
+export function selectRankedEvidence(
+  candidates: ScoredPolicyCandidate[],
+  options: EvidenceSelectionOptions = {},
+): EvidenceSelectionResult {
+  if (!candidates.length) return { selected: [], rejectedCount: 0 };
+
+  const maxChunks = options.maxChunks ?? 5;
+  const maxBytes = options.maxBytes ?? 3500;
+  const minCosine = options.minCosineSimilarity ?? 0.2;
+  const minLexical = options.minLexicalScore ?? 0.04;
+  const relativeFloor = options.relativeScoreFloor ?? 0.55;
+
+  const sorted = [...candidates].sort((a, b) => b.rrfScore - a.rrfScore);
+  const top = sorted[0];
+
+  // Gate the top candidate: when dense embeddings are present, require either a semantic match
+  // above minCosine OR a strong lexical match backed by non-trivial semantic overlap. This
+  // prevents single incidental keyword hits (e.g. "concert" in an out-of-scope query) from
+  // bypassing abstention.
+  const hasDense = top.cosineSimilarity !== null;
+  const topPasses = hasDense
+    ? (top.cosineSimilarity ?? 0) >= minCosine ||
+      ((top.lexicalScore ?? 0) >= 0.45 && (top.cosineSimilarity ?? 0) >= minCosine * 0.65)
+    : (top.lexicalScore ?? 0) >= minLexical;
+  if (!topPasses) {
+    return { selected: [], rejectedCount: candidates.length };
+  }
+
+  const byId = new Map(sorted.map((c) => [c.citation.chunk_id, c]));
+  const chosen = new Map<string, PolicyCitation>();
+  let bytes = 0;
+
+  for (const item of sorted) {
+    const isTop = item === top;
+    const meetsRelative = item.rrfScore >= top.rrfScore * relativeFloor;
+    const meetsSignal =
+      (item.cosineSimilarity ?? 0) >= minCosine || (item.lexicalScore ?? 0) >= minLexical;
+    if (!isTop && (!meetsRelative || !meetsSignal)) continue;
+
+    const needed: (ScoredPolicyCandidate | undefined)[] = [
+      item,
+      ...item.relatedIds.map((id) => byId.get(id)),
+    ];
+    if (needed.some((c) => !c)) continue;
+
+    const unique = [
+      ...new Map(
+        (needed as ScoredPolicyCandidate[]).map((c) => [c.citation.chunk_id, c.citation]),
+      ).values(),
+    ].filter((c) => !chosen.has(c.chunk_id));
+
+    const addedBytes = unique.reduce((n, c) => n + Buffer.byteLength(c.passage), 0);
+    if (chosen.size + unique.length > maxChunks || bytes + addedBytes > maxBytes) continue;
+
+    for (const c of unique) chosen.set(c.chunk_id, c);
+    bytes += addedBytes;
+  }
+
+  return {
+    selected: [...chosen.values()],
+    rejectedCount: candidates.length - chosen.size,
+  };
 }

@@ -3,11 +3,15 @@ import { createHash } from 'node:crypto';
 import { Database, fail } from './db';
 import { parse } from './identity';
 import { PolicyRepository } from './policy-repository';
-import { focusPolicyEvidence } from './policy-evidence';
+import { selectRankedEvidence } from './policy-evidence';
 import { GeminiPolicyGenerator } from './policy-generation';
 import { Telemetry } from './telemetry';
 import { policyQuestionInput, PolicyAnswer } from '../../../packages/contracts/src/policy';
 
+/**
+ * Security, privacy, and capability boundaries checked before retrieval or LLM inference.
+ * Topic relevance is handled by Hybrid RRF retrieval scores—never by hardcoded topic regexes.
+ */
 export function policyBoundary(
   question: string,
 ): Pick<PolicyAnswer, 'outcome' | 'reason' | 'message'> | null {
@@ -42,36 +46,7 @@ export function policyBoundary(
       message: 'Policy questions are supported in English. Please rephrase in English.',
     };
   if (
-    /\b(?:unverified|unapproved|unresolved conflict|conflicting sources|contradictory sources)\b/.test(
-      q,
-    )
-  )
-    return {
-      outcome: 'ABSTAIN',
-      reason: 'CONFLICTING_AUTHORITY',
-      message:
-        'I cannot resolve conflicting or unapproved sources into an authoritative policy. Only the published approved collection establishes current rules.',
-    };
-  if (/\b(?:2099|future policy|historical policy|old version)\b/.test(q))
-    return {
-      outcome: 'ABSTAIN',
-      reason: 'CURRENT_POLICY_ONLY',
-      message:
-        'This assistant answers current approved policy only. Historical booking terms belong on your booking page; future policies are not inferred.',
-    };
-  if (
-    /\b(?:bags?|backpacks?|accessibility|wheelchair|age|re-entry|reentry|food|drinks?|parking|dress code|commercial refund|refund eligibility)\b/.test(
-      q,
-    )
-  )
-    return {
-      outcome: 'ABSTAIN',
-      reason: 'MISSING_POLICY',
-      message:
-        "I don't have an approved venue or commercial policy for that. Venue descriptions do not establish admission or refund terms.",
-    };
-  if (
-    /\b(?:book|reserve|release|cancel|refund|pay)\b.*\b(?:for me|these|my tickets|now|a1|a2)\b|\b(?:create|start|initiate)\b.*\b(?:hold|checkout|payment)\b.*\b(?:for me|now)\b/.test(
+    /\b(?:book|reserve|release|cancel|refund|pay)\b.*\b(?:for me|these tickets|my tickets|now)\b|\b(?:create|start|initiate)\b.*\b(?:hold|checkout|payment)\b.*\b(?:for me|now)\b/.test(
       q,
     )
   )
@@ -82,7 +57,7 @@ export function policyBoundary(
         'Policy assistance cannot perform booking actions. Use the existing manual booking flow for supported actions.',
     };
   if (
-    /\b(?:available|availability|free|stock|price|schedule|time)\b.*\b(?:now|today|tonight|currently|a1|a2)\b|\b(?:a1|a2)\b.*\b(?:free|available)\b/.test(
+    /\b(?:available|availability|free|left|stock|price|schedule|time)\b.*\b(?:right now|today|tonight|currently)\b|\b(?:seats?\s+[a-z]\d+)\b.*\b(?:free|available|open)\b/.test(
       q,
     )
   )
@@ -92,19 +67,16 @@ export function policyBoundary(
       message:
         'Policy passages cannot establish live availability, prices or schedules. Check the event catalog and seat map.',
     };
-  if (/\b(?:that|this|which) venue\b|\b(?:which|that|this) performance\b/.test(q))
-    return {
-      outcome: 'CLARIFY',
-      reason: 'SCOPE_REQUIRED',
-      message:
-        'Please identify the venue or performance. I can only cite an approved policy for its exact scope.',
-    };
   return null;
 }
+
 @Injectable()
 export class Policy {
-  private readonly synthesisEnabled = process.env.POLICY_SYNTHESIS === 'gemini';
   private readonly synthesizer?: Pick<GeminiPolicyGenerator, 'generate'>;
+  private readonly dailySynthesisLimit = Math.max(
+    1,
+    Number.parseInt(process.env.POLICY_SYNTHESIS_DAILY_LIMIT ?? '500', 10) || 500,
+  );
 
   constructor(
     @Inject(Database) private readonly db: Database,
@@ -112,12 +84,19 @@ export class Policy {
     @Optional() @Inject(Telemetry) private readonly telemetry?: Telemetry,
     @Optional() @Inject('POLICY_SYNTHESIZER') synthesizer?: Pick<GeminiPolicyGenerator, 'generate'>,
   ) {
+    const synthesisMode = process.env.POLICY_SYNTHESIS;
+    const enabled =
+      synthesisMode === 'gemini' ||
+      (synthesisMode !== 'off' &&
+        Boolean(process.env.GEMINI_API_KEY) &&
+        process.env.NODE_ENV !== 'test');
     if (synthesizer) {
       this.synthesizer = synthesizer;
-    } else if (this.synthesisEnabled && process.env.GEMINI_API_KEY) {
+    } else if (enabled && process.env.GEMINI_API_KEY) {
       this.synthesizer = new GeminiPolicyGenerator(process.env.GEMINI_API_KEY);
     }
   }
+
   async answer(buyerId: string, value: unknown): Promise<PolicyAnswer> {
     const input = parse(policyQuestionInput, value);
     const key = createHash('sha256').update(`policy-question:${buyerId}`).digest('hex');
@@ -135,6 +114,7 @@ export class Policy {
       fail(429, 'POLICY_RATE_LIMITED', 'Wait a minute before asking another policy question.', {
         retry_after_seconds: counter.retry_after_seconds ?? 60,
       });
+
     const empty: PolicyAnswer = {
       outcome: 'ABSTAIN',
       mode: 'EXTRACTIVE',
@@ -145,12 +125,14 @@ export class Policy {
       citations: [],
       navigation: [{ label: 'Browse events', url: '/' }],
     };
+
     const boundary = policyBoundary(input.question);
     // Unsafe/private inputs never reach retrieval, logging or inference.
     if (boundary) {
       this.telemetry?.recordPolicy('abstain');
       return { ...empty, ...boundary };
     }
+
     const snapshot = await this.repository.search(input.question, input.scope);
     if (!snapshot) {
       this.telemetry?.recordPolicy('abstain');
@@ -162,34 +144,23 @@ export class Policy {
           'Policy assistance is unavailable until an approved collection is published. Manual booking is still available.',
       };
     }
+
+    const retrievalInfo = {
+      strategy: snapshot.strategy,
+      embedding_model: snapshot.embeddingModel,
+      candidates_considered: snapshot.chunks.length,
+    };
+
     if (!snapshot.chunks.length) {
       this.telemetry?.recordPolicy('abstain');
       return {
         ...empty,
         collection_revision: snapshot.revision,
         reason: input.scope ? 'NO_SCOPED_POLICY' : 'NO_EVIDENCE',
+        retrieval: retrievalInfo,
       };
     }
-    // Tokenizer-independent conservative budget: at most 2,500 UTF-8 evidence bytes.
-    // No evidence/qualifier is truncated. Related rule prerequisites must also fit.
-    const chosen = new Map<string, (typeof snapshot.chunks)[number]>();
-    const all = new Map(snapshot.chunks.map((c) => [c.chunk_id, c]));
-    let bytes = 0;
-    for (const row of snapshot.chunks) {
-      const needed = [row, ...row.related_ids.map((id: string) => all.get(id))];
-      if (needed.some((c) => !c)) continue;
-      const unique = [...new Map(needed.map((c) => [c!.chunk_id, c!])).values()].filter(
-        (c) => !chosen.has(c.chunk_id),
-      );
-      const size = unique.reduce((n, c) => n + Buffer.byteLength(c.body), 0);
-      if (chosen.size + unique.length > 5 || bytes + size > 2500) continue;
-      unique.forEach((c) => chosen.set(c.chunk_id, c));
-      bytes += size;
-    }
-    if (!chosen.size) {
-      this.telemetry?.recordPolicy('abstain');
-      return { ...empty, collection_revision: snapshot.revision, reason: 'INCOMPLETE_EVIDENCE' };
-    }
+
     if (!(await this.repository.stillCurrent(snapshot))) {
       this.telemetry?.recordPolicy('abstain');
       return {
@@ -197,21 +168,43 @@ export class Policy {
         outcome: 'UNAVAILABLE',
         reason: 'POLICY_CHANGED',
         message: 'The policy collection changed. Please ask again.',
+        retrieval: retrievalInfo,
       };
     }
-    const focused = focusPolicyEvidence(
-      input.question,
-      [...chosen.values()].map((c) => this.repository.citation(c)),
+
+    const isGeminiEmbeddings = snapshot.embeddingModel?.startsWith('gemini-') ?? false;
+    const selection = selectRankedEvidence(
+      snapshot.chunks.map((row) => ({
+        citation: this.repository.citation(row),
+        relatedIds: Array.isArray(row.related_ids) ? row.related_ids : [],
+        rrfScore: Number(row.rank ?? 0),
+        lexicalScore:
+          row.lex_score !== null && row.lex_score !== undefined ? Number(row.lex_score) : null,
+        cosineSimilarity:
+          row.cosine_sim !== null && row.cosine_sim !== undefined ? Number(row.cosine_sim) : null,
+      })),
+      {
+        maxChunks: 5,
+        maxBytes: 3500,
+        minCosineSimilarity: isGeminiEmbeddings ? 0.45 : 0.18,
+        minLexicalScore: 0.04,
+        relativeScoreFloor: 0.55,
+      },
     );
-    if (!focused.selected.length || focused.missing.length) {
+
+    if (!selection.selected.length) {
       this.telemetry?.recordPolicy('abstain');
       return {
         ...empty,
         collection_revision: snapshot.revision,
-        reason: focused.topics.length ? 'INCOMPLETE_TOPIC_EVIDENCE' : 'NO_APPROVED_TOPIC',
+        reason: 'LOW_RELEVANCE',
+        message:
+          "I couldn't find an approved policy passage that directly answers that. If you're asking about a specific venue or event, select it in the scope selector.",
+        retrieval: retrievalInfo,
       };
     }
-    const citations = focused.selected;
+
+    const citations = selection.selected;
     const extractive: PolicyAnswer = {
       ...empty,
       outcome: 'ANSWER',
@@ -220,14 +213,14 @@ export class Policy {
       message: 'Relevant approved policy passages are shown below.',
       claims: citations.map((c) => ({ text: c.passage, citation_ids: [c.chunk_id] })),
       citations,
+      retrieval: retrievalInfo,
     };
-    // Opt-in guarded synthesis with deterministic fallback to verified source extracts.
+
+    // Guarded Gemini synthesis with durable PostgreSQL daily budget and deterministic fallback.
     if (this.synthesizer) {
       try {
-        const generated = await this.synthesizer.generate(
-          input.question,
-          extractive,
-          async () => undefined,
+        const generated = await this.synthesizer.generate(input.question, extractive, () =>
+          this.repository.reserveSynthesisCall(this.dailySynthesisLimit),
         );
         if (generated.status === 'GENERATED' && generated.output?.outcome === 'ANSWER') {
           this.telemetry?.recordPolicy('synthesized');
@@ -241,17 +234,18 @@ export class Policy {
           };
         }
         if (generated.status === 'GENERATED' && generated.output?.outcome === 'ABSTAIN') {
-          // Model declined to synthesize; fall back explicitly to the already-verified extractive passages.
-          this.telemetry?.recordPolicy('fallback');
+          // Model determined the retrieved passages do not answer the question.
+          this.telemetry?.recordPolicy('abstain');
           return {
-            ...extractive,
-            reason: 'CITED_EXTRACTS_FALLBACK',
-            message:
-              'Relevant approved policy passages are shown below (verified source extracts fallback).',
+            ...empty,
+            collection_revision: snapshot.revision,
+            reason: 'INSUFFICIENT_EVIDENCE',
+            message: "I don't have enough approved policy evidence to answer that.",
+            retrieval: retrievalInfo,
           };
         }
       } catch {
-        // Any provider, quota, network, or validation failure falls back safely to extracts.
+        // Any provider, quota, budget, network, or validation failure falls back safely to extracts.
       }
       this.telemetry?.recordPolicy('fallback');
       return {
@@ -261,9 +255,11 @@ export class Policy {
           'Relevant approved policy passages are shown below (verified source extracts fallback).',
       };
     }
+
     this.telemetry?.recordPolicy('extractive');
     return extractive;
   }
+
   async cleanup() {
     return this.db.transaction(async (c) => {
       const result = await c.query(

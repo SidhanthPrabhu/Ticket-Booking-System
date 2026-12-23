@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Database, Client, fail, Row } from './db';
 import {
   canonical,
@@ -8,22 +8,71 @@ import {
   collectionSchema,
 } from './policy-artifacts';
 import {
+  contextualEmbeddingText,
+  createPolicyEmbedder,
+  toPgVector,
+  type PolicyEmbedder,
+} from './policy-embeddings';
+import {
   POLICY_SLUG_PATTERN,
   type PolicyCitation,
   type PolicyQuestion,
+  type PolicyScopeOption,
 } from '../../../packages/contracts/src/policy';
+
+export type RetrievalMode = 'hybrid' | 'lexical' | 'vector';
+
+export interface PolicySearchOptions {
+  mode?: RetrievalMode;
+  limit?: number;
+  minCosineSimilarity?: number;
+}
 
 export interface PolicySnapshot {
   revision: string;
   generation: number;
   at: Date;
+  strategy: 'hybrid-rrf' | 'lexical' | 'vector';
+  embeddingModel: string | null;
   chunks: Row[];
 }
+
 @Injectable()
 export class PolicyRepository {
-  constructor(@Inject(Database) private readonly db: Database) {}
+  private readonly embedder: PolicyEmbedder;
+
+  constructor(
+    @Inject(Database) private readonly db: Database,
+    @Optional() @Inject('POLICY_EMBEDDER') embedder?: PolicyEmbedder,
+  ) {
+    this.embedder = embedder ?? createPolicyEmbedder();
+  }
+
+  get embeddingModelId(): string {
+    return this.embedder.modelId;
+  }
+
   async publish(collection: PolicyCollection) {
     validateCollection(collection);
+
+    // Pre-compute dense embeddings outside the PostgreSQL transaction so external
+    // provider latency never holds database locks open.
+    const embeddings = new Map<string, string>();
+    for (const d of collection.documents) {
+      const scopeLabel = d.scope.kind === 'GLOBAL' ? 'GLOBAL' : `${d.scope.kind}:${d.title}`;
+      for (const chunk of d.chunks) {
+        const vector = await this.embedder.embedDocument(
+          contextualEmbeddingText({
+            scopeLabel,
+            title: d.title,
+            heading: chunk.heading,
+            text: chunk.text,
+          }),
+        );
+        embeddings.set(chunk.id, toPgVector(vector));
+      }
+    }
+
     return this.db.transaction(async (c) => {
       await c.query('SELECT pg_advisory_xact_lock(606,1)');
       await this.validateActivation(c, collection);
@@ -42,9 +91,16 @@ export class PolicyRepository {
         for (const d of collection.documents)
           for (const chunk of d.chunks) {
             await c.query(
-              `INSERT INTO policy_chunks(collection_revision,chunk_id,policy_id,policy_revision,title,heading,body,content_hash,language,audience,topic,scope_kind,scope_id,effective_from,effective_to,provenance,related_ids,search_vector)
-            VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,
-            setweight(to_tsvector('english',$5),'A') || setweight(to_tsvector('english',$6),'A') || setweight(to_tsvector('english',$7),'B'))`,
+              `INSERT INTO policy_chunks(
+                 collection_revision,chunk_id,policy_id,policy_revision,title,heading,body,
+                 content_hash,language,audience,topic,scope_kind,scope_id,effective_from,
+                 effective_to,provenance,related_ids,search_vector,embedding,embedding_model
+               )
+               VALUES(
+                 $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,
+                 setweight(to_tsvector('english',$5),'A') || setweight(to_tsvector('english',$6),'A') || setweight(to_tsvector('english',$7),'B'),
+                 $18::vector,$19
+               )`,
               [
                 collection.revision,
                 chunk.id,
@@ -63,6 +119,8 @@ export class PolicyRepository {
                 d.effective_to,
                 JSON.stringify(d.provenance),
                 chunk.related_ids,
+                embeddings.get(chunk.id) ?? null,
+                this.embedder.modelId,
               ],
             );
           }
@@ -76,10 +134,12 @@ export class PolicyRepository {
       return {
         revision: collection.revision,
         hash,
+        embedding_model: this.embedder.modelId,
         chunks: collection.documents.reduce((n, d) => n + d.chunks.length, 0),
       };
     });
   }
+
   private async validateActivation(c: Client, collection: PolicyCollection) {
     const time = (await c.query('SELECT clock_timestamp() AS at')).rows[0].at as Date;
     const current = (
@@ -114,6 +174,7 @@ export class PolicyRepository {
     if (collection.documents.some((d) => retired.has(`${d.policy_id}.r${d.revision}`)))
       throw new Error('POLICY_SUPERSEDED');
   }
+
   async activate(revision: string) {
     const row = (
       await this.db.query('SELECT manifest FROM policy_collections WHERE revision=$1', [revision])
@@ -121,7 +182,29 @@ export class PolicyRepository {
     if (!row) throw new Error('POLICY_UNKNOWN_COLLECTION');
     return this.publish(collectionSchema.parse(row.manifest));
   }
-  async search(question: string, scope?: PolicyQuestion['scope']): Promise<PolicySnapshot | null> {
+
+  async search(
+    question: string,
+    scope?: PolicyQuestion['scope'],
+    options: PolicySearchOptions = {},
+  ): Promise<PolicySnapshot | null> {
+    const requestedMode: RetrievalMode = options.mode ?? 'hybrid';
+    const limit = Math.min(Math.max(options.limit ?? 8, 1), 20);
+    const defaultMinCosine = this.embedder.modelId.startsWith('gemini-') ? 0.42 : 0.14;
+    const minCosine = options.minCosineSimilarity ?? defaultMinCosine;
+
+    let queryVector: string | null = null;
+    let effectiveMode: RetrievalMode = requestedMode;
+    if (requestedMode !== 'lexical') {
+      try {
+        queryVector = toPgVector(await this.embedder.embedQuery(question));
+      } catch {
+        // Degrade gracefully to lexical search if the external embedding provider fails.
+        queryVector = null;
+        if (requestedMode === 'hybrid') effectiveMode = 'lexical';
+      }
+    }
+
     return this.db.transaction(async (c) => {
       const active = (
         await c.query(
@@ -129,11 +212,12 @@ export class PolicyRepository {
         )
       ).rows[0];
       if (!active) return null;
+
       if (scope) {
         const has = (
           await c.query(
             `SELECT 1 FROM policy_chunks WHERE collection_revision=$1 AND scope_kind=$2 AND scope_id=$3
-          AND effective_from<=$4 AND (effective_to IS NULL OR effective_to>$4) LIMIT 1`,
+             AND effective_from<=$4 AND (effective_to IS NULL OR effective_to>$4) LIMIT 1`,
             [active.collection_revision, scope.kind, scope.id, active.at],
           )
         ).rowCount;
@@ -142,32 +226,180 @@ export class PolicyRepository {
             revision: active.collection_revision,
             generation: active.generation,
             at: active.at,
+            strategy: effectiveMode === 'hybrid' ? 'hybrid-rrf' : effectiveMode,
+            embeddingModel: queryVector ? this.embedder.modelId : null,
             chunks: [],
           };
       }
-      // A natural question is disjunctive over normalized lexical terms. Each term is
-      // produced by PostgreSQL, quoted, then passed as a parameterized tsquery value.
-      // plainto_tsquery defines the English normalization baseline; OR avoids requiring
-      // every incidental question word to occur in one policy chunk.
+
       const result = await c.query(
-        `WITH query AS (SELECT replace(plainto_tsquery('english',$2)::text,' & ',' | ')::tsquery AS q)
-      SELECT p.*,ts_rank_cd(p.search_vector,query.q) AS rank
-      FROM policy_chunks p CROSS JOIN query
-      WHERE p.collection_revision=$1 AND p.language='en' AND p.audience='PUBLIC_POLICY'
-        AND (p.scope_kind='GLOBAL' OR (p.scope_kind=$3 AND p.scope_id=$4))
-        AND p.effective_from<=$5 AND (p.effective_to IS NULL OR p.effective_to>$5)
-        AND p.search_vector @@ query.q
-      ORDER BY rank DESC,p.chunk_id LIMIT 5`,
-        [active.collection_revision, question, scope?.kind ?? null, scope?.id ?? null, active.at],
+        `WITH params AS (
+           SELECT
+             replace(plainto_tsquery('english', $2)::text, ' & ', ' | ')::tsquery AS q_or,
+             websearch_to_tsquery('english', $2) AS q_and
+         ),
+         scoped AS (
+           SELECT p.*
+           FROM policy_chunks p
+           WHERE p.collection_revision = $1
+             AND p.language = 'en'
+             AND p.audience = 'PUBLIC_POLICY'
+             AND (p.scope_kind = 'GLOBAL' OR (p.scope_kind = $3 AND p.scope_id = $4))
+             AND p.effective_from <= $5
+             AND (p.effective_to IS NULL OR p.effective_to > $5)
+         ),
+         lexical AS (
+           SELECT
+             s.chunk_id,
+             ROW_NUMBER() OVER (
+               ORDER BY
+                 (CASE WHEN params.q_and <> ''::tsquery AND s.search_vector @@ params.q_and THEN 1 ELSE 0 END) DESC,
+                 ts_rank_cd(s.search_vector, params.q_or, 32) DESC,
+                 s.chunk_id
+             ) AS lex_rank,
+             ts_rank_cd(s.search_vector, params.q_or, 32)::double precision AS lex_score
+           FROM scoped s
+           CROSS JOIN params
+           WHERE $9 IN ('hybrid', 'lexical')
+             AND params.q_or <> ''::tsquery
+             AND s.search_vector @@ params.q_or
+           LIMIT 20
+         ),
+         semantic AS (
+           SELECT
+             s.chunk_id,
+             ROW_NUMBER() OVER (ORDER BY s.embedding <=> $6::vector ASC, s.chunk_id) AS sem_rank,
+             (1.0 - (s.embedding <=> $6::vector))::double precision AS cosine_sim
+           FROM scoped s
+           WHERE $9 IN ('hybrid', 'vector')
+             AND $6::vector IS NOT NULL
+             AND s.embedding IS NOT NULL
+             AND (s.embedding_model = $7 OR s.embedding_model IS NULL)
+             AND (1.0 - (s.embedding <=> $6::vector)) >= $8
+           ORDER BY s.embedding <=> $6::vector ASC, s.chunk_id
+           LIMIT 20
+         ),
+         fused AS (
+           SELECT
+             COALESCE(l.chunk_id, sem.chunk_id) AS chunk_id,
+             l.lex_rank,
+             l.lex_score,
+             sem.sem_rank,
+             sem.cosine_sim,
+             (
+               CASE WHEN l.lex_rank IS NOT NULL THEN $10::double precision / (60.0 + l.lex_rank) ELSE 0.0 END
+               +
+               CASE WHEN sem.sem_rank IS NOT NULL THEN $11::double precision / (60.0 + sem.sem_rank) ELSE 0.0 END
+             ) AS rrf_score
+           FROM lexical l
+           FULL OUTER JOIN semantic sem ON l.chunk_id = sem.chunk_id
+         )
+         SELECT
+           s.*,
+           f.lex_rank,
+           f.lex_score,
+           f.sem_rank,
+           COALESCE(
+             f.cosine_sim,
+             CASE
+               WHEN $6::vector IS NOT NULL AND s.embedding IS NOT NULL
+               THEN (1.0 - (s.embedding <=> $6::vector))::double precision
+               ELSE NULL
+             END
+           ) AS cosine_sim,
+           (f.rrf_score * (CASE WHEN $3 IS NOT NULL AND s.scope_kind = $3 AND s.scope_id = $4 THEN 1.15 ELSE 1.0 END)) AS rank
+         FROM fused f
+         JOIN scoped s ON s.chunk_id = f.chunk_id
+         WHERE f.rrf_score > 0
+         ORDER BY rank DESC, COALESCE(f.cosine_sim, 0) DESC, s.chunk_id
+         LIMIT $12`,
+        [
+          active.collection_revision,
+          question,
+          scope?.kind ?? null,
+          scope?.id ?? null,
+          active.at,
+          queryVector,
+          this.embedder.modelId,
+          minCosine,
+          effectiveMode,
+          1.0, // lexical RRF weight
+          1.6, // semantic RRF weight
+          limit,
+        ],
       );
+
+      const usedSemantic = result.rows.some((r) => r.sem_rank !== null);
+      const strategy: PolicySnapshot['strategy'] =
+        effectiveMode === 'vector'
+          ? 'vector'
+          : effectiveMode === 'hybrid' && queryVector && usedSemantic
+            ? 'hybrid-rrf'
+            : effectiveMode === 'hybrid' && queryVector
+              ? 'hybrid-rrf'
+              : 'lexical';
+
       return {
         revision: active.collection_revision,
         generation: active.generation,
         at: active.at,
+        strategy,
+        embeddingModel: queryVector ? this.embedder.modelId : null,
         chunks: result.rows,
       };
     }, true);
   }
+
+  async listScopes(): Promise<{ revision: string | null; scopes: PolicyScopeOption[] }> {
+    const active = (await this.db.query('SELECT collection_revision FROM policy_active')).rows[0];
+    if (!active) return { revision: null, scopes: [] };
+    const rows = (
+      await this.db.query(
+        `SELECT
+           c.scope_kind,
+           c.scope_id,
+           COALESCE(v.name, e.title, c.scope_id::text) AS label,
+           COUNT(*)::int AS chunk_count
+         FROM policy_chunks c
+         LEFT JOIN venues v ON c.scope_kind = 'VENUE' AND v.id = c.scope_id
+         LEFT JOIN events e ON c.scope_kind = 'EVENT' AND e.id = c.scope_id
+         WHERE c.collection_revision = $1
+           AND c.scope_kind IN ('VENUE', 'EVENT')
+           AND c.scope_id IS NOT NULL
+           AND c.effective_from <= clock_timestamp()
+           AND (c.effective_to IS NULL OR c.effective_to > clock_timestamp())
+         GROUP BY c.scope_kind, c.scope_id, v.name, e.title
+         ORDER BY c.scope_kind DESC, label ASC`,
+        [active.collection_revision],
+      )
+    ).rows;
+    return {
+      revision: active.collection_revision,
+      scopes: rows.map((r) => ({
+        kind: r.scope_kind,
+        id: r.scope_id,
+        label: r.label,
+        chunk_count: Number(r.chunk_count),
+      })),
+    };
+  }
+
+  async reserveSynthesisCall(dailyLimit = 500): Promise<void> {
+    const row = (
+      await this.db.query(
+        `INSERT INTO policy_synthesis_budgets(budget_day, call_count, updated_at)
+         VALUES ((clock_timestamp() AT TIME ZONE 'UTC')::date, 1, clock_timestamp())
+         ON CONFLICT (budget_day) DO UPDATE
+           SET call_count = policy_synthesis_budgets.call_count + 1,
+               updated_at = clock_timestamp()
+           WHERE policy_synthesis_budgets.call_count < $1
+         RETURNING call_count`,
+        [dailyLimit],
+      )
+    ).rows[0];
+    if (!row) throw new Error('SYNTHESIS_DAILY_BUDGET_EXCEEDED');
+  }
+
   async stillCurrent(snapshot: PolicySnapshot) {
     const r = await this.db.query(
       `SELECT 1 FROM policy_active a WHERE a.collection_revision=$1 AND a.generation=$2
@@ -177,6 +409,7 @@ export class PolicyRepository {
     );
     return !!r.rowCount;
   }
+
   citation(row: Row): PolicyCitation {
     return {
       chunk_id: row.chunk_id,
@@ -194,6 +427,7 @@ export class PolicyRepository {
       url: `/policies/${encodeURIComponent(row.collection_revision)}/${encodeURIComponent(row.chunk_id)}`,
     };
   }
+
   async readCitation(revision: string, id: string) {
     if (!POLICY_SLUG_PATTERN.test(revision) || !POLICY_SLUG_PATTERN.test(id))
       fail(404, 'NOT_FOUND', 'Policy passage not found.');

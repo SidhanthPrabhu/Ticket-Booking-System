@@ -13,14 +13,7 @@ import {
 import { api, clearPending, domain, pending, RequestError, rupees, showTime } from './api';
 import Dialog from './dialog';
 import SeatMap from './seat-map';
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconMenu,
-  plural,
-  statusLabel,
-  tierColor,
-} from './ui';
+import { IconChevronLeft, IconChevronRight, IconMenu, plural, statusLabel, tierColor } from './ui';
 import VerificationWidgetFrame, { type VerificationWidget } from './verification-widget-frame';
 
 const Admin = dynamic(() => import('./admin'), {
@@ -957,10 +950,7 @@ export default function Home() {
                 const windowStart =
                   promotions.length <= maxRail
                     ? 0
-                    : Math.min(
-                        Math.max(0, activeIndex - 1),
-                        promotions.length - maxRail,
-                      );
+                    : Math.min(Math.max(0, activeIndex - 1), promotions.length - maxRail);
                 const visiblePromotions = promotions
                   .slice(windowStart, windowStart + maxRail)
                   .map((item, offsetIdx) => ({ item, idx: windowStart + offsetIdx }));
