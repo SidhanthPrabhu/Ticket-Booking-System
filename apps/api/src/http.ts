@@ -101,6 +101,7 @@ export class Envelope implements NestInterceptor {
             }),
           );
         }
+        if (res.headersSent || body === res) return undefined;
         return body === undefined
           ? undefined
           : {

@@ -10,7 +10,7 @@ flowchart LR
     Widget["Sandboxed Verification Frame\n(Distinct Hostname · Strict CSP)"]
     API["NestJS 11 Modular Monolith\n(Identity · Catalog · Booking · Policy · Forecast)"]
     Worker["Recovery & Cleanup Worker\n(Expiry · Delivery · Inbox · Compensation)"]
-    PG[("PostgreSQL 18\nAuthoritative State & RLS")]
+    PG[("PostgreSQL 18 + pgvector\nAuthoritative State, HNSW & RLS")]
 
     Browser -- "Same-origin /api/v1/*\n(Cookies + CSRF + Idempotency-Key)" --> API
     Browser -. "Origin-checked postMessage" .- Widget
@@ -62,7 +62,7 @@ Booking state and payment state remain independent. If a simulated payment succe
 
 ## Policy Q&A & Sales Forecasting
 
-- **Policy Q&A (`Policy` / `PolicyRepository`):** Immutable, SHA-256 hash-verified collections loaded from [`knowledge/policies/ticketflow-v1.json`](../knowledge/policies/ticketflow-v1.json) (provenance-checked against `docs/adr/004`–`007`). Queries run scoped PostgreSQL `tsvector` search + conservative topic routing and return exact cited extracts by default (`POLICY_SYNTHESIS=off`), with opt-in guarded Gemini synthesis (`POLICY_SYNTHESIS=gemini`) that falls back deterministically to verified extracts on any failure.
+- **Policy Q&A (`Policy` / `PolicyRepository`):** Immutable, SHA-256 hash-verified collections combining ADR-provenanced global platform rules ([`knowledge/policies/ticketflow-v1.json`](../knowledge/policies/ticketflow-v1.json)), hand-authored Markdown venue/event overrides ([`knowledge/policies/sources/`](../knowledge/policies/sources)), and dynamically indexed live PostgreSQL venues and published events ([ADR-011](adr/011-hybrid-rag-pgvector-and-live-policy-indexing.md)). Queries run a single-query PostgreSQL Hybrid RRF CTE (`tsvector` GIN + 768-dim `pgvector` HNSW cosine similarity) with pre-ranking `GLOBAL`/`VENUE`/`EVENT`/`PERFORMANCE` scope isolation and domain-agnostic score-gated abstention. Synthesis runs via `POLICY_SYNTHESIS=auto` (Gemini Flash when `GEMINI_API_KEY` is configured) with durable PostgreSQL daily call budgets (`policy_synthesis_budgets`) and deterministic fallback to verified source extracts.
 - **Sales Forecasting (`ForecastService`):** Serves the chronological 7-day confirmed-sales benchmark (`docs/testing/m8/forecast-v1.json`) and a 5-nearest-neighbor what-if simulator with uncertainty intervals via admin endpoints.
 
 ## Hosted Deployment Topology
@@ -70,5 +70,5 @@ Booking state and payment state remain independent. If a simulated payment succe
 Production runs on a zero-spend topology:
 - **Vercel Hobby:** `apps/web` served on two distinct HTTPS hostnames (`APP_ORIGIN` for the app + `/api/*` proxy; `TURNSTILE_WIDGET_ORIGIN` serving *only* `/verification-widget`).
 - **Render Free:** Docker web service running `apps/api` with `EMBEDDED_WORKER=true`, `REQUEST_BUDGETS=postgres`, `CATALOG_BUDGET_MODE=edge`, and `HUMAN_VERIFICATION=turnstile`.
-- **Supabase Free:** Managed PostgreSQL 18 via Supavisor Session Pooler (IPv4 + TLS) with default-deny RLS enabled on all 28 application tables.
+- **Supabase Free:** Managed PostgreSQL 18 + `pgvector` via Supavisor Session Pooler (IPv4 + TLS) with default-deny RLS enabled on all 29 application tables.
 - **Cloudflare Turnstile Free:** Managed bot verification isolated inside the dedicated widget hostname.

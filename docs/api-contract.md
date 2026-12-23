@@ -46,8 +46,9 @@ All endpoints return JSON with a `request_id` UUID and `Cache-Control: no-store`
 | `GET /concierge/filters` | Buyer | Active published event titles and cities for guided search | `200` |
 | `POST /concierge/options` | Buyer | Deterministic SQL search returning up to 6 live options + signed proposals | `200`, `422`, `429` |
 | `POST /concierge/holds` | Buyer + Key | Creates a verified hold from an explicitly approved signed proposal | `201`, `403`, `404`, `409`, `429` |
-| `POST /policies/questions` | Buyer | Scoped PostgreSQL policy Q&A (extractive by default; opt-in guarded synthesis) | `200`, `422`, `429` |
-| `GET /policies/:revision/:chunk` | Public | Immutable cited policy passage with SHA-256 and ADR provenance | `200`, `404` |
+| `GET /policies/scopes` | Public | Lists active indexed `VENUE` and `EVENT` policy scopes and chunk counts | `200` |
+| `POST /policies/questions` | Buyer | Scoped PostgreSQL Hybrid RRF (`pgvector` + `tsvector`) policy Q&A with optional guarded synthesis | `200`, `422`, `429` |
+| `GET /policies/:revision/:chunk` | Public | Immutable cited policy passage with SHA-256 and source provenance | `200`, `404` |
 
 ### Admin Studio, Operations & Health
 | Method & Path | Access | Summary | Status |

@@ -121,10 +121,14 @@ export function chunkPolicyMarkdown(
 
     packed.forEach((text, idx) => {
       const suffix = packed.length > 1 ? `${baseSlug}-${idx + 1}` : baseSlug;
-      let id = `${options.policyId}.r${options.revision}.${suffix}`.slice(0, 80);
+      const prefix = `${options.policyId}.r${options.revision}.`;
+      const maxSuffix = Math.max(1, 80 - prefix.length);
+      let id = `${prefix}${suffix.slice(0, maxSuffix)}`;
       let disambiguator = 2;
       while (usedIds.has(id)) {
-        id = `${options.policyId}.r${options.revision}.${suffix}-${disambiguator++}`.slice(0, 80);
+        const tag = `-${disambiguator++}`;
+        const baseLimit = Math.max(1, 80 - prefix.length - tag.length);
+        id = `${prefix}${suffix.slice(0, baseLimit)}${tag}`;
       }
       usedIds.add(id);
       results.push({

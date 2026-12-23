@@ -910,7 +910,7 @@ export default function Admin() {
                     <button
                       onClick={() => {
                         setVenueId(v.id);
-                        setView('events');
+                        switchView('events');
                       }}
                     >
                       Use this venue

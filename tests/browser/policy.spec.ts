@@ -55,9 +55,9 @@ test('missing policy abstains; no model, hold or payment call is made', async ({
   page.on('request', (r) => {
     if (r.method() === 'POST' && /\/holds|checkout|11434/.test(r.url())) mutations.push(r.url());
   });
-  await ask(page, 'Does the venue allow backpacks?');
+  await ask(page, 'Can I bring my golden retriever dog to the show?');
   await expect(
-    page.getByText("I don't have an approved venue or commercial policy for that.", {
+    page.getByText("I couldn't find an approved policy passage that directly answers that.", {
       exact: false,
     }),
   ).toBeVisible();
@@ -88,7 +88,7 @@ test('Q&A unavailable leaves manual discovery usable', async ({ page }) => {
   await expect(page.getByRole('button', { name: /An Evening in Motion/ })).toBeVisible();
 });
 
-test('policy help rejects unsupported topics and shows focused ticket-limit evidence', async ({
+test('policy help answers global ticket-limit questions and scoped venue rules', async ({
   page,
 }) => {
   await ask(
@@ -98,12 +98,11 @@ test('policy help rejects unsupported topics and shows focused ticket-limit evid
   await expect(
     page.getByRole('link', { name: /Read source and version — ticket-limit/ }),
   ).toBeVisible();
-  await expect(page.getByRole('link', { name: /Read source and version/ })).toHaveCount(1);
-  await ask(page, 'May visitors bring umbrellas inside the auditorium?');
+  const scopeSelect = page.getByLabel('Policy scope', { exact: true });
+  await expect(scopeSelect).toBeVisible();
+  await scopeSelect.selectOption({ label: 'Venue: TicketFlow Demo Hall' });
+  await ask(page, 'What bags or backpacks are allowed inside?');
   await expect(
-    page.getByText("I don't have enough approved policy evidence to answer that.", {
-      exact: false,
-    }),
+    page.getByRole('link', { name: /Read source and version — venue-demo-hall/ }),
   ).toBeVisible();
-  await expect(page.getByRole('link', { name: /Read source and version/ })).toHaveCount(0);
 });

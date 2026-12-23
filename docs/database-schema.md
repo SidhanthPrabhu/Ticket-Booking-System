@@ -1,6 +1,6 @@
 # Database Schema
 
-TicketFlow uses **PostgreSQL 18** with forward-only SQL migrations in [`db/migrations/`](../db/migrations) (`node-pg-migrate`). All 28 application tables have Row Level Security (RLS) enabled with default-deny policies for non-owner roles (`1795478400000_enable_rls_lockdown.sql`).
+TicketFlow uses **PostgreSQL 18 + `pgvector`** with forward-only SQL migrations in [`db/migrations/`](../db/migrations) (`node-pg-migrate`). All 29 application tables have Row Level Security (RLS) enabled with default-deny policies for non-owner roles (`1795478400000_enable_rls_lockdown.sql`, `1795478400001_policy_pgvector_hybrid_rag.sql`).
 
 ## Core Conventions
 
@@ -9,7 +9,7 @@ TicketFlow uses **PostgreSQL 18** with forward-only SQL migrations in [`db/migra
 - **Nonblank Strings:** Migration `1761210000001_required_strings.sql` enforces `CHECK (length(btrim(col)) > 0)` on all required text columns across the 20 core transactional tables.
 - **Immutability:** Published performance layouts/prices, booking contact snapshots, and published policy collections/chunks (`BEFORE UPDATE OR DELETE` triggers) are immutable.
 
-## Table Summary (28 Tables)
+## Table Summary (29 Tables)
 
 ### Identity & Access (2)
 | Table | Purpose & Key Constraints |
@@ -43,13 +43,14 @@ TicketFlow uses **PostgreSQL 18** with forward-only SQL migrations in [`db/migra
 | `idempotency_records` | Operation-scoped (`CREATE_HOLD`, `CHECKOUT`, `RELEASE_HOLD`) request fingerprints and cached responses (`UNIQUE(buyer_id, operation, key)`). |
 | `transition_history` | Append-only state-transition audit trail for holds, bookings, payment attempts, payment events, and compensations. |
 
-### Policy Knowledge (4)
+### Policy Knowledge (5)
 | Table | Purpose & Key Constraints |
 | --- | --- |
 | `policy_collections` | Immutable versioned policy manifests with SHA-256 `content_hash` (`BEFORE UPDATE OR DELETE` trigger). |
-| `policy_chunks` | Immutable policy passages with weighted English `tsvector` GIN index (`policy_search`), scope metadata, and provenance JSON. |
+| `policy_chunks` | Immutable policy passages with weighted English `tsvector` GIN index (`policy_search`), 768-dim `pgvector` `embedding` + `embedding_model` with partial HNSW cosine index (`policy_chunks_embedding_hnsw_idx`), scope metadata, and provenance JSON. |
 | `policy_active` | Singleton active collection pointer with monotonic `generation` counter. |
 | `policy_request_windows` | Per-buyer 5 req/min rate-limit windows for policy Q&A (pruned by worker). |
+| `policy_synthesis_budgets` | Durable UTC-day external LLM call counters (`budget_day`, `call_count`) enforcing daily synthesis caps (`POLICY_SYNTHESIS_DAILY_LIMIT`). |
 
 ### Abuse Controls & Verification (4)
 | Table | Purpose & Key Constraints |
@@ -64,4 +65,5 @@ TicketFlow uses **PostgreSQL 18** with forward-only SQL migrations in [`db/migra
 Key indexes beyond primary/unique keys:
 - `performance_seats_pool_availability_idx` on `(pool_id, id) INCLUDE (state)` — enables `Index Only Scan` for `/performances/:id/availability` (13× faster on 11,544 seats).
 - `performance_seats_pool_available_order_idx` partial index on `(pool_id, display_order, id) WHERE state = 'AVAILABLE'` — accelerates concierge seat search.
+- `policy_chunks_embedding_hnsw_idx` partial HNSW cosine index (`m=16, ef_construction=64`) on `policy_chunks(embedding vector_cosine_ops) WHERE embedding IS NOT NULL` — enables ~6 ms p50 Hybrid RRF retrieval.
 - Partial operational scan indexes: `hold_expiry`, `due_outcomes`, `pending_events`, `required_compensations`, `promoted_events`, and `event_booking_desk`.

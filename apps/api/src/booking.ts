@@ -646,7 +646,7 @@ export class Booking {
     return paginated(
       (
         await this.db.query(
-          `SELECT id,booking_reference,status,quantity,total_minor,currency,created_at FROM bookings WHERE buyer_id=$1 AND ($2::timestamptz IS NULL OR (created_at,id)<($2,$3::uuid)) ORDER BY created_at DESC,id DESC LIMIT $4`,
+          `SELECT id,booking_reference,status,quantity,total_minor,currency,created_at,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_created_at FROM bookings WHERE buyer_id=$1 AND ($2::timestamptz IS NULL OR (created_at,id)<($2,$3::uuid)) ORDER BY created_at DESC,id DESC LIMIT $4`,
           [buyerId, cursor?.created_at ?? null, cursor?.id ?? null, limit + 1],
         )
       ).rows,

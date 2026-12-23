@@ -54,29 +54,48 @@ export class PolicyRepository {
 
   async publish(collection: PolicyCollection) {
     validateCollection(collection);
+    const hash = sha256(canonical(collection));
+
+    // Check existing revision before invoking external embedding providers on idempotent republishes.
+    const existing = (
+      await this.db.query('SELECT content_hash FROM policy_collections WHERE revision=$1', [
+        collection.revision,
+      ])
+    ).rows[0];
+    if (existing && existing.content_hash !== hash) throw new Error('POLICY_REVISION_IMMUTABLE');
 
     // Pre-compute dense embeddings outside the PostgreSQL transaction so external
     // provider latency never holds database locks open.
     const embeddings = new Map<string, string>();
-    for (const d of collection.documents) {
-      const scopeLabel = d.scope.kind === 'GLOBAL' ? 'GLOBAL' : `${d.scope.kind}:${d.title}`;
-      for (const chunk of d.chunks) {
-        const vector = await this.embedder.embedDocument(
-          contextualEmbeddingText({
-            scopeLabel,
-            title: d.title,
-            heading: chunk.heading,
-            text: chunk.text,
-          }),
-        );
-        embeddings.set(chunk.id, toPgVector(vector));
+    if (!existing) {
+      const pending: { id: string; text: string }[] = [];
+      for (const d of collection.documents) {
+        const scopeLabel = d.scope.kind === 'GLOBAL' ? 'GLOBAL' : `${d.scope.kind}:${d.title}`;
+        for (const chunk of d.chunks) {
+          pending.push({
+            id: chunk.id,
+            text: contextualEmbeddingText({
+              scopeLabel,
+              title: d.title,
+              heading: chunk.heading,
+              text: chunk.text,
+            }),
+          });
+        }
+      }
+      if (this.embedder.embedDocuments) {
+        const vectors = await this.embedder.embedDocuments(pending.map((p) => p.text));
+        pending.forEach((p, idx) => embeddings.set(p.id, toPgVector(vectors[idx])));
+      } else {
+        for (const p of pending) {
+          embeddings.set(p.id, toPgVector(await this.embedder.embedDocument(p.text)));
+        }
       }
     }
 
     return this.db.transaction(async (c) => {
       await c.query('SELECT pg_advisory_xact_lock(606,1)');
       await this.validateActivation(c, collection);
-      const hash = sha256(canonical(collection));
       const old = (
         await c.query('SELECT content_hash FROM policy_collections WHERE revision=$1', [
           collection.revision,
@@ -190,7 +209,7 @@ export class PolicyRepository {
   ): Promise<PolicySnapshot | null> {
     const requestedMode: RetrievalMode = options.mode ?? 'hybrid';
     const limit = Math.min(Math.max(options.limit ?? 8, 1), 20);
-    const defaultMinCosine = this.embedder.modelId.startsWith('gemini-') ? 0.42 : 0.14;
+    const defaultMinCosine = this.embedder.modelId.startsWith('gemini-') ? 0.58 : 0.14;
     const minCosine = options.minCosineSimilarity ?? defaultMinCosine;
 
     let queryVector: string | null = null;
@@ -302,7 +321,7 @@ export class PolicyRepository {
            COALESCE(
              f.cosine_sim,
              CASE
-               WHEN $6::vector IS NOT NULL AND s.embedding IS NOT NULL
+               WHEN $6::vector IS NOT NULL AND s.embedding IS NOT NULL AND (s.embedding_model = $7 OR s.embedding_model IS NULL)
                THEN (1.0 - (s.embedding <=> $6::vector))::double precision
                ELSE NULL
              END
@@ -329,15 +348,12 @@ export class PolicyRepository {
         ],
       );
 
-      const usedSemantic = result.rows.some((r) => r.sem_rank !== null);
       const strategy: PolicySnapshot['strategy'] =
         effectiveMode === 'vector'
           ? 'vector'
-          : effectiveMode === 'hybrid' && queryVector && usedSemantic
+          : effectiveMode === 'hybrid' && queryVector
             ? 'hybrid-rrf'
-            : effectiveMode === 'hybrid' && queryVector
-              ? 'hybrid-rrf'
-              : 'lexical';
+            : 'lexical';
 
       return {
         revision: active.collection_revision,

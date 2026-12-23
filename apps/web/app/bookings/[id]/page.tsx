@@ -9,15 +9,6 @@ export default function BookingPage({ params }: { params: Promise<{ id: string }
   const [booking, setBooking] = useState<BookingView | null>(null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
-  const [envLabel, setEnvLabel] = useState('DEMO');
-
-  useEffect(() => {
-    void api<{ environment_label?: string }>('/auth/csrf')
-      .then((meta) => {
-        if (meta.environment_label) setEnvLabel(meta.environment_label);
-      })
-      .catch(() => undefined);
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -66,7 +57,6 @@ export default function BookingPage({ params }: { params: Promise<{ id: string }
             t
           </span>
           ticketflow
-          <span className="demo">{envLabel}</span>
         </a>
         <nav aria-label="Booking navigation">
           <a className="nav-back" href="/">

@@ -3,11 +3,13 @@ import { createHash } from 'node:crypto';
 export const EMBEDDING_DIMENSION = 768;
 export const GEMINI_EMBEDDING_MODEL = 'gemini-embedding-001';
 export const GEMINI_EMBEDDING_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_EMBEDDING_MODEL}:embedContent`;
+export const GEMINI_BATCH_EMBEDDING_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_EMBEDDING_MODEL}:batchEmbedContents`;
 
 export interface PolicyEmbedder {
   readonly modelId: string;
   readonly dimension: number;
   embedDocument(text: string): Promise<number[]>;
+  embedDocuments?(texts: string[]): Promise<number[][]>;
   embedQuery(text: string): Promise<number[]>;
 }
 
@@ -540,6 +542,82 @@ export class GeminiPolicyEmbedder implements PolicyEmbedder {
 
   embedDocument(text: string): Promise<number[]> {
     return this.request(text, 'RETRIEVAL_DOCUMENT');
+  }
+
+  async embedDocuments(texts: string[]): Promise<number[][]> {
+    if (!texts.length) return [];
+    const results: number[][] = [];
+    const batchSize = 40;
+    for (let offset = 0; offset < texts.length; offset += batchSize) {
+      const slice = texts.slice(offset, offset + batchSize);
+      const requests = slice.map((text) => {
+        const trimmed = text.trim().slice(0, 4000);
+        if (!trimmed) throw new Error('EMPTY_EMBEDDING_INPUT');
+        return {
+          model: `models/${GEMINI_EMBEDDING_MODEL}`,
+          content: { parts: [{ text: trimmed }] },
+          taskType: 'RETRIEVAL_DOCUMENT',
+          outputDimensionality: EMBEDDING_DIMENSION,
+        };
+      });
+      let response!: Response;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        response = await this.fetcher(GEMINI_BATCH_EMBEDDING_ENDPOINT, {
+          method: 'POST',
+          redirect: 'error',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.apiKey },
+          body: JSON.stringify({ requests }),
+          signal: AbortSignal.timeout(25_000),
+        });
+        if (response.status === 429 && attempt < 2) {
+          const retryHeader = Number(response.headers.get('retry-after'));
+          await response.body?.cancel();
+          const waitMs =
+            Number.isFinite(retryHeader) && retryHeader > 0
+              ? Math.min(retryHeader * 1000, 70_000)
+              : 62_000;
+          await new Promise((resolve) => setTimeout(resolve, waitMs));
+          continue;
+        }
+        break;
+      }
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new Error(`EMBEDDING_HTTP_${response.status}`);
+      }
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error('EMBEDDING_NO_BODY');
+      const parts: Uint8Array[] = [];
+      let bytes = 0;
+      try {
+        while (true) {
+          const part = await reader.read();
+          if (part.done) break;
+          bytes += part.value.length;
+          if (bytes > 4 * 1024 * 1024) {
+            await reader.cancel();
+            throw new Error('EMBEDDING_RESPONSE_BOUND');
+          }
+          parts.push(part.value);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      const raw = JSON.parse(Buffer.concat(parts).toString('utf8')) as {
+        embeddings?: { values?: unknown }[];
+      };
+      if (!Array.isArray(raw.embeddings) || raw.embeddings.length !== slice.length)
+        throw new Error('EMBEDDING_INVALID_BATCH');
+      for (const item of raw.embeddings) {
+        const values = item?.values;
+        if (!Array.isArray(values) || values.length !== EMBEDDING_DIMENSION)
+          throw new Error('EMBEDDING_INVALID_VECTOR');
+        const nums = values.map(Number);
+        if (nums.some((n) => !Number.isFinite(n))) throw new Error('EMBEDDING_NON_FINITE');
+        results.push(l2Normalize(nums));
+      }
+    }
+    return results;
   }
 
   embedQuery(text: string): Promise<number[]> {

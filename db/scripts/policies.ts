@@ -20,6 +20,11 @@ export async function publishPolicies(db: Database, target = 'hybrid') {
   const embedder = createPolicyEmbedder();
   const repository = new PolicyRepository(db, embedder);
   if (target === 'hybrid' || target === 'ticketflow-v2') {
+    const activeManifest = (
+      await db.query(
+        'SELECT manifest FROM policy_collections JOIN policy_active ON revision=collection_revision',
+      )
+    ).rows[0]?.manifest as { documents?: unknown[] } | undefined;
     const collection = await loadHybridCollection(
       root,
       {
@@ -44,6 +49,9 @@ export async function publishPolicies(db: Database, target = 'hybrid') {
           ).rows;
           return rows as LiveEventRecord[];
         },
+        currentDocuments: activeManifest?.documents as
+          Parameters<typeof loadHybridCollection>[1]['currentDocuments'] | undefined,
+        embeddingModel: embedder.modelId,
       },
       target === 'ticketflow-v2' ? 'ticketflow-v2' : 'auto',
     );

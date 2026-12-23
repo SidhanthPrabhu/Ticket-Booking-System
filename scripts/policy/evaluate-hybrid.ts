@@ -52,7 +52,35 @@ async function main() {
   ) as { version: string; cases: EvalCase[] };
 
   const db = new Database();
-  const embedder = createPolicyEmbedder();
+  const baseEmbedder = createPolicyEmbedder();
+  const queryCache = new Map<string, number[]>();
+  const embedder: typeof baseEmbedder = {
+    modelId: baseEmbedder.modelId,
+    dimension: baseEmbedder.dimension,
+    embedDocument: (text) => baseEmbedder.embedDocument(text),
+    embedDocuments: baseEmbedder.embedDocuments
+      ? (texts) => baseEmbedder.embedDocuments!(texts)
+      : undefined,
+    async embedQuery(text) {
+      const cached = queryCache.get(text);
+      if (cached) return cached;
+      let vector: number[];
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          vector = await baseEmbedder.embedQuery(text);
+          queryCache.set(text, vector);
+          return vector;
+        } catch (err) {
+          if (err instanceof Error && err.message === 'EMBEDDING_HTTP_429' && attempt < 2) {
+            await new Promise((resolve) => setTimeout(resolve, 62_000));
+            continue;
+          }
+          throw err;
+        }
+      }
+      throw new Error('EMBEDDING_RETRY_EXHAUSTED');
+    },
+  };
   const repository = new PolicyRepository(db, embedder);
   const policy = new Policy(db, repository);
 
@@ -62,6 +90,14 @@ async function main() {
       'TRUNCATE policy_active, policy_chunks, policy_collections, policy_request_windows, policy_synthesis_budgets',
     );
     const published = await publishPolicies(db, 'hybrid');
+
+    // Warm query embeddings before timing SQL retrieval so latency reflects PostgreSQL RRF/HNSW
+    // execution rather than external embedding API RTT.
+    if (embedder.modelId.startsWith('gemini-')) {
+      for (const c of fixture.cases) {
+        if (c.category !== 'negative') await embedder.embedQuery(c.question);
+      }
+    }
 
     // Resolve scope names to live DB UUIDs.
     const scopeCache = new Map<string, { kind: 'VENUE' | 'EVENT'; id: string }>();

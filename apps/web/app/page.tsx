@@ -89,6 +89,17 @@ function loadHoldContext(holdId: string): HoldContext | null {
   }
 }
 
+function resolveCrispImageUrl(url: string | null | undefined, hero: boolean): string | null {
+  if (!url) return null;
+  if (hero && url.startsWith('https://image.tmdb.org/t/p/w780/')) {
+    return url.replace('/t/p/w780/', '/t/p/w1280/');
+  }
+  if (url.startsWith('https://image.tmdb.org/t/p/w500/')) {
+    return url.replace('/t/p/w500/', '/t/p/w780/');
+  }
+  return url;
+}
+
 function EventBill({
   event,
   hero = false,
@@ -98,7 +109,8 @@ function EventBill({
   hero?: boolean;
   badge?: string | null;
 }) {
-  const hasPhoto = Boolean(event.cover_image_url);
+  const imageUrl = resolveCrispImageUrl(event.cover_image_url, hero);
+  const hasPhoto = Boolean(imageUrl);
   const imgRef = useRef<HTMLImageElement>(null);
   const [isPortrait, setIsPortrait] = useState(false);
 
@@ -109,7 +121,7 @@ function EventBill({
     } else {
       setIsPortrait(false);
     }
-  }, [event.cover_image_url]);
+  }, [imageUrl]);
 
   return (
     <div
@@ -120,7 +132,7 @@ function EventBill({
         <>
           {isPortrait && (
             <img
-              src={event.cover_image_url!}
+              src={imageUrl!}
               alt=""
               className="bill-photo-backdrop"
               loading={hero ? 'eager' : 'lazy'}
@@ -130,7 +142,7 @@ function EventBill({
           )}
           <img
             ref={imgRef}
-            src={event.cover_image_url!}
+            src={imageUrl!}
             alt=""
             className={`bill-photo ${isPortrait ? 'bill-photo-contain' : ''}`}
             loading={hero ? 'eager' : 'lazy'}
@@ -184,6 +196,7 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [promotions, setPromotions] = useState<EventSummary[]>([]);
+  const [promotionsLoaded, setPromotionsLoaded] = useState(false);
   const [spotlightIndex, setSpotlightIndex] = useState(0);
   const [eventCursor, setEventCursor] = useState<string | null>(null);
   const [category, setCategory] = useState('');
@@ -218,7 +231,6 @@ export default function Home() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [demoMode, setDemoMode] = useState(false);
-  const [envLabel, setEnvLabel] = useState('DEMO');
   const [countdownAnnouncement, setCountdownAnnouncement] = useState('');
   const announcedMilestones = useRef<Set<number>>(new Set());
 
@@ -365,59 +377,92 @@ export default function Home() {
     [category, search],
   );
 
-  const loadPromotions = useCallback(
-    async () => setPromotions((await api<{ items: EventSummary[] }>('/promotions')).items),
-    [],
-  );
+  const loadPromotions = useCallback(async () => {
+    setPromotions((await api<{ items: EventSummary[] }>('/promotions')).items);
+    setPromotionsLoaded(true);
+  }, []);
 
   useEffect(() => {
     if (tab !== 'discover') return;
     let active = true;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
     setCatalogLoading(true);
     setCatalogSlow(false);
     setCatalogError('');
     const slowTimer = setTimeout(() => {
       if (active) setCatalogSlow(true);
-    }, 4000);
-    const timer = setTimeout(() => {
+    }, 3500);
+    const fetchCatalog = (attempt: number) => {
       void api<{ items: EventSummary[]; next_cursor: string | null }>(catalogPath())
         .then((r) => {
-          if (active) {
-            setEvents(r.items);
-            setEventCursor(r.next_cursor);
-          }
+          if (!active) return;
+          setEvents(r.items);
+          setEventCursor(r.next_cursor);
+          setCatalogError('');
+          clearTimeout(slowTimer);
+          setCatalogLoading(false);
+          setCatalogSlow(false);
         })
         .catch((e) => {
-          if (active) setCatalogError(e instanceof Error ? e.message : 'Unable to load shows.');
-        })
-        .finally(() => {
-          if (active) {
-            clearTimeout(slowTimer);
-            setCatalogLoading(false);
-            setCatalogSlow(false);
+          if (!active) return;
+          const retryable =
+            !(e instanceof RequestError) || e.retryable || e.code === 'DEPENDENCY_UNAVAILABLE';
+          if (retryable && attempt < 15) {
+            setCatalogSlow(true);
+            retryTimer = setTimeout(() => fetchCatalog(attempt + 1), 3500);
+            return;
           }
+          clearTimeout(slowTimer);
+          setCatalogLoading(false);
+          setCatalogSlow(false);
+          setCatalogError(e instanceof Error ? e.message : 'Unable to load shows.');
         });
-    }, 180);
+    };
+    const timer = setTimeout(() => fetchCatalog(0), 180);
     return () => {
       active = false;
       clearTimeout(timer);
       clearTimeout(slowTimer);
+      if (retryTimer) clearTimeout(retryTimer);
     };
   }, [catalogPath, catalogNonce, tab]);
 
   useEffect(() => {
+    let active = true;
+    let promoRetry: ReturnType<typeof setTimeout> | undefined;
+    const fetchPromotions = (attempt: number) => {
+      void api<{ items: EventSummary[] }>('/promotions')
+        .then((r) => {
+          if (!active) return;
+          setPromotions(r.items);
+          setPromotionsLoaded(true);
+        })
+        .catch((e) => {
+          if (!active) return;
+          const retryable =
+            !(e instanceof RequestError) || e.retryable || e.code === 'DEPENDENCY_UNAVAILABLE';
+          if (retryable && attempt < 15) {
+            promoRetry = setTimeout(() => fetchPromotions(attempt + 1), 3500);
+            return;
+          }
+          setPromotionsLoaded(true);
+        });
+    };
+    fetchPromotions(0);
     void Promise.all([
       restoreUser(),
-      loadPromotions(),
-      api<{ demo_mode?: boolean; environment_label?: string }>('/auth/csrf')
+      api<{ demo_mode?: boolean }>('/auth/csrf')
         .then((meta) => {
-          if (typeof meta.demo_mode === 'boolean') setDemoMode(meta.demo_mode);
-          if (meta.environment_label) setEnvLabel(meta.environment_label);
+          if (active && typeof meta.demo_mode === 'boolean') setDemoMode(meta.demo_mode);
         })
         .catch(() => undefined),
-    ]).catch((e) => setError(e.message));
+    ]).catch(() => undefined);
     setUncertain(!!pending());
-  }, [restoreUser, loadPromotions]);
+    return () => {
+      active = false;
+      if (promoRetry) clearTimeout(promoRetry);
+    };
+  }, [restoreUser]);
 
   useEffect(() => {
     if (!hold) return;
@@ -626,14 +671,30 @@ export default function Home() {
     window.location.assign(`/bookings/${b.booking_id}`);
   }
 
-  async function loadBookings(more = false) {
+  const loadBookings = useCallback(async (more = false, cursor?: string | null) => {
     const result = await api<{ items: Booking[]; next_cursor: string | null }>(
-      `/bookings${more && bookingCursor ? `?cursor=${encodeURIComponent(bookingCursor)}` : ''}`,
+      `/bookings${more && cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
     );
     setBookings((old) => (more ? [...old, ...result.items] : result.items));
     setBookingCursor(result.next_cursor);
-    navigateTab('bookings');
-  }
+  }, []);
+
+  useEffect(() => {
+    if (tab !== 'bookings' || user?.role !== 'BUYER') return;
+    let active = true;
+    void api<{ items: Booking[]; next_cursor: string | null }>('/bookings')
+      .then((result) => {
+        if (!active) return;
+        setBookings(result.items);
+        setBookingCursor(result.next_cursor);
+      })
+      .catch((e) => {
+        if (active) setError(e instanceof Error ? e.message : 'Unable to load bookings.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [tab, user?.id, user?.role]);
 
   async function resume(proof?: string) {
     const saved = pending();
@@ -775,7 +836,6 @@ export default function Home() {
             t
           </span>
           ticketflow
-          <span className="demo">{envLabel}</span>
         </a>
         {user && (
           <button
@@ -802,13 +862,15 @@ export default function Home() {
           </button>
           {user ? (
             <>
-              <button
-                className={`nav ${tab === 'bookings' ? 'active' : ''}`}
-                aria-current={tab === 'bookings' ? 'page' : undefined}
-                onClick={() => void task(() => loadBookings())}
-              >
-                My bookings
-              </button>
+              {user.role === 'BUYER' && (
+                <button
+                  className={`nav ${tab === 'bookings' ? 'active' : ''}`}
+                  aria-current={tab === 'bookings' ? 'page' : undefined}
+                  onClick={() => navigateTab('bookings')}
+                >
+                  My bookings
+                </button>
+              )}
               <button
                 className={`nav ${tab === 'profile' ? 'active' : ''}`}
                 aria-current={tab === 'profile' ? 'page' : undefined}
@@ -941,7 +1003,29 @@ export default function Home() {
         )}
         {tab === 'discover' && (
           <>
-            {promotions.length ? (
+            {!promotionsLoaded ? (
+              <section
+                aria-label="Loading featured events"
+                aria-busy="true"
+                className="hero-featured"
+              >
+                <div className="spotlight spotlight-skeleton" aria-hidden="true">
+                  <div className="spotlight-copy">
+                    <div className="spotlight-copy-body" style={{ width: '100%' }}>
+                      <div className="skeleton-line skeleton-short" style={{ width: '32%' }} />
+                      <div
+                        className="skeleton-line skeleton-title"
+                        style={{ height: 34, width: '78%' }}
+                      />
+                      <div className="skeleton-line" style={{ width: '92%' }} />
+                      <div className="skeleton-line" style={{ width: '68%' }} />
+                    </div>
+                    <div className="skeleton-line" style={{ height: 42, width: 132 }} />
+                  </div>
+                  <div className="skeleton-media skeleton-hero-media" />
+                </div>
+              </section>
+            ) : promotions.length ? (
               (() => {
                 const activeIndex = spotlightIndex % promotions.length;
                 const featured = promotions[activeIndex];
@@ -1056,10 +1140,9 @@ export default function Home() {
                                     ? 0
                                     : promotions.length - 1;
                             setSpotlightIndex(nextIdx);
-                            const nextTab = e.currentTarget.querySelector<HTMLButtonElement>(
-                              `#hero-tab-${nextIdx}`,
-                            );
-                            nextTab?.focus();
+                            requestAnimationFrame(() => {
+                              document.getElementById(`hero-tab-${nextIdx}`)?.focus();
+                            });
                           }}
                         >
                           {visiblePromotions.map(({ item, idx }) => (
@@ -1311,7 +1394,7 @@ export default function Home() {
             </form>
           </section>
         )}
-        {tab === 'bookings' && (
+        {tab === 'bookings' && user?.role === 'BUYER' && (
           <section>
             <h1>My bookings</h1>
             {!bookings.length && (
@@ -1339,7 +1422,7 @@ export default function Home() {
               <button
                 className="load-more"
                 disabled={busy}
-                onClick={() => void task(() => loadBookings(true))}
+                onClick={() => void task(() => loadBookings(true, bookingCursor))}
               >
                 Load more bookings
               </button>
@@ -1440,12 +1523,10 @@ export default function Home() {
               </button>
             </div>
           ) : (
-            envLabel.includes('DEMO') && (
-              <p className="small muted">
-                Local environment: use a seeded buyer or admin account configured in your local
-                <code>.env</code>.
-              </p>
-            )
+            <p className="small muted">
+              Local environment: use a seeded buyer or admin account configured in your local
+              <code>.env</code>.
+            </p>
           )}
           <form
             onSubmit={(e) => {
@@ -1577,9 +1658,13 @@ export default function Home() {
                         }
                         return;
                       }
-                      if (seats.includes(id)) setSeats((old) => old.filter((s) => s !== id));
-                      else if (seats.length < 6) setSeats((old) => [...old, id]);
-                      else setError('Choose at most six seats.');
+                      if (seats.includes(id)) {
+                        setError('');
+                        setSeats((old) => old.filter((s) => s !== id));
+                      } else if (seats.length < 6) {
+                        setError('');
+                        setSeats((old) => [...old, id]);
+                      } else setError('Choose at most six seats.');
                     }}
                   />
                   <div className="state-legend" aria-label="Seat status legend">

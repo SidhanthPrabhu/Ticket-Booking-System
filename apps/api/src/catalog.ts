@@ -125,12 +125,13 @@ export class Catalog {
     );
     const rows = (
       await this.db.query(
-        `SELECT e.id,e.created_at,e.title,e.description,e.category,e.language,e.cover_image_url,e.promoted,e.sponsor_name,e.promotion_priority,e.version,
+        `SELECT e.id,e.created_at,to_char(e.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_created_at,e.title,e.description,e.category,e.language,e.cover_image_url,e.promoted,e.sponsor_name,e.promotion_priority,e.version,
    (SELECT min(p.starts_at) FROM performances p WHERE p.event_id=e.id AND p.status='PUBLISHED' AND p.starts_at>clock_timestamp()) AS next_starts_at,
    (SELECT min(ip.unit_price_minor) FROM inventory_pools ip JOIN performances p ON p.id=ip.performance_id WHERE p.event_id=e.id AND p.status='PUBLISHED' AND p.starts_at>clock_timestamp()) AS from_price_minor,
    (SELECT p.venue_snapshot->>'city' FROM performances p WHERE p.event_id=e.id AND p.status='PUBLISHED' ORDER BY p.starts_at DESC LIMIT 1) AS city FROM events e
    WHERE ($1::boolean OR EXISTS(SELECT 1 FROM performances p WHERE p.event_id=e.id AND p.status='PUBLISHED'))
-   AND ($5::text IS NULL OR e.category=$5) AND ($6::text IS NULL OR strpos(lower(e.title || ' ' || e.description),lower($6))>0)
+   AND ($5::text IS NULL OR e.category=$5)
+   AND ($6::text IS NULL OR strpos(lower(e.title || ' ' || e.description),lower($6))>0 OR EXISTS(SELECT 1 FROM performances p WHERE p.event_id=e.id AND p.status='PUBLISHED' AND strpos(lower(coalesce(p.venue_snapshot->>'city','') || ' ' || coalesce(p.venue_snapshot->>'name','')),lower($6))>0))
    AND ($2::timestamptz IS NULL OR (e.created_at,e.id)<($2,$3::uuid)) ORDER BY e.created_at DESC,e.id DESC LIMIT $4`,
         [
           admin,
@@ -466,7 +467,7 @@ export class Catalog {
     return paginated(
       (
         await this.db.query(
-          `SELECT id,created_at,name,address_line1,address_line2,city,region,postal_code,country_code,timezone,venue_type,version FROM venues WHERE ($1::timestamptz IS NULL OR (created_at,id)<($1,$2::uuid)) ORDER BY created_at DESC,id DESC LIMIT $3`,
+          `SELECT id,created_at,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_created_at,name,address_line1,address_line2,city,region,postal_code,country_code,timezone,venue_type,version FROM venues WHERE ($1::timestamptz IS NULL OR (created_at,id)<($1,$2::uuid)) ORDER BY created_at DESC,id DESC LIMIT $3`,
           [cursor?.created_at ?? null, cursor?.id ?? null, limit + 1],
         )
       ).rows,

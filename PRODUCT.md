@@ -45,9 +45,9 @@ Transactional honesty and reliability: live database-authoritative seat locks, v
 ## Evidence on Hand
 
 - **Live demo:** `https://ticketflow-demo-flame.vercel.app`
-- **Existing UI screenshots:** `docs/assets/seat-map.png`, `docs/assets/admin-studio.png`, `docs/assets/admin-forecasts.png`
+- **Existing UI screenshots:** `docs/assets/discovery.png`, `docs/assets/seat-map.png`, `docs/assets/policy-assistant.png`, `docs/assets/admin-studio.png`, `docs/assets/admin-forecasts.png`
 - **Technical documentation & benchmarks:** `docs/architecture.md`, `docs/database-schema.md`, `docs/api-contract.md`, `docs/security.md`, `docs/benchmarks.md`, `docs/adr/`
-- **Verified engineering metrics in repo:** 71 multi-process concurrency/SIGKILL crash tests, 413,498-response load benchmark, 120-case policy retrieval replay, and 204-event (5,712 daily observations) 7-day sales forecasting evaluation.
+- **Verified engineering metrics in repo:** 71 multi-process concurrency/SIGKILL crash tests, 413,498-response load benchmark, 45-case Hybrid RAG 3-way ablation (`pgvector` HNSW + `tsvector` RRF), and 204-event (5,712 daily observations) 7-day sales forecasting evaluation.
 - **Absences not to fabricate:** No real customer testimonials, real ticket sales revenue claims, press quotes, or live payment-gateway integrations.
 
 ## Product Principles

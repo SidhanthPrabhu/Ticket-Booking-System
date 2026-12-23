@@ -116,6 +116,26 @@ First sentence explains entry doors. Second sentence explains late seating rules
   expect(longChunks[1].text).toContain('Second sentence');
 });
 
+test('chunkPolicyMarkdown disambiguates duplicate long headings without exceeding 80-char IDs', () => {
+  const md = `# Long Policy
+
+## Accessibility, Captions, Companion Seating and Step-Free Entry Guidance
+First section body.
+
+## Accessibility, Captions, Companion Seating and Step-Free Entry Guidance
+Second section body.`;
+
+  const chunks = chunkPolicyMarkdown(md, {
+    policyId: 'venue-extremely-long-example-venue-name-12345678',
+    revision: 1,
+    title: 'Long Policy',
+    scopeLabel: 'VENUE:Long',
+  });
+  expect(chunks).toHaveLength(2);
+  expect(new Set(chunks.map((c) => c.id)).size).toBe(2);
+  expect(chunks.every((c) => c.id.length <= 80)).toBe(true);
+});
+
 test('LocalFeatureEmbedder produces unit-length 768-dim vectors with semantic alignment', async () => {
   const embedder = new LocalFeatureEmbedder();
   const docBags = await embedder.embedDocument(

@@ -200,6 +200,8 @@ export async function loadCollection(root: string, filename: string): Promise<Po
 export interface LiveCatalogLookup {
   listLiveVenues(): Promise<LiveVenueRecord[]>;
   listLiveEvents(): Promise<LiveEventRecord[]>;
+  currentDocuments?: PolicyCollection['documents'];
+  embeddingModel?: string;
 }
 
 function makeSlugId(prefix: string, name: string, uuid: string): string {
@@ -241,7 +243,75 @@ export async function loadHybridCollection(
   const overrideByKey = new Map(
     SCOPED_POLICY_SOURCES.map((src) => [`${src.scopeKind}:${src.scopeName}`, src]),
   );
+  const previousByPolicyId = new Map(
+    (lookup.currentDocuments ?? []).map((doc) => [doc.policy_id, doc]),
+  );
   const usedPolicyIds = new Set(documents.map((d) => d.policy_id));
+
+  const buildDynamicDoc = (
+    policyId: string,
+    markdown: string,
+    meta: {
+      title: string;
+      topic: string;
+      scope: { kind: 'VENUE' | 'EVENT'; id: string };
+      scopeLabel: string;
+      approval_ref: string;
+      provenance: PolicyCollection['documents'][number]['provenance'];
+    },
+  ): PolicyCollection['documents'][number] | null => {
+    const buildWithRev = (
+      rev: number,
+      supersedes: string[],
+    ): PolicyCollection['documents'][number] | null => {
+      const chunks = chunkPolicyMarkdown(markdown, {
+        policyId,
+        revision: rev,
+        title: meta.title,
+        scopeLabel: meta.scopeLabel,
+        maxBytes: 900,
+        overlapSentences: 1,
+      });
+      if (!chunks.length) return null;
+      return {
+        policy_id: policyId,
+        revision: rev,
+        title: meta.title,
+        language: 'en',
+        audience: 'PUBLIC_POLICY',
+        status: 'published',
+        topic: meta.topic,
+        scope: meta.scope,
+        effective_from: effectiveFrom,
+        effective_to: null,
+        reviewed_at: effectiveFrom,
+        approval_ref: meta.approval_ref,
+        supersedes,
+        provenance: meta.provenance,
+        chunks: chunks.map((c) => ({
+          id: c.id,
+          heading: c.heading,
+          text: c.text,
+          sha256: c.sha256,
+          related_ids: c.related_ids,
+        })),
+      };
+    };
+
+    const prev = previousByPolicyId.get(policyId);
+    const baseRev = prev ? prev.revision : 1;
+    const baseSupersedes = prev ? [...prev.supersedes] : [];
+    const candidate = buildWithRev(baseRev, baseSupersedes);
+    if (!candidate) return null;
+    if (prev && canonical(prev) !== canonical(candidate)) {
+      const retiredId = `${prev.policy_id}.r${prev.revision}`;
+      const nextSupersedes = baseSupersedes.includes(retiredId)
+        ? baseSupersedes
+        : [...baseSupersedes, retiredId];
+      return buildWithRev(prev.revision + 1, nextSupersedes);
+    }
+    return candidate;
+  };
 
   const appendOverride = async (src: ScopedMarkdownSource, scopeId: string) => {
     const absPath = await realpath(resolve(root, src.file));
@@ -253,30 +323,12 @@ export async function loadHybridCollection(
       .toLowerCase()
       .replace(/[^\w -]/g, '')
       .replace(/ /g, '-');
-    const chunks = chunkPolicyMarkdown(markdown, {
-      policyId: src.policy_id,
-      revision: 1,
+    const doc = buildDynamicDoc(src.policy_id, markdown, {
       title: src.title,
-      scopeLabel: `${src.scopeKind}:${src.scopeName}`,
-      maxBytes: 900,
-      overlapSentences: 1,
-    });
-    if (!chunks.length) return;
-    usedPolicyIds.add(src.policy_id);
-    documents.push({
-      policy_id: src.policy_id,
-      revision: 1,
-      title: src.title,
-      language: 'en',
-      audience: 'PUBLIC_POLICY',
-      status: 'published',
       topic: src.topic,
       scope: { kind: src.scopeKind, id: scopeId },
-      effective_from: effectiveFrom,
-      effective_to: null,
-      reviewed_at: effectiveFrom,
+      scopeLabel: `${src.scopeKind}:${src.scopeName}`,
       approval_ref: `D-08 accepted 2026-12-23; ${src.scopeKind.toLowerCase()} policy for ${src.scopeName}`,
-      supersedes: [],
       provenance: [
         {
           path: src.file,
@@ -286,14 +338,10 @@ export async function loadHybridCollection(
           decision: src.scopeKind === 'VENUE' ? 'VENUE_POLICY' : 'EVENT_POLICY',
         },
       ],
-      chunks: chunks.map((c) => ({
-        id: c.id,
-        heading: c.heading,
-        text: c.text,
-        sha256: c.sha256,
-        related_ids: c.related_ids,
-      })),
     });
+    if (!doc) return;
+    usedPolicyIds.add(src.policy_id);
+    documents.push(doc);
   };
 
   const liveVenues = await lookup.listLiveVenues();
@@ -307,30 +355,12 @@ export async function loadHybridCollection(
     if (usedPolicyIds.has(policyId)) continue;
     const title = `${venue.name} Venue Policies`.slice(0, 160);
     const markdown = renderVenueTypePolicy(venue);
-    const chunks = chunkPolicyMarkdown(markdown, {
-      policyId,
-      revision: 1,
+    const doc = buildDynamicDoc(policyId, markdown, {
       title,
-      scopeLabel: `VENUE:${venue.name}`,
-      maxBytes: 900,
-      overlapSentences: 1,
-    });
-    if (!chunks.length) continue;
-    usedPolicyIds.add(policyId);
-    documents.push({
-      policy_id: policyId,
-      revision: 1,
-      title,
-      language: 'en',
-      audience: 'PUBLIC_POLICY',
-      status: 'published',
       topic: 'venue-policies',
       scope: { kind: 'VENUE', id: venue.id },
-      effective_from: effectiveFrom,
-      effective_to: null,
-      reviewed_at: effectiveFrom,
+      scopeLabel: `VENUE:${venue.name}`,
       approval_ref: `D-08 accepted 2026-12-23; live ${venue.venue_type.toLowerCase()} venue policy`,
-      supersedes: [],
       provenance: [
         {
           path: adr008Path,
@@ -340,14 +370,10 @@ export async function loadHybridCollection(
           decision: 'ADR-008',
         },
       ],
-      chunks: chunks.map((c) => ({
-        id: c.id,
-        heading: c.heading,
-        text: c.text,
-        sha256: c.sha256,
-        related_ids: c.related_ids,
-      })),
     });
+    if (!doc) continue;
+    usedPolicyIds.add(policyId);
+    documents.push(doc);
   }
 
   const liveEvents = await lookup.listLiveEvents();
@@ -361,30 +387,12 @@ export async function loadHybridCollection(
     if (usedPolicyIds.has(policyId)) continue;
     const title = `${event.title} Event Policies`.slice(0, 160);
     const markdown = renderEventCategoryPolicy(event);
-    const chunks = chunkPolicyMarkdown(markdown, {
-      policyId,
-      revision: 1,
+    const doc = buildDynamicDoc(policyId, markdown, {
       title,
-      scopeLabel: `EVENT:${event.title}`,
-      maxBytes: 900,
-      overlapSentences: 1,
-    });
-    if (!chunks.length) continue;
-    usedPolicyIds.add(policyId);
-    documents.push({
-      policy_id: policyId,
-      revision: 1,
-      title,
-      language: 'en',
-      audience: 'PUBLIC_POLICY',
-      status: 'published',
       topic: 'event-policies',
       scope: { kind: 'EVENT', id: event.id },
-      effective_from: effectiveFrom,
-      effective_to: null,
-      reviewed_at: effectiveFrom,
+      scopeLabel: `EVENT:${event.title}`,
       approval_ref: `D-08 accepted 2026-12-23; live ${event.category.toLowerCase()} event policy`,
-      supersedes: [],
       provenance: [
         {
           path: adr008Path,
@@ -394,18 +402,17 @@ export async function loadHybridCollection(
           decision: 'ADR-008',
         },
       ],
-      chunks: chunks.map((c) => ({
-        id: c.id,
-        heading: c.heading,
-        text: c.text,
-        sha256: c.sha256,
-        related_ids: c.related_ids,
-      })),
     });
+    if (!doc) continue;
+    usedPolicyIds.add(policyId);
+    documents.push(doc);
   }
 
+  const revisionSeed = lookup.embeddingModel
+    ? { documents, embeddingModel: lookup.embeddingModel }
+    : documents;
   const resolvedRevision =
-    revision === 'auto' ? `ticketflow-v2-${sha256(canonical(documents)).slice(0, 8)}` : revision;
+    revision === 'auto' ? `ticketflow-v2-${sha256(canonical(revisionSeed)).slice(0, 8)}` : revision;
 
   const collection: PolicyCollection = {
     revision: resolvedRevision,

@@ -53,7 +53,7 @@ Chronological 7-day sales forecasting evaluation (204 events, 5,712 daily observ
 | **Concurrency & Crash Recovery** | Strict 6-level PostgreSQL row-lock hierarchy, DB-clock deadlines (`clock_timestamp()`), idempotent checkout replay, durable payment inbox & late-success compensation verified across **71 multi-process concurrency & `SIGKILL` crash tests** (`pg_blocking_pids()` lock barriers) + a single-snapshot `REPEATABLE READ` recursive SQL reconciler. | [Architecture](docs/architecture.md) · [Benchmarks](docs/benchmarks.md#1-concurrency-idempotency--crash-recovery) |
 | **Load Profiling & SQL Tuning** | Automated HTTP load/recovery harness executing **413,498 measured responses** (**116,532** single-instance + **296,966** dual-instance, **0 system errors**). Rewrote correlated-CTE reconciliation (**5,460 ms → 110 ms**, ~50× faster), eliminated FK `KEY SHARE` vs. `FOR UPDATE` contention via `FOR NO KEY UPDATE`, and sped up 11,544-seat availability queries **13×** (**1.968 ms → 0.151 ms**, 180 → 6 buffer hits) with a covering `Index Only Scan`. | [Load & SQL Tuning](docs/benchmarks.md#2-load-profiling--sql-tuning) |
 | **Empirical Redis Evaluation** | Benchmarked opt-in Redis 7 catalog caching & Lua sliding-window rate limiting across dual API instances; **empirically kept Redis off by default** after measuring no repeatable read gain (260.0 vs. 282.1 req/s) and documenting 38/600 fail-open bursts during induced outages. | [Redis Evaluation](docs/benchmarks.md#3-empirical-redis-evaluation-kept-off-by-default) |
-| **Hybrid RAG Policy Q&A** | Immutable, SHA-256 hash-verified PostgreSQL + `pgvector` HNSW (768-dim) policy store with section-aware Markdown chunking, dynamic live-catalog venue/event indexing, and single-query `tsvector` + `pgvector` RRF (**100% Recall@5, 0.898 MRR@5, 0.924 nDCG@5, 83.3% Top-1 vs. 72.2% lexical-only, 0 cross-scope leaks, 9/9 abstention, 6.2 ms p50 SQL**), plus guarded Gemini Flash synthesis with durable PostgreSQL daily call budgets. | [ADR-011](docs/adr/011-hybrid-rag-pgvector-and-live-policy-indexing.md) · [RAG Benchmark](docs/benchmarks.md#4-hybrid-rag-policy-retrieval--grounded-synthesis) |
+| **Hybrid RAG Policy Q&A** | Immutable, SHA-256 hash-verified PostgreSQL + `pgvector` HNSW (768-dim) policy store with section-aware Markdown chunking, dynamic live-catalog venue/event indexing, and single-query `tsvector` + `pgvector` RRF (**100% Recall@5, 0.972 MRR@5, 0.980 nDCG@5, 94.4% Top-1 vs. 72.2% lexical-only on live `gemini-embedding-001`, 0 cross-scope leaks, 9/9 abstention, 8.0 ms p50 SQL**), plus guarded Gemini 2.5 Flash synthesis with durable PostgreSQL daily call budgets. | [ADR-011](docs/adr/011-hybrid-rag-pgvector-and-live-policy-indexing.md) · [RAG Benchmark](docs/benchmarks.md#4-hybrid-rag-policy-retrieval--grounded-synthesis) |
 | **Security & Bot Defense** | Argon2id auth with timing equalization, opaque DB sessions, single-query session/CSRF + `Origin` checks, default-deny PostgreSQL RLS across all 29 tables, spoof-proof HMAC proxy IP attribution, streaming BFF body bounds, dynamic CSP/HSTS, PostgreSQL request budgets, and a cross-origin CSP-sandboxed Turnstile iframe with atomic single-use proof consumption. | [Security Architecture](docs/security.md) |
 | **7-Day Sales Forecasting** | Chronological, event-disjoint 7-day confirmed-sales benchmark (204 events, 5,712 daily observations) reducing held-out MAE from **3.85 → 3.02 tickets (-21.6%)** while surfacing regime-shift degradation under stress; served via an Admin API with 5-NN uncertainty intervals and an interactive what-if simulator. | [Forecasting Benchmark](docs/benchmarks.md#5-seven-day-ticket-sales-forecasting) |
 
@@ -94,15 +94,17 @@ flowchart LR
 - **Immutable Snapshots:** Published layouts, prices, venue snapshots, policy collections, and checkout contact snapshots (`BEFORE INSERT` phone enforcement preserving historical null recovery) remain immutable.
 - **Independent Outcomes:** Booking, payment attempt, and late-success compensation states stay distinct; late payments after expiry trigger durable compensation without reclaiming resold seats.
 
-### Hybrid RAG 3-Way Ablation (`npm run policy:evaluate`)
+### Hybrid RAG 3-Way Ablation (`POLICY_EMBEDDINGS=gemini npm run policy:evaluate`)
 
-Evaluated across 45 paraphrased multi-scope & negative cases over 53 SHA-256 verified chunks in PostgreSQL 18 + `pgvector` HNSW (with pre-ranking `GLOBAL` / `VENUE` / `EVENT` scope isolation):
+Evaluated across 45 paraphrased multi-scope & negative cases over 53 SHA-256 verified chunks in PostgreSQL 18 + `pgvector` HNSW using live **`gemini-embedding-001`** (768-dim Matryoshka vectors, pre-ranking `GLOBAL` / `VENUE` / `EVENT` scope isolation, and empirically calibrated `0.62` cosine abstention floor):
 
 | Retrieval Mode | Recall@5 | MRR@5 | nDCG@5 | Top-1 Accuracy | Cross-Scope Leaks | p50 / p95 SQL |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Lexical (`tsvector` GIN)** | 100.0% | 0.8366 | 0.8779 | 72.2% | 0 | 6.21 ms / 10.55 ms |
-| **Vector (`pgvector` HNSW)** | 97.2% | 0.8704 | 0.8959 | 80.6% | 0 | 5.97 ms / 8.45 ms |
-| **Hybrid RRF (`tsvector` + `pgvector`)** | **100.0%** | **0.8981** | **0.9239** | **83.3%** | **0** | **6.18 ms / 7.92 ms** |
+| **Lexical (`tsvector` GIN)** | 100.0% | 0.8366 | 0.8779 | 72.2% | 0 | 9.67 ms / 13.25 ms |
+| **Vector (`pgvector` HNSW, `gemini-embedding-001`)** | 100.0% | 1.0000 | 1.0000 | 100.0% | 0 | 9.08 ms / 12.88 ms |
+| **Hybrid RRF (`tsvector` + `gemini-embedding-001`)** | **100.0%** | **0.9722** | **0.9795** | **94.4%** | **0** | **7.99 ms / 10.61 ms** |
+
+*(Offline CI uses a deterministic local 768-dim feature-hash fallback achieving **100% Recall@5 / 0.8981 MRR@5 / 0.9239 nDCG@5 / 83.3% Top-1 / 9/9 abstention** with zero external API calls; Hybrid RRF preserves exact-term lexical recall when the external embedding provider degrades.)*
 
 ---
 

@@ -77,6 +77,10 @@ test('bounded request has fixed endpoint, schema, no tools/history/caching or ke
   expect(request.contents).toHaveLength(1);
   expect(options.body).not.toContain('unit-test-key');
   expect(request.generationConfig.maxOutputTokens).toBe(1500);
+  expect(request.generationConfig.thinkingConfig).toEqual({
+    thinkingBudget: 512,
+    includeThoughts: false,
+  });
 });
 
 test('scoped VENUE and EVENT citations are accepted with verified content hashes', async () => {

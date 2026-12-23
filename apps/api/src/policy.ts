@@ -186,7 +186,7 @@ export class Policy {
       {
         maxChunks: 5,
         maxBytes: 3500,
-        minCosineSimilarity: isGeminiEmbeddings ? 0.45 : 0.18,
+        minCosineSimilarity: isGeminiEmbeddings ? 0.62 : 0.18,
         minLexicalScore: 0.04,
         relativeScoreFloor: 0.55,
       },

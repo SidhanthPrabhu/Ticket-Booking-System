@@ -2,7 +2,8 @@ import './style.css';
 
 export const metadata = {
   title: 'TicketFlow · Find your place',
-  description: 'A local booking demo with numbered seats, standing tickets and simulated checkout.',
+  description:
+    'PostgreSQL-authoritative event ticketing with curved-arc seat maps, 10-minute holds, Hybrid RAG policy search, and simulated checkout.',
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

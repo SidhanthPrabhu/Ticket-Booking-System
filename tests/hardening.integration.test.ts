@@ -153,6 +153,9 @@ test('performance_seats covering and partial indexes exist and support availabil
   const a = await actor();
   const events = await a.http('GET', '/events?q=An%20Evening%20in%20Motion');
   const target = events.body.items.find((e: any) => e.title === 'An Evening in Motion');
+  const byCity = await a.http('GET', '/events?q=Bengaluru');
+  expect(byCity.status).toBe(200);
+  expect(byCity.body.items.some((e: any) => e.id === target.id)).toBe(true);
   const detail = await a.http('GET', `/events/${target.id}`);
   const pid = detail.body.performances[0].id;
   const avail = await a.http('GET', `/performances/${pid}/availability`);

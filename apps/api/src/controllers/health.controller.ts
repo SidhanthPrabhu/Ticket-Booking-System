@@ -24,10 +24,10 @@ export class HealthController {
       await this.db.query('SELECT 1 FROM holds LIMIT 0');
       const n = (
         await this.db.query(
-          "SELECT count(*)::int AS n FROM pgmigrations WHERE name IN ('1761300000000_event_studio','1792890000000_policy_knowledge','1795478400000_enable_rls_lockdown')",
+          "SELECT count(*)::int AS n FROM pgmigrations WHERE name IN ('1761300000000_event_studio','1792890000000_policy_knowledge','1795478400000_enable_rls_lockdown','1795478400001_policy_pgvector_hybrid_rag')",
         )
       ).rows[0].n;
-      if (n < 3) throw new Error('MIGRATIONS_PENDING');
+      if (n < 4) throw new Error('MIGRATIONS_PENDING');
       if (this.budgets.enabled) await this.db.query('SELECT 1 FROM request_budget_windows LIMIT 0');
       if (this.verification.enabled)
         await this.db.query('SELECT 1 FROM consumed_verification_proofs LIMIT 0');

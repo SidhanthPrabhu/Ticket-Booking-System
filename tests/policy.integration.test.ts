@@ -419,6 +419,20 @@ test('dynamically added live venues and events are automatically indexed and sea
     expect(res.body.citations[0].scope).toEqual({ kind: 'VENUE', id: venueId });
     expect(res.body.citations[0].passage).toContain('Jayamahal Palace Grounds');
     expect(res.body.citations[0].passage).toContain('rain');
+
+    // Editing a live venue and republishing automatically supersedes the prior policy revision.
+    await db.query("UPDATE venues SET address_line1='99 Updated Palace Road' WHERE id=$1", [
+      venueId,
+    ]);
+    const republished = await publishPolicies(db, 'hybrid');
+    expect(republished.revision).not.toBe(published.revision);
+    const updatedRes = await post(who, {
+      question: 'Where is parking and arrival located?',
+      scope: { kind: 'VENUE', id: venueId },
+    }).expect(200);
+    expect(updatedRes.body.outcome).toBe('ANSWER');
+    expect(updatedRes.body.citations[0].policy_revision).toBe(2);
+    expect(updatedRes.body.citations[0].passage).toContain('99 Updated Palace Road');
   } finally {
     await db.query(
       'TRUNCATE policy_active,policy_chunks,policy_collections,policy_request_windows,policy_synthesis_budgets',

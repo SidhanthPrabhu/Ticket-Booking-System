@@ -190,8 +190,8 @@ async function tmdbGet<T>(path: string, apiKey: string): Promise<T> {
 }
 
 function tmdbImageUrl(movie: TmdbMovie): string | null {
-  if (movie.backdrop_path) return `https://image.tmdb.org/t/p/w780${movie.backdrop_path}`;
-  if (movie.poster_path) return `https://image.tmdb.org/t/p/w500${movie.poster_path}`;
+  if (movie.backdrop_path) return `https://image.tmdb.org/t/p/w1280${movie.backdrop_path}`;
+  if (movie.poster_path) return `https://image.tmdb.org/t/p/w780${movie.poster_path}`;
   return null;
 }
 

@@ -38,6 +38,7 @@ test-results/
 /.aws/
 /.codex/
 /.agents/
+/.impeccable/
 /.secrets/
 *.pem
 *.key

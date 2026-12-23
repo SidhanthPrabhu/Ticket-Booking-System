@@ -147,7 +147,9 @@ export function makeGenerationRequest(question: string, evidence: PolicyCitation
           },
         },
       },
-      thinkingConfig: { thinkingLevel: 'LOW', includeThoughts: false },
+      thinkingConfig: GEMINI_MODEL.startsWith('gemini-2.5')
+        ? { thinkingBudget: 512, includeThoughts: false }
+        : { thinkingLevel: 'LOW', includeThoughts: false },
     },
   };
   if (
