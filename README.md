@@ -8,7 +8,7 @@
 **A PostgreSQL-authoritative event ticketing platform engineered for transactional correctness, deterministic concurrency and crash recovery, measured SQL scaling, defense-in-depth security, and `pgvector` Hybrid RAG policy retrieval.**
 
 > **Try the Live Demo → [https://ticketflow-demo-flame.vercel.app](https://ticketflow-demo-flame.vercel.app)**
-> Click **Sign in → Demo Buyer** for 1-click access (simulated payments only; no real charges). Hosted on a zero-spend stack (Vercel Hobby + Render Free + Supabase Free + Cloudflare Turnstile Free); the first request after 15 minutes of inactivity may take ~45–60s to wake the Render API container.
+> Click **Sign in → Demo Buyer** for 1-click access (simulated payments only; no real charges). Hosted on a zero-spend stack (Vercel Hobby + Render Free + Supabase Free + Cloudflare Turnstile Free), kept warm via automated `/api/v1/health/live` checks with built-in frontend retry if the container restarts.
 
 ---
 

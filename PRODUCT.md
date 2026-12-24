@@ -33,7 +33,7 @@ Transactional honesty and reliability: live database-authoritative seat locks, v
 - **Simulated payments only:** Checkout simulates payment settlement with no real charges or external payment collection.
 - **Transactional invariants:** Database-clock 10-minute hold expiry (`clock_timestamp()`, never extended by refresh or verification), 6-ticket cumulative cap, immutable venue/layout/contact snapshots, and independent booking, payment attempt, and late-success compensation states.
 - **Security boundaries:** Dynamic Content-Security-Policy (`apps/web/proxy.ts`) and a host-isolated Cloudflare Turnstile verification iframe (`/verification-widget`).
-- **Hosting constraints:** Zero-spend free-tier deployment where the first API request after 15 minutes of inactivity may take ~45–60s to wake.
+- **Hosting constraints:** Zero-spend free-tier deployment kept warm via automated `/api/v1/health/live` health checks, with automatic frontend retry and skeleton loading if the API container restarts.
 - **Open decision:** No formal accessibility conformance target (e.g., WCAG level) has been explicitly committed yet, though the codebase uses native `<dialog>` flows and keyboard navigation on the arc seat map.
 
 ## Brand Commitments
